@@ -184,8 +184,8 @@
     var best = null;
     (banks || []).forEach(function (b) {
       var q = b[cur];
-      if (!q || !q.time) return;
-      if (!best || String(q.date + q.time) > String(best.date + best.time)) best = { date: q.date, time: q.time };
+      if (!q || !b.time) return;
+      if (!best || String(b.date + b.time) > String(best.date + best.time)) best = { date: b.date, time: b.time };
     });
     if (!best) return null;
     var md = (best.date || '').slice(5).replace('-', '.');
@@ -297,8 +297,8 @@
       tr.appendChild(tdBuy);
       tr.appendChild(tdSell);
 
-      tr.appendChild(el('td', 'date', (q.date || '').replace(/^\d{4}-/, '').replace('-', '.')));
-      tr.appendChild(el('td', 'time', q.time || '–'));
+      tr.appendChild(el('td', 'date', (b.date || '').replace(/^\d{4}[-.]/, '').replace(/[-.]/, '.')));
+      tr.appendChild(el('td', 'time', b.time || '–'));
       tb.appendChild(tr);
     });
     t.appendChild(tb);
@@ -339,7 +339,7 @@
       if (mode === 'buy') applied = q.base + (q.buy - q.base) * (1 - disc);
       else applied = q.base - (q.base - q.sell) * (1 - disc);
       var krw = (amount / (q.unit || meta.unit)) * applied;
-      rows.push({ name: b.name, applied: applied, krw: krw, time: q.time, date: q.date });
+      rows.push({ name: b.name, applied: applied, krw: krw, time: b.time, date: b.date });
     });
 
     var best = null;
