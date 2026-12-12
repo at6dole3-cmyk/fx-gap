@@ -182,7 +182,7 @@
       'js.title.USD': 'USD-KRW',
       'js.title.JPY': 'JPY-KRW',
       'js.title.EUR': 'EUR-KRW',
-      'js.per100': 'per 100 JPY',
+      'js.per100': ' per 100 JPY',
       'js.quote': 'Quote',
       'js.high': 'High',
       'js.low': 'Low',
