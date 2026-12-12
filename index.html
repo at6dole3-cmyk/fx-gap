@@ -42,7 +42,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="data/rates.json" as="fetch">
-<link rel="stylesheet" href="assets/style.css?v=7">
+<link rel="stylesheet" href="assets/style.css?v=8">
 <script type="application/ld+json">
 {
   "@context":"https://schema.org",
@@ -77,60 +77,64 @@
   /* ?theme=dark 로 다크 테마 강제 (기본은 기기 설정을 따름) */
   if (/[?&]theme=dark/.test(location.search)) document.documentElement.setAttribute('data-theme', 'dark');
 </script>
-<a class="skip" href="#main">본문으로 바로가기</a>
+<a class="skip" href="#main" data-i18n="skip">본문으로 바로가기</a>
 
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="./">
       <svg class="brand-logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#0a1426" stroke="#2f6bff" stroke-width="2"/><circle cx="20" cy="20" r="15.5" fill="none" stroke="#f5b335" stroke-width="1.2"/><path d="M11 28V12h4.2l4.8 9.2L24.8 12H29v16h-3.6v-9.6L21.3 26h-2.6l-4.1-7.6V28H11z" fill="#f4f8ff"/></svg>
       <span class="brand-text">
-        <strong>실시간 환율 · 은행 GAP</strong>
-        <small>달러 · 엔화(100엔) · 유로 / 8개 은행 비교</small>
+        <strong data-i18n="brand.name">실시간 환율 · 은행 GAP</strong>
+        <small data-i18n="brand.sub">달러 · 엔화(100엔) · 유로 / 8개 은행 비교</small>
       </span>
     </a>
     <div class="top-actions">
-      <button type="button" class="btn-refresh" id="btnRefresh" title="지금 새로고침">
-        <span class="ico" aria-hidden="true">⟳</span><span>새로고침</span>
+      <div class="lang" id="langSwitch" role="group" data-i18n-aria="lang.aria">
+        <button type="button" class="lang-btn" data-lang="ko" aria-pressed="true">KO</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="btn-refresh" id="btnRefresh" data-i18n-title="refresh.title">
+        <span class="ico" aria-hidden="true">⟳</span><span data-i18n="refresh">새로고침</span>
       </button>
-      <label class="auto" data-on="1" title="30초마다 자동으로 갱신">
+      <label class="auto" data-on="1" data-i18n-title="auto.title">
         <input type="checkbox" id="autoToggle" checked>
-        <span class="lbl">자동 30초</span>
+        <span class="lbl" data-i18n="auto">자동 30초</span>
       </label>
     </div>
   </div>
-  <div class="tabs" role="tablist" aria-label="통화 선택">
-    <button class="tab" role="tab" aria-selected="true" data-cur="ALL">전체 보기</button>
-    <button class="tab" role="tab" aria-selected="false" data-cur="USD">달러 USD</button>
-    <button class="tab" role="tab" aria-selected="false" data-cur="JPY">엔화 JPY (100엔)</button>
-    <button class="tab" role="tab" aria-selected="false" data-cur="EUR">유로 EUR</button>
+  <div class="tabs" role="tablist" data-i18n-aria="tabs.aria">
+    <button class="tab" role="tab" aria-selected="true" data-cur="ALL" data-i18n="tab.all">전체 보기</button>
+    <button class="tab" role="tab" aria-selected="false" data-cur="USD" data-i18n="tab.usd">달러 USD</button>
+    <button class="tab" role="tab" aria-selected="false" data-cur="JPY" data-i18n="tab.jpy">엔화 JPY (100엔)</button>
+    <button class="tab" role="tab" aria-selected="false" data-cur="EUR" data-i18n="tab.eur">유로 EUR</button>
   </div>
 </header>
 
 <main id="main" class="wrap">
   <div class="statusbar" id="statusbar">
     <span class="dot" id="statusDot"></span>
-    <span id="statusText">환율을 불러오는 중입니다…</span>
+    <span id="statusText" data-i18n="status.loading">환율을 불러오는 중입니다…</span>
     <span class="sep">·</span>
-    <span id="statusSrc">Yahoo Finance 시세 · 마이뱅크 은행 고시</span>
+    <span id="statusSrc" data-i18n="status.src">Yahoo Finance 시세 · 마이뱅크 은행 고시</span>
     <span class="net" id="statusNet"></span>
   </div>
 
   <div id="sections" class="grid" aria-live="polite"></div>
 
   <section class="calc" id="calc" aria-labelledby="calcTitle">
-    <h2 id="calcTitle">우대율 환전 계산기</h2>
-    <p class="sub">통화와 금액을 넣으면 8개 은행의 적용환율과 실제 부담액을 바로 비교합니다.</p>
+    <h2 id="calcTitle" data-i18n="calc.title">우대율 환전 계산기</h2>
+    <p class="sub" data-i18n="calc.sub">통화와 금액을 넣으면 8개 은행의 적용환율과 실제 부담액을 바로 비교합니다.</p>
     <div class="chips" id="calcCur">
-      <button class="chip" type="button" data-c="USD" aria-pressed="true">달러 USD</button>
-      <button class="chip" type="button" data-c="JPY" aria-pressed="false">엔화 JPY</button>
-      <button class="chip" type="button" data-c="EUR" aria-pressed="false">유로 EUR</button>
+      <button class="chip" type="button" data-c="USD" aria-pressed="true" data-i18n="cur.usd">달러 USD</button>
+      <button class="chip" type="button" data-c="JPY" aria-pressed="false" data-i18n="cur.jpy">엔화 JPY</button>
+      <button class="chip" type="button" data-c="EUR" aria-pressed="false" data-i18n="cur.eur">유로 EUR</button>
     </div>
     <div class="chips" id="calcMode">
-      <button class="chip" type="button" data-m="buy" aria-pressed="true">내가 외화를 산다 (원화 → 외화)</button>
-      <button class="chip" type="button" data-m="sell" aria-pressed="false">내가 외화를 판다 (외화 → 원화)</button>
+      <button class="chip" type="button" data-m="buy" aria-pressed="true" data-i18n="calc.mode.buy">내가 외화를 산다 (원화 → 외화)</button>
+      <button class="chip" type="button" data-m="sell" aria-pressed="false" data-i18n="calc.mode.sell">내가 외화를 판다 (외화 → 원화)</button>
     </div>
     <div class="field">
-      <label for="calcAmount">금액</label>
+      <label for="calcAmount" data-i18n="calc.amount">금액</label>
       <div class="amount">
         <span id="calcSymbol">$</span>
         <input id="calcAmount" inputmode="decimal" value="1,000" autocomplete="off">
@@ -138,7 +142,7 @@
       </div>
     </div>
     <div class="field">
-      <label for="calcDiscount">우대율</label>
+      <label for="calcDiscount" data-i18n="calc.discount">우대율</label>
       <div class="slider">
         <input type="range" id="calcDiscount" min="0" max="100" step="5" value="50">
         <output id="calcDiscountOut" for="calcDiscount">50%</output>
@@ -147,26 +151,26 @@
     <div class="calc-out">
       <table class="calc-table">
         <thead>
-          <tr><th scope="col">은행</th><th scope="col">적용환율</th><th scope="col" id="calcResultHead">필요 원화</th></tr>
+          <tr><th scope="col" data-i18n="calc.th.bank">은행</th><th scope="col" data-i18n="calc.th.applied">적용환율</th><th scope="col" id="calcResultHead" data-i18n="js.calc.headBuy">필요 원화</th></tr>
         </thead>
         <tbody id="calcBody"></tbody>
       </table>
-      <p class="calc-note" id="calcNote">우대율 100%면 은행 기준환율(매매기준율)로, 0%면 고시된 현찰 환율로 계산됩니다. 수수료·전신료·현찰 보관 한도는 반영하지 않은 참고값입니다.</p>
+      <p class="calc-note" id="calcNote" data-i18n="calc.note">우대율 100%면 은행 기준환율(매매기준율)로, 0%면 고시된 현찰 환율로 계산됩니다. 수수료·전신료·현찰 보관 한도는 반영하지 않은 참고값입니다.</p>
     </div>
   </section>
 
   <section class="doc" id="guide">
-    <h2>이 화면 보는 법</h2>
-    <p><b>GAP</b>은 실시간 시장 환율에서 은행 <b>기준환율(매매기준율)</b>을 뺀 값입니다. 마이너스(파랑)면 은행 고시가 시장보다 높고, 플러스(빨강)면 시장보다 낮다는 뜻입니다. 기준일자·기준시간은 그 은행이 마지막으로 고시한 시각이라 은행마다 다를 수 있습니다.</p>
-    <p><b>어디서 바꾸는 게 유리할까?</b> 달러를 살 때는 <b>현찰 살 때 환율이 가장 낮은 은행</b>, 달러를 팔 때는 <b>현찰 팔 때 환율이 가장 높은 은행</b>이 유리합니다. 표에서 그 은행에 <span class="badge buy">살 때 유리</span> <span class="badge sell">팔 때 유리</span> 배지를 붙였습니다. 고시 시각이 오래된 은행은 실제 창구 환율과 차이가 클 수 있습니다.</p>
-    <h3>자주 묻는 질문</h3>
+    <h2 data-i18n="guide.title">이 화면 보는 법</h2>
+    <p data-i18n-html="guide.p1"><b>GAP</b>은 실시간 시장 환율에서 은행 <b>기준환율(매매기준율)</b>을 뺀 값입니다. 마이너스(파랑)면 은행 고시가 시장보다 높고, 플러스(빨강)면 시장보다 낮다는 뜻입니다. 기준일자·기준시간은 그 은행이 마지막으로 고시한 시각이라 은행마다 다를 수 있습니다.</p>
+    <p data-i18n-html="guide.p2"><b>어디서 바꾸는 게 유리할까?</b> 달러를 살 때는 <b>현찰 살 때 환율이 가장 낮은 은행</b>, 달러를 팔 때는 <b>현찰 팔 때 환율이 가장 높은 은행</b>이 유리합니다. 표에서 그 은행에 <span class="badge buy">살 때 유리</span> <span class="badge sell">팔 때 유리</span> 배지를 붙였습니다. 고시 시각이 오래된 은행은 실제 창구 환율과 차이가 클 수 있습니다.</p>
+    <h3 data-i18n="guide.faq">자주 묻는 질문</h3>
     <ul>
-      <li><b>은행 기준환율은 언제 바뀌나요?</b> 은행마다 하루 여러 차례 고시를 갱신합니다. 주말·공휴일에는 금요일 마지막 고시가 유지됩니다.</li>
-      <li><b>시장 환율은 어디서 오나요?</b> Yahoo Finance의 원달러·엔원·유로원 시세를 사용합니다. 증권·은행 앱의 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.</li>
-      <li><b>은행 고시는 어디서 오나요?</b> 마이뱅크의 은행별 고시(현찰 살 때·팔 때)를 모아 기준환율을 계산하며, 몇 분 간격으로 자동 갱신됩니다.</li>
-      <li><b>엔화는 왜 100엔 기준인가요?</b> 1엔 가치가 작아 국내 은행이 100엔 단위로 고시하기 때문입니다. 이 화면의 엔화 표와 계산기도 100엔 기준입니다.</li>
+      <li data-i18n-html="guide.q1"><b>은행 기준환율은 언제 바뀌나요?</b> 은행마다 하루 여러 차례 고시를 갱신합니다. 주말·공휴일에는 금요일 마지막 고시가 유지됩니다.</li>
+      <li data-i18n-html="guide.q2"><b>시장 환율은 어디서 오나요?</b> Yahoo Finance의 원달러·엔원·유로원 시세를 사용합니다. 증권·은행 앱의 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.</li>
+      <li data-i18n-html="guide.q3"><b>은행 고시는 어디서 오나요?</b> 마이뱅크의 은행별 고시(현찰 살 때·팔 때)를 모아 기준환율을 계산하며, 몇 분 간격으로 자동 갱신됩니다.</li>
+      <li data-i18n-html="guide.q4"><b>엔화는 왜 100엔 기준인가요?</b> 1엔 가치가 작아 국내 은행이 100엔 단위로 고시하기 때문입니다. 이 화면의 엔화 표와 계산기도 100엔 기준입니다.</li>
     </ul>
-    <div class="note"><b>면책 고지</b> 이 사이트의 환율은 공개 정보를 자동 수집한 참고값입니다. 실제 거래 환율은 은행·증권사 고시, 우대율, 수수료, 거래 시각에 따라 달라지며, 투자·환전 판단의 최종 책임은 이용자에게 있습니다. 수집 지연이나 외부 사이트 변경으로 표시값이 실제와 다를 수 있습니다.</div>
+    <div class="note" data-i18n-html="guide.note"><b>면책 고지</b> 이 사이트의 환율은 공개 정보를 자동 수집한 참고값입니다. 실제 거래 환율은 은행·증권사 고시, 우대율, 수수료, 거래 시각에 따라 달라지며, 투자·환전 판단의 최종 책임은 이용자에게 있습니다. 수집 지연이나 외부 사이트 변경으로 표시값이 실제와 다를 수 있습니다.</div>
   </section>
 
   <div class="ad" aria-hidden="true"></div>
@@ -174,28 +178,28 @@
   <footer class="foot">
     <div class="brandline">
       <svg viewBox="0 0 40 40" width="20" height="20" aria-hidden="true" style="flex:none"><circle cx="20" cy="20" r="19" fill="#0a1426" stroke="#2f6bff" stroke-width="2.2"/><circle cx="20" cy="20" r="15.5" fill="none" stroke="#f5b335" stroke-width="1.2"/><path d="M11 28V12h4.2l4.8 9.2L24.8 12H29v16h-3.6v-9.6L21.3 26h-2.6l-4.1-7.6V28H11z" fill="#f4f8ff"/></svg>
-      Max Drive · 실시간 환율 · 은행 GAP
+      <span data-i18n="foot.brand">Max Drive · 실시간 환율 · 은행 GAP</span>
     </div>
     <div class="foot-links">
-      <a href="https://at6dole3-cmyk.github.io/ipo-calc/">📈 공모주 청약 계산기</a>
-      <a href="https://at6dole3-cmyk.github.io/electric-exam-hub/">⚡ 전기기사·기술사 암기장</a>
-      <a href="https://at6dole3-cmyk.github.io/">🗂 도구 모음</a>
-      <a href="privacy.html">개인정보처리방침</a>
+      <a href="https://at6dole3-cmyk.github.io/ipo-calc/" data-i18n="foot.ipo">📈 공모주 청약 계산기</a>
+      <a href="https://at6dole3-cmyk.github.io/electric-exam-hub/" data-i18n="foot.exam">⚡ 전기기사·기술사 암기장</a>
+      <a href="https://at6dole3-cmyk.github.io/" data-i18n="foot.tools">🗂 도구 모음</a>
+      <a href="privacy.html" data-i18n="foot.privacy">개인정보처리방침</a>
     </div>
-    <p>시장 시세: Yahoo Finance · 은행 고시: 마이뱅크 · 자동 갱신: GitHub Actions</p>
-    <p>본 사이트는 정보 제공 목적이며 투자 권유가 아닙니다. 환율·환전 결과의 최종 확인은 거래 은행에서 하세요.</p>
-    <p>© 2026 Max Drive</p>
+    <p data-i18n="foot.line1">시장 시세: Yahoo Finance · 은행 고시: 마이뱅크 · 자동 갱신: GitHub Actions</p>
+    <p data-i18n="foot.line2">본 사이트는 정보 제공 목적이며 투자 권유가 아닙니다. 환율·환전 결과의 최종 확인은 거래 은행에서 하세요.</p>
+    <p data-i18n="foot.copy">© 2026 Max Drive</p>
   </footer>
 </main>
 
 <noscript>
-  <div class="wrap"><p>이 화면은 자바스크립트로 환율을 표시합니다. 스크립트를 켜거나 <a href="data/rates.json">data/rates.json</a>에서 최신 고시값을 확인하세요.</p></div>
+  <div class="wrap"><p data-i18n-html="noscript">이 화면은 자바스크립트로 환율을 표시합니다. 스크립트를 켜거나 <a href="data/rates.json">data/rates.json</a>에서 최신 고시값을 확인하세요.</p></div>
 </noscript>
 
 <script>
   /* 선택: Apps Script JSONP 프록시를 배포했다면 아래 liveJsonp 에 웹앱 URL을 넣으세요. (apps-script/배포방법.md) */
   window.FX_CONFIG = { liveJsonp: "" };
 </script>
-<script src="assets/app.js?v=6" defer></script>
+<script src="assets/app.js?v=7" defer></script>
 </body>
 </html>

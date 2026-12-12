@@ -19,6 +19,290 @@
   };
   var ORDER = ['USD', 'JPY', 'EUR'];
 
+  /* ── 언어 (한국어 / 영문) ───────────────── */
+  var LANG_KEY = 'fxgap.lang';
+  var LANG = 'ko';
+  var BANK_EN = {
+    '005': 'KEB Hana', '004': 'KB Kookmin', '003': 'IBK', '020': 'Woori',
+    '088': 'Shinhan', '011': 'NH Nonghyup', '032': 'BNK Busan', '023': 'SC First'
+  };
+
+  var I18N = {
+    ko: {
+      'seo.title': '실시간 환율 · 8개 은행 고시환율 GAP 비교 | 달러·엔화·유로',
+      'seo.desc': '달러·엔화(100엔)·유로 실시간 시장 환율과 KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 8개 은행의 기준환율을 한 화면에서 비교합니다. 은행별 GAP(시장환율-은행 기준환율)과 기준일자·기준시간, 우대율 환전 계산기까지 무료로.',
+      'seo.ogTitle': '실시간 환율 · 8개 은행 고시환율 GAP 비교 (달러·엔화·유로)',
+      'seo.ogDesc': '시장 환율과 8개 은행 기준환율의 차이(GAP)를 한 화면에서. 달러·엔화·유로 3통화, 우대율 환전 계산기 포함.',
+      'skip': '본문으로 바로가기',
+      'brand.name': '실시간 환율 · 은행 GAP',
+      'brand.sub': '달러 · 엔화(100엔) · 유로 / 8개 은행 비교',
+      'lang.aria': '언어 선택',
+      'refresh': '새로고침',
+      'refresh.title': '지금 새로고침',
+      'auto': '자동 30초',
+      'auto.title': '30초마다 자동으로 갱신',
+      'tabs.aria': '통화 선택',
+      'tab.all': '전체 보기',
+      'tab.usd': '달러 USD',
+      'tab.jpy': '엔화 JPY (100엔)',
+      'tab.eur': '유로 EUR',
+      'status.loading': '환율을 불러오는 중입니다…',
+      'status.src': 'Yahoo Finance 시세 · 마이뱅크 은행 고시',
+      'calc.title': '우대율 환전 계산기',
+      'calc.sub': '통화와 금액을 넣으면 8개 은행의 적용환율과 실제 부담액을 바로 비교합니다.',
+      'cur.usd': '달러 USD',
+      'cur.jpy': '엔화 JPY',
+      'cur.eur': '유로 EUR',
+      'calc.mode.buy': '내가 외화를 산다 (원화 → 외화)',
+      'calc.mode.sell': '내가 외화를 판다 (외화 → 원화)',
+      'calc.amount': '금액',
+      'calc.discount': '우대율',
+      'calc.th.bank': '은행',
+      'calc.th.applied': '적용환율',
+      'calc.note': '우대율 100%면 은행 기준환율(매매기준율)로, 0%면 고시된 현찰 환율로 계산됩니다. 수수료·전신료·현찰 보관 한도는 반영하지 않은 참고값입니다.',
+      'guide.title': '이 화면 보는 법',
+      'guide.p1': '<b>GAP</b>은 실시간 시장 환율에서 은행 <b>기준환율(매매기준율)</b>을 뺀 값입니다. 마이너스(파랑)면 은행 고시가 시장보다 높고, 플러스(빨강)면 시장보다 낮다는 뜻입니다. 기준일자·기준시간은 그 은행이 마지막으로 고시한 시각이라 은행마다 다를 수 있습니다.',
+      'guide.p2': '<b>어디서 바꾸는 게 유리할까?</b> 달러를 살 때는 <b>현찰 살 때 환율이 가장 낮은 은행</b>, 달러를 팔 때는 <b>현찰 팔 때 환율이 가장 높은 은행</b>이 유리합니다. 표에서 그 은행에 <span class="badge buy">살 때 유리</span> <span class="badge sell">팔 때 유리</span> 배지를 붙였습니다. 고시 시각이 오래된 은행은 실제 창구 환율과 차이가 클 수 있습니다.',
+      'guide.faq': '자주 묻는 질문',
+      'guide.q1': '<b>은행 기준환율은 언제 바뀌나요?</b> 은행마다 하루 여러 차례 고시를 갱신합니다. 주말·공휴일에는 금요일 마지막 고시가 유지됩니다.',
+      'guide.q2': '<b>시장 환율은 어디서 오나요?</b> Yahoo Finance의 원달러·엔원·유로원 시세를 사용합니다. 증권·은행 앱의 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.',
+      'guide.q3': '<b>은행 고시는 어디서 오나요?</b> 마이뱅크의 은행별 고시(현찰 살 때·팔 때)를 모아 기준환율을 계산하며, 몇 분 간격으로 자동 갱신됩니다.',
+      'guide.q4': '<b>엔화는 왜 100엔 기준인가요?</b> 1엔 가치가 작아 국내 은행이 100엔 단위로 고시하기 때문입니다. 이 화면의 엔화 표와 계산기도 100엔 기준입니다.',
+      'guide.note': '<b>면책 고지</b> 이 사이트의 환율은 공개 정보를 자동 수집한 참고값입니다. 실제 거래 환율은 은행·증권사 고시, 우대율, 수수료, 거래 시각에 따라 달라지며, 투자·환전 판단의 최종 책임은 이용자에게 있습니다. 수집 지연이나 외부 사이트 변경으로 표시값이 실제와 다를 수 있습니다.',
+      'foot.brand': 'Max Drive · 실시간 환율 · 은행 GAP',
+      'foot.ipo': '📈 공모주 청약 계산기',
+      'foot.exam': '⚡ 전기기사·기술사 암기장',
+      'foot.tools': '🗂 도구 모음',
+      'foot.privacy': '개인정보처리방침',
+      'foot.line1': '시장 시세: Yahoo Finance · 은행 고시: 마이뱅크 · 자동 갱신: GitHub Actions',
+      'foot.line2': '본 사이트는 정보 제공 목적이며 투자 권유가 아닙니다. 환율·환전 결과의 최종 확인은 거래 은행에서 하세요.',
+      'foot.copy': '© 2026 Max Drive',
+      'noscript': '이 화면은 자바스크립트로 환율을 표시합니다. 스크립트를 켜거나 <a href="data/rates.json">data/rates.json</a>에서 최신 고시값을 확인하세요.',
+      'cur.name.USD': '달러',
+      'cur.name.JPY': '엔화',
+      'cur.name.EUR': '유로',
+      'js.title.USD': '달러 USD-KRW',
+      'js.title.JPY': '엔 JPY-KRW (100엔)',
+      'js.title.EUR': '유로 EUR-KRW',
+      'js.per100': '100엔 기준',
+      'js.quote': '시세',
+      'js.high': '고가',
+      'js.low': '저가',
+      'js.prev': '전일',
+      'js.source': '출처',
+      'js.captionSuffix': ' 은행별 기준환율과 GAP',
+      'js.th.bank': '은행',
+      'js.th.base': '기준환율',
+      'js.th.gap': 'GAP',
+      'js.th.cashBuy': '현찰 살 때',
+      'js.th.cashSell': '현찰 팔 때',
+      'js.th.date': '기준일자',
+      'js.th.time': '기준시간',
+      'js.badge.buy': '살 때 유리',
+      'js.badge.sell': '팔 때 유리',
+      'js.foot': '기준환율은 은행 고시 <b>현찰 살 때·팔 때의 중간값(매매기준율)</b>입니다. GAP = 시장 {price} − 은행 기준환율{stale}. 은행 고시 시각이 오래될수록 실제 창구 환율과 차이가 날 수 있습니다.',
+      'js.footStale': ' <b>({time} 시세 기준·이후 변동 미반영)</b>',
+      'js.err': '환율을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.',
+      'js.market': '시장',
+      'js.bankQuote': '은행 고시',
+      'js.updated': '갱신',
+      'js.srcPrefix': 'Yahoo Finance · 마이뱅크 · ',
+      'js.src.live': '실시간 프록시',
+      'js.src.local': '내장 스냅샷',
+      'js.src.direct': '브라우저 직접 수집',
+      'js.src.auto': '자동 수집(5분)',
+      'js.delayed': ' · 수집 지연',
+      'js.next': '다음 갱신 ',
+      'js.sec': '초',
+      'js.calc.unitYen': '엔',
+      'js.calc.headBuy': '필요 원화',
+      'js.calc.headSell': '받는 원화',
+      'js.calc.bestBuy': '  최저',
+      'js.calc.bestSell': '  최고',
+      'js.won': '원',
+      'js.calc.noteYen': '엔화는 100엔 기준 환율이라 입력한 엔화 금액을 100으로 나눠 계산합니다. ',
+      'js.calc.note': '{yen}우대율 {disc}% 기준 · 적용환율 = 기준환율 {formula}. 우대율 100%면 매매기준율, 0%면 고시 현찰가입니다. 수수료·전신료는 반영하지 않은 참고값입니다.',
+      'js.calc.formulaBuy': '+ (현찰 살 때 − 기준환율) × (1 − 우대율)',
+      'js.calc.formulaSell': '− (기준환율 − 현찰 팔 때) × (1 − 우대율)',
+      'js.priceAria': '{cur} {price}원'
+    },
+    en: {
+      'seo.title': 'Live KRW Exchange Rate · 8 Korean Banks GAP',
+      'seo.desc': 'Compare the live USD, JPY (per 100) and EUR market rates with the base rates of 8 Korean banks — KEB Hana, KB Kookmin, IBK, Woori, Shinhan, NH Nonghyup, BNK Busan and SC First — including each bank GAP, rate date and time, and a discount-rate exchange calculator. Free.',
+      'seo.ogTitle': 'Live KRW Exchange Rate · 8 Korean Banks GAP',
+      'seo.ogDesc': 'See how far each of 8 Korean bank base rates sits from the live market rate (GAP) on one screen. USD, JPY (per 100) and EUR, plus a discount-rate calculator.',
+      'skip': 'Skip to content',
+      'brand.name': 'Live KRW Exchange Rate',
+      'brand.sub': 'USD · JPY (100) · EUR / 8 Korean banks',
+      'lang.aria': 'Language',
+      'refresh': 'Refresh',
+      'refresh.title': 'Refresh now',
+      'auto': 'Auto 30s',
+      'auto.title': 'Refresh automatically every 30 seconds',
+      'tabs.aria': 'Select currency',
+      'tab.all': 'All',
+      'tab.usd': 'USD',
+      'tab.jpy': 'JPY (100)',
+      'tab.eur': 'EUR',
+      'status.loading': 'Loading exchange rates…',
+      'status.src': 'Yahoo Finance quotes · Mibank bank rates',
+      'calc.title': 'Exchange Calculator (Discount Rate)',
+      'calc.sub': 'Pick a currency and amount to compare all 8 banks by applied rate and the amount you actually pay.',
+      'cur.usd': 'USD',
+      'cur.jpy': 'JPY',
+      'cur.eur': 'EUR',
+      'calc.mode.buy': 'I buy foreign currency (KRW → FX)',
+      'calc.mode.sell': 'I sell foreign currency (FX → KRW)',
+      'calc.amount': 'Amount',
+      'calc.discount': 'Discount',
+      'calc.th.bank': 'Bank',
+      'calc.th.applied': 'Applied rate',
+      'calc.note': 'At a 100% discount it uses the bank base rate; at 0% the published cash rate. Fees, wire charges and cash holding limits are not included — reference only.',
+      'guide.title': 'How to read this screen',
+      'guide.p1': '<b>GAP</b> is the live market rate minus the bank <b>base rate</b>. A negative GAP (blue) means the bank quotes above the market; a positive GAP (red) means it quotes below. The date and time is when that bank last published, so it can differ from bank to bank.',
+      'guide.p2': '<b>Where is it cheapest to exchange?</b> When you buy foreign currency, the bank with the <b>lowest cash buy rate</b> wins; when you sell, the bank with the <b>highest cash sell rate</b>. Those banks carry a <span class="badge buy">Best Buy</span> <span class="badge sell">Best Sell</span> badge in the table. A bank whose published rate is old may differ from its actual counter rate.',
+      'guide.faq': 'Frequently asked questions',
+      'guide.q1': '<b>When do bank base rates change?</b> Each bank republishes several times a day. At weekends and on holidays the last Friday publication stays in place.',
+      'guide.q2': '<b>Where does the market rate come from?</b> We use Yahoo Finance quotes for USD/KRW, JPY/KRW and EUR/KRW. Securities and banking apps can differ by a few decimal places because of their reference close.',
+      'guide.q3': '<b>Where do the bank rates come from?</b> We collect each bank\u2019s published cash buy and sell rates from Mibank and derive the base rate, refreshed every few minutes.',
+      'guide.q4': '<b>Why is JPY quoted per 100?</b> One yen is small, so Korean banks publish yen per 100. The JPY table and calculator here use 100 yen too.',
+      'guide.note': '<b>Disclaimer</b> The rates on this site are reference values collected automatically from public sources. Actual transaction rates depend on the bank or broker quote, the discount rate, fees and the time of the trade; the final responsibility for investment or exchange decisions rests with you. Displayed values may differ from reality because of collection delays or changes to external sites.',
+      'foot.brand': 'Max Drive · Live KRW Exchange Rate · Bank GAP',
+      'foot.ipo': '📈 IPO Subscription Calculator',
+      'foot.exam': '⚡ Electrician Exam Flashcards',
+      'foot.tools': '🗂 All tools',
+      'foot.privacy': 'Privacy Policy',
+      'foot.line1': 'Market quotes: Yahoo Finance · Bank rates: Mibank · Auto update: GitHub Actions',
+      'foot.line2': 'This site is for information only and is not investment advice. Always confirm rates and exchange results with your bank.',
+      'foot.copy': '© 2026 Max Drive',
+      'noscript': 'This page shows exchange rates with JavaScript. Enable scripts, or check the latest published rates in <a href="data/rates.json">data/rates.json</a>.',
+      'cur.name.USD': 'USD',
+      'cur.name.JPY': 'JPY',
+      'cur.name.EUR': 'EUR',
+      'js.title.USD': 'USD-KRW',
+      'js.title.JPY': 'JPY-KRW (per 100)',
+      'js.title.EUR': 'EUR-KRW',
+      'js.per100': 'per 100 JPY',
+      'js.quote': 'Quote',
+      'js.high': 'High',
+      'js.low': 'Low',
+      'js.prev': 'Prev close',
+      'js.source': 'Source',
+      'js.captionSuffix': ' — bank base rates and GAP',
+      'js.th.bank': 'Bank',
+      'js.th.base': 'Base Rate',
+      'js.th.gap': 'GAP',
+      'js.th.cashBuy': 'Cash Buy',
+      'js.th.cashSell': 'Cash Sell',
+      'js.th.date': 'Date',
+      'js.th.time': 'Time',
+      'js.badge.buy': 'Best Buy',
+      'js.badge.sell': 'Best Sell',
+      'js.foot': 'The base rate is the midpoint of a bank\u2019s published <b>cash buy and sell rates</b>. GAP = market {price} − bank base rate{stale}. The older a bank\u2019s quote, the further its counter rate may be.',
+      'js.footStale': ' <b>(as of {time}, later moves not reflected)</b>',
+      'js.err': 'Could not load exchange rates. Please refresh in a moment.',
+      'js.market': 'Market',
+      'js.bankQuote': 'Bank quote',
+      'js.updated': 'Updated',
+      'js.srcPrefix': 'Yahoo Finance · Mibank · ',
+      'js.src.live': 'live proxy',
+      'js.src.local': 'built-in snapshot',
+      'js.src.direct': 'collected in browser',
+      'js.src.auto': 'auto-collected (5 min)',
+      'js.delayed': ' · delayed',
+      'js.next': 'Next update in ',
+      'js.sec': 's',
+      'js.calc.unitYen': 'JPY',
+      'js.calc.headBuy': 'KRW needed',
+      'js.calc.headSell': 'KRW received',
+      'js.calc.bestBuy': ' · lowest',
+      'js.calc.bestSell': ' · highest',
+      'js.won': ' KRW',
+      'js.calc.noteYen': 'Yen is quoted per 100, so your yen amount is divided by 100. ',
+      'js.calc.note': '{yen}At {disc}% discount · applied rate = base rate {formula}. At 100% it is the base rate, at 0% the published cash rate. Fees and wire charges are not included — reference only.',
+      'js.calc.formulaBuy': '+ (cash buy − base rate) × (1 − discount)',
+      'js.calc.formulaSell': '− (base rate − cash sell) × (1 − discount)',
+      'js.priceAria': '{cur} {price} KRW'
+    }
+  };
+
+  function t(key, vars) {
+    var dict = I18N[LANG] || I18N.ko;
+    var s = (dict[key] !== undefined) ? dict[key] : I18N.ko[key];
+    if (s === undefined) return '';
+    if (vars) for (var p in vars) s = s.split('{' + p + '}').join(vars[p]);
+    return s;
+  }
+
+  function locale() { return LANG === 'en' ? 'en-US' : 'ko-KR'; }
+
+  function readLang() {
+    var q = null;
+    try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+    if (q === 'en' || q === 'ko') {
+      try { localStorage.setItem(LANG_KEY, q); } catch (e) {}
+      return q;
+    }
+    try {
+      var saved = localStorage.getItem(LANG_KEY);
+      if (saved === 'en' || saved === 'ko') return saved;
+    } catch (e) {}
+    return 'ko';
+  }
+
+  function setMeta(attr, name, value) {
+    var m = document.head.querySelector('meta[' + attr + '="' + name + '"]');
+    if (m) m.setAttribute('content', value);
+  }
+
+  function applyStatic() {
+    document.documentElement.setAttribute('lang', LANG === 'en' ? 'en' : 'ko');
+    document.title = t('seo.title');
+    setMeta('name', 'description', t('seo.desc'));
+    setMeta('property', 'og:title', t('seo.ogTitle'));
+    setMeta('property', 'og:description', t('seo.ogDesc'));
+    setMeta('property', 'og:locale', LANG === 'en' ? 'en_US' : 'ko_KR');
+    setMeta('name', 'twitter:title', t('seo.ogTitle'));
+    setMeta('name', 'twitter:description', t('seo.ogDesc'));
+    setMeta('name', 'application-name', LANG === 'en' ? 'KRW Exchange GAP' : '실시간 환율 GAP');
+    each('[data-i18n]', function (n) { var v = t(n.getAttribute('data-i18n')); if (v) n.textContent = v; });
+    each('[data-i18n-html]', function (n) { var v = t(n.getAttribute('data-i18n-html')); if (v) n.innerHTML = v; });
+    each('[data-i18n-title]', function (n) { n.setAttribute('title', t(n.getAttribute('data-i18n-title'))); });
+    each('[data-i18n-aria]', function (n) { n.setAttribute('aria-label', t(n.getAttribute('data-i18n-aria'))); });
+  }
+
+  function each(sel, fn) {
+    [].forEach.call(document.querySelectorAll(sel), fn);
+  }
+
+  function paintLangSwitch() {
+    each('.lang-btn', function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === LANG));
+    });
+  }
+
+  function syncUrl() {
+    var p;
+    try { p = new URLSearchParams(location.search); } catch (e) { return; }
+    if (LANG === 'en') p.set('lang', 'en'); else p.delete('lang');
+    if (state.cur === 'ALL') p.delete('cur'); else p.set('cur', state.cur);
+    var qs = p.toString();
+    try { history.replaceState(null, '', './' + (qs ? '?' + qs : '')); } catch (e) {}
+  }
+
+  function setLang(lang) {
+    LANG = (lang === 'en') ? 'en' : 'ko';
+    try { localStorage.setItem(LANG_KEY, LANG); } catch (e) {}
+    applyStatic();
+    paintLangSwitch();
+    syncUrl();
+    if (state.data) render(); else drawStatus();
+  }
+
+  function bankName(b) {
+    return (LANG === 'en' && BANK_EN[b.code]) ? BANK_EN[b.code] : b.name;
+  }
+
   var state = {
     data: null,
     cur: 'ALL',
@@ -43,7 +327,7 @@
   /* ── 숫자 서식 ───────────────────────── */
   function fmt(n, d) {
     if (n === null || n === undefined || isNaN(n)) return '–';
-    return Number(n).toLocaleString('ko-KR', { minimumFractionDigits: d === undefined ? 2 : d, maximumFractionDigits: d === undefined ? 2 : d });
+    return Number(n).toLocaleString(locale(), { minimumFractionDigits: d === undefined ? 2 : d, maximumFractionDigits: d === undefined ? 2 : d });
   }
   function signed(n, d) {
     if (n === null || n === undefined || isNaN(n)) return '–';
@@ -248,7 +532,7 @@
     var dot = $('statusDot'), txt = $('statusText'), src = $('statusSrc');
     if (!d) {
       dot.className = 'dot err';
-      txt.textContent = '환율을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.';
+      txt.textContent = t('js.err');
       src.textContent = '';
       return;
     }
@@ -258,16 +542,16 @@
 
     var m = d.market[state.cur === 'ALL' ? 'USD' : state.cur] || d.market.USD;
     var parts = [];
-    parts.push('시장 ' + stampText(m.quote_time));
+    parts.push(t('js.market') + ' ' + stampText(m.quote_time));
     var latest = latestQuote(d.bank_list, state.cur === 'ALL' ? 'USD' : state.cur);
-    if (latest) parts.push('은행 고시 ' + latest);
-    parts.push('갱신 ' + hhmm(d.generated_at));
+    if (latest) parts.push(t('js.bankQuote') + ' ' + latest);
+    parts.push(t('js.updated') + ' ' + hhmm(d.generated_at));
     txt.textContent = parts.join(' · ');
 
-    var srcName = state.source === 'live' ? '실시간 프록시'
-      : (state.source === 'local' ? '내장 스냅샷'
-      : (state.source === 'direct' ? '브라우저 직접 수집' : '자동 수집(5분)'));
-    src.textContent = 'Yahoo Finance · 마이뱅크 · ' + srcName + (stale ? ' · 수집 지연' : '');
+    var srcKey = state.source === 'live' ? 'js.src.live'
+      : (state.source === 'local' ? 'js.src.local'
+      : (state.source === 'direct' ? 'js.src.direct' : 'js.src.auto'));
+    src.textContent = t('js.srcPrefix') + t(srcKey) + (stale ? t('js.delayed') : '');
     tickCountdown();
   }
 
@@ -288,7 +572,7 @@
     if (!net) return;
     if (!state.auto || !state.nextAt) { net.textContent = ''; return; }
     var s = Math.max(0, Math.round((state.nextAt - Date.now()) / 1000));
-    net.textContent = '다음 갱신 ' + s + '초';
+    net.textContent = t('js.next') + s + t('js.sec');
   }
 
   /* ── 화면 렌더 ───────────────────────── */
@@ -319,10 +603,10 @@
     var head = el('div', 'sec-head');
     var h = el('h2', 'sec-title');
     h.id = 'sec-' + cur;
-    h.textContent = meta.title;
-    if (cur === 'JPY') { var u = el('span', 'unit', '100엔 기준'); h.appendChild(u); }
+    h.textContent = t('js.title.' + cur);
+    if (cur === 'JPY') { var u = el('span', 'unit', t('js.per100')); h.appendChild(u); }
     head.appendChild(h);
-    var stamp = el('span', 'stamp', '시세 ' + stampText(m.quote_time));
+    var stamp = el('span', 'stamp', t('js.quote') + ' ' + stampText(m.quote_time));
     head.appendChild(stamp);
     sec.appendChild(head);
 
@@ -330,7 +614,7 @@
     var pct = (m.prev ? change / m.prev * 100 : 0);
     var row = el('div', 'price-row');
     var p = el('div', 'price ' + cls(change), fmt(m.price, 2));
-    p.setAttribute('aria-label', meta.name + ' ' + fmt(m.price, 2) + '원');
+    p.setAttribute('aria-label', t('js.priceAria', { cur: t('cur.name.' + cur), price: fmt(m.price, 2) }));
     row.appendChild(p);
     var chg = el('div', 'chg');
     chg.appendChild(el('span', 'v ' + cls(change), signed(change, 2)));
@@ -339,10 +623,10 @@
     sec.appendChild(row);
 
     var hl = el('div', 'hl');
-    if (m.day_high != null) hl.innerHTML += '고가 <b>' + fmt(m.day_high, 2) + '</b>';
-    if (m.day_low != null) hl.innerHTML += '저가 <b>' + fmt(m.day_low, 2) + '</b>';
-    if (m.prev != null) hl.innerHTML += '전일 <b>' + fmt(m.prev, 2) + '</b>';
-    hl.innerHTML += '<span style="margin-left:auto;opacity:.8">출처 ' + (m.symbol || '') + '</span>';
+    if (m.day_high != null) hl.innerHTML += t('js.high') + ' <b>' + fmt(m.day_high, 2) + '</b>';
+    if (m.day_low != null) hl.innerHTML += t('js.low') + ' <b>' + fmt(m.day_low, 2) + '</b>';
+    if (m.prev != null) hl.innerHTML += t('js.prev') + ' <b>' + fmt(m.prev, 2) + '</b>';
+    hl.innerHTML += '<span class="src" style="margin-left:auto;opacity:.85">' + t('js.source') + ': Yahoo Finance' + (m.symbol ? ' (' + m.symbol + ')' : '') + '</span>';
     sec.appendChild(hl);
 
     /* 표 */
@@ -355,11 +639,11 @@
     });
 
     var wrap = el('div', 'tbl-wrap');
-    var t = el('table', 'banks');
-    t.innerHTML = '<caption>' + meta.name + ' 은행별 기준환율과 GAP</caption>' +
-      '<thead><tr><th scope="col">은행</th><th scope="col">기준환율</th><th scope="col">GAP</th>' +
-      '<th scope="col" class="cash">현찰 살 때</th><th scope="col" class="cash">현찰 팔 때</th>' +
-      '<th scope="col">기준일자</th><th scope="col">기준시간</th></tr></thead>';
+    var tbl = el('table', 'banks');
+    tbl.innerHTML = '<caption>' + t('cur.name.' + cur) + t('js.captionSuffix') + '</caption>' +
+      '<thead><tr><th scope="col">' + t('js.th.bank') + '</th><th scope="col">' + t('js.th.base') + '</th><th scope="col">' + t('js.th.gap') + '</th>' +
+      '<th scope="col" class="cash">' + t('js.th.cashBuy') + '</th><th scope="col" class="cash">' + t('js.th.cashSell') + '</th>' +
+      '<th scope="col">' + t('js.th.date') + '</th><th scope="col">' + t('js.th.time') + '</th></tr></thead>';
     var tb = el('tbody');
     banks.forEach(function (b) {
       var q = b[cur];
@@ -371,9 +655,9 @@
       if (isBestBuy) tr.className = 'best';
 
       var tdName = el('td');
-      var nm = el('span', 'bank-name', b.name);
-      if (isBestBuy) { var b1 = el('span', 'badge buy', '살 때 유리'); nm.appendChild(b1); }
-      if (isBestSell) { var b2 = el('span', 'badge sell', '팔 때 유리'); nm.appendChild(b2); }
+      var nm = el('span', 'bank-name', bankName(b));
+      if (isBestBuy) { var b1 = el('span', 'badge buy', t('js.badge.buy')); nm.appendChild(b1); }
+      if (isBestSell) { var b2 = el('span', 'badge sell', t('js.badge.sell')); nm.appendChild(b2); }
       tdName.appendChild(nm);
       tr.appendChild(tdName);
 
@@ -392,16 +676,14 @@
       tr.appendChild(el('td', 'time', b.time || '–'));
       tb.appendChild(tr);
     });
-    t.appendChild(tb);
-    wrap.appendChild(t);
+    tbl.appendChild(tb);
+    wrap.appendChild(tbl);
     sec.appendChild(wrap);
 
     var foot = el('div', 'tbl-foot');
     var mAge = ageMinutes(m.quote_time);
-    foot.innerHTML = '기준환율은 은행 고시 <b>현찰 살 때·팔 때의 중간값(매매기준율)</b>입니다. ' +
-      'GAP = 시장 ' + fmt(m.price, 2) + ' − 은행 기준환율' +
-      (mAge > 60 ? ' <b>(' + hhmm(m.quote_time) + ' 시세 기준·이후 변동 미반영)</b>' : '') + '. ' +
-      '은행 고시 시각이 오래될수록 실제 창구 환율과 차이가 날 수 있습니다.';
+    var staleNote = mAge > 60 ? t('js.footStale', { time: hhmm(m.quote_time) }) : '';
+    foot.innerHTML = t('js.foot', { price: fmt(m.price, 2), stale: staleNote });
     sec.appendChild(foot);
     return sec;
   }
@@ -421,8 +703,8 @@
     var disc = state.discount / 100;
 
     $('calcSymbol').textContent = meta.sym;
-    $('calcUnit').textContent = cur === 'JPY' ? '엔' : meta.label;
-    $('calcResultHead').textContent = mode === 'buy' ? '필요 원화' : '받는 원화';
+    $('calcUnit').textContent = cur === 'JPY' ? t('js.calc.unitYen') : meta.label;
+    $('calcResultHead').textContent = mode === 'buy' ? t('js.calc.headBuy') : t('js.calc.headSell');
 
     var rows = [];
     (d.bank_list || []).forEach(function (b) {
@@ -432,7 +714,7 @@
       if (mode === 'buy') applied = q.base + (q.buy - q.base) * (1 - disc);
       else applied = q.base - (q.base - q.sell) * (1 - disc);
       var krw = (amount / (q.unit || meta.unit)) * applied;
-      rows.push({ name: b.name, applied: applied, krw: krw, time: b.time, date: b.date });
+      rows.push({ code: b.code, name: bankName(b), applied: applied, krw: krw, time: b.time, date: b.date });
     });
 
     var best = null;
@@ -444,21 +726,30 @@
     body.innerHTML = '';
     rows.forEach(function (r) {
       var tr = el('tr');
-      if (best && r.name === best.name) tr.className = 'best';
-      tr.appendChild(el('td', null, r.name + (best && r.name === best.name ? (mode === 'buy' ? '  최저' : '  최고') : '')));
+      if (best && r.code === best.code) tr.className = 'best';
+      tr.appendChild(el('td', null, r.name + (best && r.code === best.code ? (mode === 'buy' ? t('js.calc.bestBuy') : t('js.calc.bestSell')) : '')));
       tr.appendChild(el('td', null, fmt(r.applied, 2)));
-      tr.appendChild(el('td', null, fmt(Math.round(r.krw), 0) + '원'));
+      tr.appendChild(el('td', null, fmt(Math.round(r.krw), 0) + t('js.won')));
       body.appendChild(tr);
     });
 
-    var unitNote = cur === 'JPY' ? '엔화는 100엔 기준 환율이라 입력한 엔화 금액을 100으로 나눠 계산합니다. ' : '';
-    $('calcNote').textContent = unitNote +
-      '우대율 ' + state.discount + '% 기준 · 적용환율 = 기준환율 ' + (mode === 'buy' ? '+ (현찰 살 때 − 기준환율)' : '− (기준환율 − 현찰 팔 때)') +
-      ' × (1 − 우대율). 우대율 100%면 매매기준율, 0%면 고시 현찰가입니다. 수수료·전신료는 반영하지 않은 참고값입니다.';
+    var unitNote = cur === 'JPY' ? t('js.calc.noteYen') : '';
+    $('calcNote').textContent = t('js.calc.note', {
+      yen: unitNote,
+      disc: state.discount,
+      formula: mode === 'buy' ? t('js.calc.formulaBuy') : t('js.calc.formulaSell')
+    });
   }
 
   /* ── 이벤트 ─────────────────────────── */
   function bind() {
+    var langSwitch = $('langSwitch');
+    if (langSwitch) langSwitch.addEventListener('click', function (e) {
+      var b = e.target.closest('.lang-btn'); if (!b) return;
+      var next = b.getAttribute('data-lang');
+      if (next !== LANG) setLang(next);
+    });
+
     var btn = $('btnRefresh');
     if (btn) btn.addEventListener('click', function () {
       state.nextAt = Date.now() + TICK_MS;
@@ -481,7 +772,7 @@
         tab.setAttribute('aria-selected', 'true');
         state.cur = tab.getAttribute('data-cur');
         render();
-        try { history.replaceState(null, '', state.cur === 'ALL' ? './' : './?cur=' + state.cur); } catch (e) {}
+        syncUrl();
       });
     });
 
@@ -489,7 +780,7 @@
       var b = e.target.closest('.chip'); if (!b) return;
       state.calcCur = b.getAttribute('data-c');
       this.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c === b)); });
-      $('calcAmount').value = state.calcAmount[state.calcCur].toLocaleString('ko-KR');
+      $('calcAmount').value = state.calcAmount[state.calcCur].toLocaleString(locale());
       renderCalc();
     });
 
@@ -505,7 +796,7 @@
       var n = parseAmount(amount.value);
       state.calcAmount[state.calcCur] = n;
       var pos = amount.selectionStart;
-      var formatted = n.toLocaleString('ko-KR');
+      var formatted = n.toLocaleString(locale());
       if (formatted !== amount.value && (amount.value.length - 0) < 18) {
         amount.value = formatted;
         try { amount.setSelectionRange(pos + (formatted.length - formatted.replace(/,/g, '').length), pos + (formatted.length - formatted.replace(/,/g, '').length)); } catch (e) {}
@@ -540,6 +831,9 @@
 
   /* ── 시작 ───────────────────────────── */
   function init() {
+    LANG = readLang();
+    applyStatic();
+    paintLangSwitch();
     var q = new URLSearchParams(location.search).get('cur');
     if (q && CUR[q]) {
       state.cur = q;

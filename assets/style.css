@@ -106,6 +106,19 @@ a:hover{text-decoration:underline}
 .auto .lbl{white-space:nowrap}
 .auto[data-on="1"]{color:var(--blue-soft)}
 
+/* 언어 전환 (KO / EN) */
+.lang{
+  display:inline-flex;align-items:center;gap:2px;flex:none;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px;
+}
+.lang-btn{
+  appearance:none;border:1px solid transparent;background:transparent;color:var(--muted);
+  font:inherit;font-size:11.5px;font-weight:800;letter-spacing:.02em;line-height:1;
+  padding:6px 7px;border-radius:7px;cursor:pointer;min-width:29px;
+}
+.lang-btn:hover{color:var(--text)}
+.lang-btn[aria-pressed="true"]{background:var(--chip-on-bg);border-color:var(--chip-on-line);color:var(--chip-on-fg)}
+
 /* 통화 탭 */
 .tabs{display:flex;gap:6px;padding:0 0 9px;overflow-x:auto;scrollbar-width:none;max-width:880px;margin:0 auto;padding-left:14px;padding-right:14px}
 .tabs::-webkit-scrollbar{display:none}
@@ -269,6 +282,9 @@ table.calc-table tr.best td:first-child{font-weight:800}
   .auto .lbl{display:none}
   .auto{padding:7px 9px}
   .tabs{padding-bottom:8px}
+  .top-actions{gap:5px}
+  .lang{padding:1px}
+  .lang-btn{font-size:10.5px;padding:6px 5px;min-width:24px}
 }
 @media (max-width:520px){
   td:first-child .bank-name{flex-direction:column;align-items:flex-start;gap:2px}

@@ -35,6 +35,13 @@ KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 **8개 은
 
 - `?cur=USD|JPY|EUR` — 특정 통화만 보기
 - `?theme=dark` — 기기 설정과 무관하게 다크 테마 강제 (기본은 기기 설정을 따름)
+- `?lang=ko|en` — 화면 언어. `?lang=en`으로 영문 화면을 바로 열고, 토글로 바꾼 언어는 `localStorage`(`fxgap.lang`)에 저장된다. 예: https://at6dole3-cmyk.github.io/fx-gap/?lang=en
+
+## 언어(한국어/영문)
+
+- 헤더 새로고침·자동 갱신 옆 `KO / EN` 토글로 전환한다. `<html lang>`, `<title>`, 설명·OG 메타, 화면 문구, 은행명, 표 헤더, 배지, 계산기, 면책·푸터가 함께 바뀐다.
+- 문구는 `assets/app.js`의 `I18N.ko` / `I18N.en` 사전에 모여 있고, 정적 문구는 `index.html`의 `data-i18n`·`data-i18n-html`·`data-i18n-title`·`data-i18n-aria` 속성으로 연결된다.
+- 시장 시세 출처는 카드마다 `출처: Yahoo Finance`(영문 `Source: Yahoo Finance`)로 적는다.
 
 ## 실시간 JSONP 프록시(선택)
 
