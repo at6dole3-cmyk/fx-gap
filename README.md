@@ -1,0 +1,65 @@
+# 실시간 환율 · 8개 은행 GAP 비교 (fx-gap)
+
+달러(USD-KRW)·엔화(JPY-KRW 100엔)·유로(EUR-KRW) **실시간 시장 환율**과
+KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 **8개 은행 기준환율**을 한 화면에서 비교하는 무료 웹앱입니다.
+
+- 라이브: https://at6dole3-cmyk.github.io/fx-gap/
+- 저장소: https://github.com/at6dole3-cmyk/fx-gap
+
+## 화면
+
+- 통화 탭(전체 / 달러 / 엔화 100엔 / 유로) — 첫 화면은 3통화 전체
+- 통화별 시세 카드: 현재가·전일 대비·등락률·고가/저가·시세 시각
+- 은행 표: **은행 | 기준환율 | GAP | 현찰 살 때 | 현찰 팔 때 | 기준일자 | 기준시간**
+  - GAP = 시장 환율 − 은행 기준환율 (마이너스 파랑 / 플러스 빨강)
+  - 현찰 살 때 최저 은행 `살 때 유리`, 현찰 팔 때 최고 은행 `팔 때 유리` 배지
+- 새로고침 버튼 + **자동 갱신 30초** 토글(화면이 보일 때만 동작)
+- 우대율 환전 계산기: 통화·살 때/팔 때·금액·우대율(0~100%) → 8개 은행 적용환율과 필요/받는 원화 비교
+
+## 데이터가 오는 길
+
+| 값 | 출처 | 갱신 |
+|---|---|---|
+| 시장 환율 (USD/JPY/EUR) | Yahoo Finance chart API (`KRW=X`, `JPYKRW=X`, `EURKRW=X`) | 5분마다 수집(시세 자체는 실시간 값) |
+| 은행 고시 | 마이뱅크 `exchange.mibank.me/bank?bank_cd=…` (8개 은행) | 5분마다 수집 |
+| 기준환율(매매기준율) | `(현찰 살 때 + 현찰 팔 때) / 2` — 은행 고시 두 값의 중간값 | 위와 같음 |
+
+- `data/rates.json` — 사이트가 읽는 스냅샷. `.github/workflows/refresh.yml`이 **5분마다** `data` 브랜치에 단일 커밋으로 밀어 넣고(force push, Pages 빌드 없음), 사이트는 `raw.githubusercontent.com/.../data/data/rates.json`을 읽는다. 실패하면 같은 출처의 `data/rates.json`(main, 마지막 은행 고시 변동 시점)으로 되돌아간다.
+- `main` 커밋은 **은행 고시가 실제로 바뀐 때만** 일어난다(Pages 빌드 10회/시간 한도 보호).
+- `projects/ipo-calc`, `projects/electric-exam-hub`는 건드리지 않는다.
+
+## 실시간 JSONP 프록시(선택)
+
+브라우저에서 Yahoo/마이뱅크를 직접 부르면 CORS에 막히므로, 더 잦은 갱신이 필요하면 Google Apps Script 웹앱을 프록시로 붙인다.
+`apps-script/Code.gs` + `apps-script/배포방법.md` 참고. 배포 후 `index.html`의
+
+```html
+<script>window.FX_CONFIG = { liveJsonp: "https://script.google.com/macros/s/…/exec" };</script>
+```
+
+에 URL을 넣으면 `assets/app.js`가 30초마다 이 엔드포인트를 먼저 시도하고, 실패하면 스냅샷으로 자동 복귀한다.
+
+## 파일
+
+```
+index.html            화면
+assets/style.css      스타일 (다크/라이트 자동)
+assets/app.js         데이터 로딩·렌더·계산기
+data/rates.json       스냅샷
+scripts/fetch_rates.py 수집기 (Actions에서 실행, 로컬 테스트 가능)
+.github/workflows/refresh.yml  5분 주기 갱신
+apps-script/Code.gs   선택: JSONP 프록시
+privacy.html          개인정보처리방침
+manifest.webmanifest / sitemap.xml / robots.txt
+```
+
+## SEO·수익화
+
+GA4 `G-SS4XHXTT4M`, AdSense `ca-pub-5570971405350442`, 네이버 서치어드바이저 메타,
+JSON-LD(`WebApplication`·`FAQPage`), `sitemap.xml`, `robots.txt` 포함.
+
+## 주의
+
+- 은행 고시는 주말·공휴일에도 금요일 마지막 고시가 유지된다. 표의 기준시간이 오래된 은행은 실제 창구 환율과 차이가 날 수 있다.
+- Yahoo Finance의 전일 종가 기준은 증권·은행 앱과 달라 등락폭이 조금 다르게 보일 수 있다.
+- 수집원(마이뱅크·Yahoo)의 HTML/응답 구조가 바뀌면 파서 수정이 필요하다.

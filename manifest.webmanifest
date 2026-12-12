@@ -1,0 +1,20 @@
+{
+  "name": "실시간 환율 · 8개 은행 GAP 비교",
+  "short_name": "환율 GAP",
+  "description": "달러·엔화(100엔)·유로 실시간 시장 환율과 KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 8개 은행 기준환율의 GAP을 한 화면에서 비교",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#070a10",
+  "background_color": "#070a10",
+  "categories": ["finance", "productivity", "utilities"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
