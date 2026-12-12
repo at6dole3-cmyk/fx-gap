@@ -42,7 +42,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="data/rates.json" as="fetch">
-<link rel="stylesheet" href="assets/style.css?v=5">
+<link rel="stylesheet" href="assets/style.css?v=6">
 <script type="application/ld+json">
 {
   "@context":"https://schema.org",
@@ -73,6 +73,10 @@
 </script>
 </head>
 <body>
+<script>
+  /* ?theme=dark 로 다크 테마 강제 (기본은 기기 설정을 따름) */
+  if (/[?&]theme=dark/.test(location.search)) document.documentElement.setAttribute('data-theme', 'dark');
+</script>
 <a class="skip" href="#main">본문으로 바로가기</a>
 
 <header class="topbar">

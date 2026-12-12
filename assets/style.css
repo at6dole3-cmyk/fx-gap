@@ -19,7 +19,7 @@
   --shadow:0 10px 30px rgba(0,0,0,.35);
 }
 @media (prefers-color-scheme: light){
-  :root{
+  :root:not([data-theme="dark"]){
     --bg:#eef2f7;
     --bg-soft:#e6ecf4;
     --card:#ffffff;
