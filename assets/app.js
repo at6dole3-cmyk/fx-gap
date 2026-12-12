@@ -64,6 +64,15 @@
     if (isNaN(d.getTime())) return '–';
     return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
   }
+  function stampText(iso) {
+    if (!iso) return '–';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '–';
+    var now = new Date();
+    var sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    return (sameDay ? '' : pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ') + hhmm(iso);
+  }
+
   function ageMinutes(iso) {
     if (!iso) return Infinity;
     var t = new Date(iso).getTime();
@@ -205,9 +214,12 @@
 
   function maybeFetchDirect() {
     if (!state.data) return;
-    if (ageMinutes(state.data.generated_at) < STALE_MIN) return;
+    var forced = !!state.clientForce;
+    state.clientForce = false;
+    if (!forced && ageMinutes(state.data.generated_at) < STALE_MIN) return;
     if (state.clientBusy) return;
-    if (state.lastClientAt && (Date.now() - state.lastClientAt) < CLIENT_EVERY_MS) return;
+    var guard = forced ? 60000 : CLIENT_EVERY_MS;
+    if (state.lastClientAt && (Date.now() - state.lastClientAt) < guard) return;
     state.clientBusy = true;
     fetchBankRatesDirect().then(function (rows) {
       if (!rows) return;
@@ -246,7 +258,7 @@
 
     var m = d.market[state.cur === 'ALL' ? 'USD' : state.cur] || d.market.USD;
     var parts = [];
-    parts.push('시장 ' + hhmm(m.quote_time));
+    parts.push('시장 ' + stampText(m.quote_time));
     var latest = latestQuote(d.bank_list, state.cur === 'ALL' ? 'USD' : state.cur);
     if (latest) parts.push('은행 고시 ' + latest);
     parts.push('갱신 ' + hhmm(d.generated_at));
@@ -310,7 +322,7 @@
     h.textContent = meta.title;
     if (cur === 'JPY') { var u = el('span', 'unit', '100엔 기준'); h.appendChild(u); }
     head.appendChild(h);
-    var stamp = el('span', 'stamp', '시세 ' + hhmm(m.quote_time));
+    var stamp = el('span', 'stamp', '시세 ' + stampText(m.quote_time));
     head.appendChild(stamp);
     sec.appendChild(head);
 
@@ -450,6 +462,8 @@
     var btn = $('btnRefresh');
     if (btn) btn.addEventListener('click', function () {
       state.nextAt = Date.now() + TICK_MS;
+      state.lastClientAt = 0;
+      state.clientForce = true;
       load(false);
     });
 
