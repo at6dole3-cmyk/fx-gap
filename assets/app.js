@@ -84,7 +84,7 @@
       'js.title.USD': '달러 USD-KRW',
       'js.title.JPY': '엔 JPY-KRW',
       'js.title.EUR': '유로 EUR-KRW',
-      'js.per100': '100엔 기준',
+      'js.per100': ' 100엔 기준',
       'js.quote': '시세',
       'js.high': '고가',
       'js.low': '저가',
