@@ -104,6 +104,7 @@
   function apply(data, opts) {
     if (!data || !data.market || !data.bank_list) return false;
     if (!newer(data, state.data) && !(opts && opts.force)) return false;
+    if (opts && opts.source) state.source = opts.source;
     state.data = data;
     state.lastOkAt = new Date();
     state.failCount = 0;
@@ -117,7 +118,7 @@
     if (initial) {
       // 첫 화면: 같은 출처 스냅샷으로 즉시 표시
       chain = fetchJSON(SNAPSHOT_LOCAL, 5000)
-        .then(function (d) { apply(d, { force: true }); })
+        .then(function (d) { apply(d, { force: true, source: 'local' }); })
         .catch(function () { /* 아래 라이브 스냅샷으로 재시도 */ })
         .then(function () { return fetchLive(); });
     } else {
@@ -133,13 +134,12 @@
     return tryLive.then(function (payload) {
       if (payload && apply(payload)) return 'live';
       return fetchJSON(SNAPSHOT_LIVE + '?t=' + Date.now(), 8000)
-        .then(function (d) { return apply(d) ? 'snapshot' : 'same'; })
+        .then(function (d) { return apply(d, { source: 'snapshot' }) ? 'snapshot' : 'same'; })
         .catch(function () {
           return fetchJSON(SNAPSHOT_LOCAL + '?t=' + Date.now(), 6000)
-            .then(function (d) { return apply(d) ? 'local' : 'same'; });
+            .then(function (d) { return apply(d, { source: 'local' }) ? 'local' : 'same'; });
         });
     }).then(function (src) {
-      state.source = src;
       drawStatus();
       return src;
     }).catch(function () {
@@ -175,7 +175,7 @@
     parts.push('갱신 ' + hhmm(d.generated_at));
     txt.textContent = parts.join(' · ');
 
-    var srcName = state.source === 'live' ? '실시간 프록시' : (state.source === 'snapshot' ? '자동 수집(5분)' : (state.source === 'local' ? '내장 스냅샷' : '자동 수집'));
+    var srcName = state.source === 'live' ? '실시간 프록시' : (state.source === 'local' ? '내장 스냅샷' : '자동 수집(5분)');
     src.textContent = 'Yahoo Finance · 마이뱅크 · ' + srcName + (stale ? ' · 수집 지연' : '');
     tickCountdown();
   }
