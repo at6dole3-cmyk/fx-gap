@@ -475,18 +475,25 @@
   }
 
   function fetchLive() {
-    var tryLive = LIVE_JSONP
-      ? jsonp(LIVE_JSONP + '?t=' + Date.now(), 7000).catch(function () { return null; })
-      : Promise.resolve(null);
-    return tryLive.then(function (payload) {
-      if (payload && apply(payload)) return 'live';
-      return fetchJSON(SNAPSHOT_LIVE + '?t=' + Date.now(), 8000)
-        .then(function (d) { return apply(d, { source: 'snapshot' }) ? 'snapshot' : 'same'; })
-        .catch(function () {
-          return fetchJSON(SNAPSHOT_LOCAL + '?t=' + Date.now(), 6000)
-            .then(function (d) { return apply(d, { source: 'local' }) ? 'local' : 'same'; });
-        });
-    }).then(function (src) {
+    /* Apps Script 응답은 4~20초로 들쭉날쭉하다. 프록시는 넉넉히 기다리되,
+       스냅샷은 2.5초 뒤에 따로 시작해 먼저 도착하는 쪽으로 화면을 갱신한다.
+       늦게 온 프록시 값이 더 새 값이면 apply()의 newer() 검사로 그대로 반영된다. */
+    var live = null;
+    if (LIVE_JSONP) {
+      live = jsonp(LIVE_JSONP + '?t=' + Date.now(), 15000).then(function (payload) {
+        return (payload && apply(payload, { source: 'live' })) ? 'live' : null;
+      }).catch(function () { return null; });
+    }
+    var snap = new Promise(function (resolve) { setTimeout(resolve, LIVE_JSONP ? 2500 : 0); })
+      .then(function () {
+        return fetchJSON(SNAPSHOT_LIVE + '?t=' + Date.now(), 8000)
+          .then(function (d) { return apply(d, { source: 'snapshot' }) ? 'snapshot' : 'same'; })
+          .catch(function () {
+            return fetchJSON(SNAPSHOT_LOCAL + '?t=' + Date.now(), 6000)
+              .then(function (d) { return apply(d, { source: 'local' }) ? 'local' : 'same'; });
+          });
+      });
+    return (live ? Promise.race([live, snap]) : snap).then(function (src) {
       maybeFetchDirect();
       drawStatus();
       return src;
