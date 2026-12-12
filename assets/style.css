@@ -261,6 +261,10 @@ table.calc-table tr.best td:first-child{font-weight:800}
   .auto{padding:7px 9px}
   .tabs{padding-bottom:8px}
 }
+@media (max-width:520px){
+  td:first-child .bank-name{flex-direction:column;align-items:flex-start;gap:2px}
+  .badge{font-size:9px;padding:1px 4px}
+}
 @media (max-width:400px){
   .price{font-size:30px}
   table.banks td{font-size:12.5px;padding:8px 5px}
