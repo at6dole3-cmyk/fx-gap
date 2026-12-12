@@ -17,6 +17,13 @@
   --green:#2ee6a8;
   --radius:16px;
   --shadow:0 10px 30px rgba(0,0,0,.35);
+  --tab-on-bg:rgba(77,139,255,.16);
+  --tab-on-line:rgba(77,139,255,.6);
+  --tab-on-fg:#cfe0ff;
+  --chip-on-bg:rgba(77,139,255,.16);
+  --chip-on-line:rgba(77,139,255,.65);
+  --chip-on-fg:#cfe0ff;
+  --best-bg:rgba(77,139,255,.07);
 }
 @media (prefers-color-scheme: light){
   :root:not([data-theme="dark"]){
@@ -34,6 +41,13 @@
     --up:#d92d2d;
     --down:#1d68d8;
     --shadow:0 10px 26px rgba(20,40,80,.08);
+    --tab-on-bg:rgba(37,99,235,.10);
+    --tab-on-line:rgba(37,99,235,.55);
+    --tab-on-fg:#1d4ed8;
+    --chip-on-bg:rgba(37,99,235,.10);
+    --chip-on-line:rgba(37,99,235,.55);
+    --chip-on-fg:#1d4ed8;
+    --best-bg:#f2f7ff;
   }
 }
 *{box-sizing:border-box}
@@ -100,10 +114,7 @@ a:hover{text-decoration:underline}
   color:var(--text-dim);font:inherit;font-size:13px;font-weight:700;
   padding:7px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;
 }
-.tab[aria-selected="true"]{background:rgba(77,139,255,.16);border-color:rgba(77,139,255,.6);color:#cfe0ff}
-@media (prefers-color-scheme: light){
-  .tab[aria-selected="true"]{color:#1d4ed8;background:rgba(37,99,235,.1)}
-}
+.tab[aria-selected="true"]{background:var(--tab-on-bg);border-color:var(--tab-on-line);color:var(--tab-on-fg)}
 
 /* ── 상태줄 ───────────────────────────── */
 .statusbar{
@@ -172,11 +183,8 @@ th.cash,td.cash{display:none}
   th.cash,td.cash{display:table-cell}
   td.cash{color:var(--text-dim);font-size:12.5px}
 }
-table.banks tr.best td{background:rgba(77,139,255,.07)}
+table.banks tr.best td{background:var(--best-bg)}
 table.banks tr.best td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
-@media (prefers-color-scheme: light){
-  table.banks tr.best td{background:#f2f7ff}
-}
 .tbl-foot{padding:9px 15px 12px;font-size:11.5px;color:var(--muted);line-height:1.55}
 .tbl-foot b{color:var(--text-dim)}
 
@@ -189,8 +197,7 @@ table.banks tr.best td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
   appearance:none;border:1px solid var(--line);background:var(--card-2);color:var(--text-dim);
   font:inherit;font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:9px;cursor:pointer;
 }
-.chip[aria-pressed="true"]{border-color:rgba(77,139,255,.65);background:rgba(77,139,255,.16);color:#cfe0ff}
-@media (prefers-color-scheme: light){.chip[aria-pressed="true"]{color:#1d4ed8;background:rgba(37,99,235,.1)}}
+.chip[aria-pressed="true"]{border-color:var(--chip-on-line);background:var(--chip-on-bg);color:var(--chip-on-fg)}
 .field{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .field label{font-size:12px;font-weight:700;color:var(--muted);min-width:52px}
 .amount{
