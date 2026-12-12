@@ -7,6 +7,10 @@
   var SNAPSHOT_LIVE = cfg.liveSnapshot || 'https://raw.githubusercontent.com/at6dole3-cmyk/fx-gap/data/data/rates.json';
   var LIVE_JSONP = cfg.liveJsonp || null; // Google Apps Script JSONP 프록시(선택)
   var TICK_MS = 30000;
+  var STALE_MIN = 10;          // 스냅샷이 이보다 오래되면
+  var CLIENT_EVERY_MS = 300000; // 브라우저가 은행 고시를 직접 받아오는 최소 간격(5분)
+  var BANK_LIST = [['005', 'KEB하나'], ['004', '국민은행'], ['003', '기업은행'], ['020', '우리은행'],
+                   ['088', '신한은행'], ['011', 'NH농협'], ['032', '부산은행'], ['023', 'SC제일']];
 
   var CUR = {
     USD: { name: '달러', pair: 'USD-KRW', unit: 1, sym: '$', label: 'USD', digits: 2, title: '달러 USD-KRW' },
@@ -127,6 +131,56 @@
     return chain;
   }
 
+  /* 스냅샷이 오래됐을 때 브라우저가 마이뱅크 은행 고시를 직접 받아온다 (CORS 허용 확인됨) */
+  function fetchBankRatesDirect() {
+    var started = Date.now();
+    var chunks = [];
+    for (var i = 0; i < BANK_LIST.length; i += 3) chunks.push(BANK_LIST.slice(i, i + 3));
+    var out = [];
+    function grab(group) {
+      return Promise.all(group.map(function (item) {
+        var ctrl = ('AbortController' in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+        return fetch('https://exchange.mibank.me/bank?bank_cd=' + item[0], { mode: 'cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+          .then(function (html) { return parseBankHtml(item[0], item[1], html); })
+          .catch(function () { return null; })
+          .finally(function () { if (timer) clearTimeout(timer); });
+      })).then(function (rows) { rows.forEach(function (r) { if (r) out.push(r); }); });
+    }
+    return chunks.reduce(function (chain, group) { return chain.then(function () { return grab(group); }); }, Promise.resolve())
+      .then(function () { return out.length >= 6 ? out : null; })
+      .then(function (rows) { state.lastClientAt = Date.now(); return rows; });
+  }
+
+  function parseBankHtml(code, name, html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var stampEl = doc.querySelector('.date');
+    var date = null, time = null;
+    if (stampEl) {
+      var m = /(\d{4})\.(\d{2})\.(\d{2})\s*(\d{2}):(\d{2})/.exec(stampEl.textContent);
+      if (m) { date = m[1] + '-' + m[2] + '-' + m[3]; time = m[4] + ':' + m[5]; }
+    }
+    var item = { code: code, name: name, date: date, time: time };
+    var opts = doc.querySelectorAll('select[name="nation"] option');
+    [].forEach.call(opts, function (opt) {
+      var cur = opt.value;
+      if (['USD', 'JPY', 'EUR'].indexOf(cur) < 0) return;
+      var buy = parseFloat(opt.getAttribute('data-buy-rate'));
+      var sell = parseFloat(opt.getAttribute('data-sell-rate'));
+      if (isNaN(buy) || isNaN(sell)) return;
+      item[cur] = {
+        unit: parseInt(opt.getAttribute('data-input-unit') || '1', 10),
+        base: Math.round((buy + sell) * 50) / 100,
+        buy: buy,
+        sell: sell,
+        send: parseFloat(opt.getAttribute('data-send-rate')) || null
+      };
+    });
+    if (!item.USD) return null;
+    return item;
+  }
+
   function fetchLive() {
     var tryLive = LIVE_JSONP
       ? jsonp(LIVE_JSONP + '?t=' + Date.now(), 7000).catch(function () { return null; })
@@ -140,12 +194,35 @@
             .then(function (d) { return apply(d, { source: 'local' }) ? 'local' : 'same'; });
         });
     }).then(function (src) {
+      maybeFetchDirect();
       drawStatus();
       return src;
     }).catch(function () {
       state.failCount++;
       drawStatus();
     }).finally(function () { setBusy(false); });
+  }
+
+  function maybeFetchDirect() {
+    if (!state.data) return;
+    if (ageMinutes(state.data.generated_at) < STALE_MIN) return;
+    if (state.clientBusy) return;
+    if (state.lastClientAt && (Date.now() - state.lastClientAt) < CLIENT_EVERY_MS) return;
+    state.clientBusy = true;
+    fetchBankRatesDirect().then(function (rows) {
+      if (!rows) return;
+      var merged = {
+        schema: state.data.schema || 1,
+        generated_at: new Date().toISOString(),
+        generated_epoch: Math.floor(Date.now() / 1000),
+        market_source: state.data.market_source,
+        bank_source: '마이뱅크 은행 고시(브라우저 직접)',
+        currencies: state.data.currencies,
+        market: state.data.market,
+        bank_list: rows
+      };
+      apply(merged, { force: true, source: 'direct' });
+    }).finally(function () { state.clientBusy = false; });
   }
 
   function setBusy(on) {
@@ -175,7 +252,9 @@
     parts.push('갱신 ' + hhmm(d.generated_at));
     txt.textContent = parts.join(' · ');
 
-    var srcName = state.source === 'live' ? '실시간 프록시' : (state.source === 'local' ? '내장 스냅샷' : '자동 수집(5분)');
+    var srcName = state.source === 'live' ? '실시간 프록시'
+      : (state.source === 'local' ? '내장 스냅샷'
+      : (state.source === 'direct' ? '브라우저 직접 수집' : '자동 수집(5분)'));
     src.textContent = 'Yahoo Finance · 마이뱅크 · ' + srcName + (stale ? ' · 수집 지연' : '');
     tickCountdown();
   }
@@ -306,8 +385,10 @@
     sec.appendChild(wrap);
 
     var foot = el('div', 'tbl-foot');
+    var mAge = ageMinutes(m.quote_time);
     foot.innerHTML = '기준환율은 은행 고시 <b>현찰 살 때·팔 때의 중간값(매매기준율)</b>입니다. ' +
-      'GAP = 시장 ' + fmt(m.price, 2) + ' − 은행 기준환율. ' +
+      'GAP = 시장 ' + fmt(m.price, 2) + ' − 은행 기준환율' +
+      (mAge > 60 ? ' <b>(' + hhmm(m.quote_time) + ' 시세 기준·이후 변동 미반영)</b>' : '') + '. ' +
       '은행 고시 시각이 오래될수록 실제 창구 환율과 차이가 날 수 있습니다.';
     sec.appendChild(foot);
     return sec;
