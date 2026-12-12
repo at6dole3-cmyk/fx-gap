@@ -28,6 +28,11 @@ KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 **8개 은
 - `main` 커밋은 **은행 고시가 실제로 바뀐 때만** 일어난다(Pages 빌드 10회/시간 한도 보호).
 - `projects/ipo-calc`, `projects/electric-exam-hub`는 건드리지 않는다.
 
+## 화면 옵션
+
+- `?cur=USD|JPY|EUR` — 특정 통화만 보기
+- `?theme=dark` — 기기 설정과 무관하게 다크 테마 강제 (기본은 기기 설정을 따름)
+
 ## 실시간 JSONP 프록시(선택)
 
 브라우저에서 Yahoo/마이뱅크를 직접 부르면 CORS에 막히므로, 더 잦은 갱신이 필요하면 Google Apps Script 웹앱을 프록시로 붙인다.
