@@ -244,14 +244,14 @@ table.calc-table tr.best td:first-child{font-weight:800}
   .brand-text strong{font-size:16.5px}
   .brand-text small{font-size:11.5px}
 }
-@media (min-width:900px){
-  .wrap,.topbar-inner,.tabs{max-width:920px}
-  .grid{
-    display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;
-  }
-  .grid .sec{margin-top:12px}
-  .grid .sec.wide{grid-column:1 / -1}
-  .price{font-size:32px}
+@media (min-width:980px){
+  .wrap,.topbar-inner,.tabs{max-width:1000px}
+  .price{font-size:30px}
+  #sections{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  #sections > .sec{margin-top:12px}
+  #sections > .sec:nth-child(3){grid-column:1 / -1}
+  #sections > .sec:only-child{grid-column:1 / -1}
+  #sections > .sec .tbl-foot{min-height:44px}
 }
 @media (max-width:430px){
   .brand-text small{display:none}
