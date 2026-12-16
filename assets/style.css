@@ -201,6 +201,26 @@ table.banks tr.best td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
 .tbl-foot{padding:9px 15px 12px;font-size:11.5px;color:var(--muted);line-height:1.55}
 .tbl-foot b{color:var(--text-dim)}
 
+/* ── 증권사 기준환율 (미니 PC 연동) ───────── */
+.broker-block{border-top:1px solid var(--line);margin-top:2px}
+.broker-head{display:flex;align-items:baseline;gap:8px;padding:11px 15px 8px;flex-wrap:wrap}
+.broker-title{margin:0;font-size:13px;font-weight:800;letter-spacing:-.01em;color:var(--text)}
+.broker-head .stamp{margin-left:auto;font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap}
+table.brokers th.kind,table.brokers td.kind{white-space:normal;text-align:right}
+.kind-tag{display:inline-block;font-size:11px;font-weight:700;line-height:1.35;color:var(--text-dim);background:var(--card-2);border:1px solid var(--line-soft);border-radius:6px;padding:1px 6px;white-space:normal;text-align:right}
+.br-status{display:inline-block;font-size:11px;font-weight:800;line-height:1.35;border-radius:6px;padding:2px 7px;border:1px solid var(--line);white-space:nowrap}
+.br-status.ok{color:var(--green);border-color:rgba(46,230,168,.35);background:rgba(46,230,168,.08)}
+.br-status.error{color:var(--up);border-color:rgba(255,93,93,.35);background:rgba(255,93,93,.08)}
+.br-status.no_key{color:var(--gold);border-color:rgba(245,179,53,.35);background:rgba(245,179,53,.08)}
+.br-status.pending,.br-status.unsupported{color:var(--muted);background:var(--card-2)}
+table.banks td.br-msg{text-align:left;white-space:normal;font-size:12px;font-weight:600;color:var(--muted);line-height:1.45}
+.br-msg .br-msg-text{margin-left:6px;word-break:break-word}
+@media (max-width:430px){
+  .broker-head{padding:10px 12px 7px}
+  table.brokers th.upd,table.brokers td.upd{display:none}
+  table.brokers td.br-msg{white-space:normal}
+}
+
 /* ── 계산기 ───────────────────────────── */
 .calc{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:15px}
 .calc h2{margin:0 0 3px;font-size:16px;font-weight:800;letter-spacing:-.02em}

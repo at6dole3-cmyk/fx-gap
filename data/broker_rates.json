@@ -1,0 +1,73 @@
+{
+ "schema": 1,
+ "generated_at": null,
+ "generated_epoch": 0,
+ "source": "미니 PC · 증권사 Open API",
+ "currency": "USD",
+ "brokers": [
+  {
+   "id": "meritz",
+   "name": "메리츠증권",
+   "name_en": "Meritz Securities",
+   "supported": true,
+   "status": "pending",
+   "rate": null,
+   "rate_kind": null,
+   "rate_label": null,
+   "rate_label_en": null,
+   "quote_date": null,
+   "quote_time": null,
+   "quoted_at": null,
+   "api": "",
+   "message": ""
+  },
+  {
+   "id": "kis",
+   "name": "한국투자증권",
+   "name_en": "Korea Investment (KIS)",
+   "supported": true,
+   "status": "pending",
+   "rate": null,
+   "rate_kind": null,
+   "rate_label": null,
+   "rate_label_en": null,
+   "quote_date": null,
+   "quote_time": null,
+   "quoted_at": null,
+   "api": "",
+   "message": ""
+  },
+  {
+   "id": "kiwoom",
+   "name": "키움증권",
+   "name_en": "Kiwoom Securities",
+   "supported": true,
+   "status": "pending",
+   "rate": null,
+   "rate_kind": null,
+   "rate_label": null,
+   "rate_label_en": null,
+   "quote_date": null,
+   "quote_time": null,
+   "quoted_at": null,
+   "api": "",
+   "message": ""
+  },
+  {
+   "id": "hana",
+   "name": "하나증권",
+   "name_en": "Hana Securities",
+   "supported": true,
+   "status": "pending",
+   "rate": null,
+   "rate_kind": null,
+   "rate_label": null,
+   "rate_label_en": null,
+   "quote_date": null,
+   "quote_time": null,
+   "quoted_at": null,
+   "api": "",
+   "message": ""
+  }
+ ]
+}

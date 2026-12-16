@@ -5,6 +5,14 @@
   var cfg = window.FX_CONFIG || {};
   var SNAPSHOT_LOCAL = 'data/rates.json';
   var SNAPSHOT_LIVE = cfg.liveSnapshot || 'https://raw.githubusercontent.com/at6dole3-cmyk/fx-gap/data/data/rates.json';
+  var BROKER_SNAPSHOT_LOCAL = 'data/broker_rates.json';
+  var BROKER_SNAPSHOT_LIVE = cfg.brokerSnapshot || 'https://raw.githubusercontent.com/at6dole3-cmyk/fx-gap/broker-data/data/broker_rates.json';
+  var BROKER_DEFAULTS = [
+    { id: 'meritz', name: '메리츠증권', name_en: 'Meritz Securities' },
+    { id: 'kis', name: '한국투자증권', name_en: 'Korea Investment (KIS)' },
+    { id: 'kiwoom', name: '키움증권', name_en: 'Kiwoom Securities' },
+    { id: 'hana', name: '하나증권', name_en: 'Hana Securities' }
+  ];
   var LIVE_JSONP = cfg.liveJsonp || null; // Google Apps Script JSONP 프록시(선택)
   var TICK_MS = 30000;
   var STALE_MIN = 10;          // 스냅샷이 이보다 오래되면
@@ -30,7 +38,7 @@
   var I18N = {
     ko: {
       'seo.title': '실시간 환율 · 8개 은행 고시환율 GAP 비교 | 달러·엔화·유로',
-      'seo.desc': '달러·엔화(100엔)·유로 실시간 시장 환율과 KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 8개 은행의 기준환율을 한 화면에서 비교합니다. 은행별 GAP(시장환율-은행 기준환율)과 기준일자·기준시간, 우대율 환전 계산기까지 무료로.',
+      'seo.desc': '달러·엔화(100엔)·유로 실시간 시장 환율과 KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 8개 은행의 기준환율을 한 화면에서 비교합니다. 은행별 GAP(시장환율-은행 기준환율)과 기준일자·기준시간, 메리츠·한국투자·키움·하나증권 달러 기준환율, 우대율 환전 계산기까지 무료로.',
       'seo.ogTitle': '실시간 환율 · 8개 은행 고시환율 GAP 비교 (달러·엔화·유로)',
       'seo.ogDesc': '시장 환율과 8개 은행 기준환율의 차이(GAP)를 한 화면에서. 달러·엔화·유로 3통화, 우대율 환전 계산기 포함.',
       'skip': '본문으로 바로가기',
@@ -64,6 +72,7 @@
       'guide.p1': '<b>GAP</b>은 실시간 시장 환율에서 은행 <b>기준환율(매매기준율)</b>을 뺀 값입니다. 마이너스(파랑)면 은행 고시가 시장보다 높고, 플러스(빨강)면 시장보다 낮다는 뜻입니다. 기준일자·기준시간은 그 은행이 마지막으로 고시한 시각이라 은행마다 다를 수 있습니다.',
       'guide.p2': '<b>어디서 바꾸는 게 유리할까?</b> 달러를 살 때는 <b>현찰 살 때 환율이 가장 낮은 은행</b>, 달러를 팔 때는 <b>현찰 팔 때 환율이 가장 높은 은행</b>이 유리합니다. 표에서 그 은행에 <span class="badge buy">살 때 유리</span> <span class="badge sell">팔 때 유리</span> 배지를 붙였습니다. 고시 시각이 오래된 은행은 실제 창구 환율과 차이가 클 수 있습니다.',
       'guide.faq': '자주 묻는 질문',
+      'guide.brokers': '<b>증권사 기준환율은?</b> 미니 PC에서 도는 메리츠·한국투자·키움·하나증권 Open API에서 달러(USD) 기준환율만 5분마다 받아 은행 표 아래에 보여 줍니다. 증권사마다 부르는 기준이 달라 구분을 함께 적었습니다.',
       'guide.q1': '<b>은행 기준환율은 언제 바뀌나요?</b> 은행마다 하루 여러 차례 고시를 갱신합니다. 주말·공휴일에는 금요일 마지막 고시가 유지됩니다.',
       'guide.q2': '<b>시장 환율은 어디서 오나요?</b> Yahoo Finance의 원달러·엔원·유로원 시세를 사용합니다. 증권·은행 앱의 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.',
       'guide.q3': '<b>은행 고시는 어디서 오나요?</b> 마이뱅크의 은행별 고시(현찰 살 때·팔 때)를 모아 기준환율을 계산하며, 몇 분 간격으로 자동 갱신됩니다.',
@@ -125,7 +134,21 @@
       'js.calc.note': '{yen}우대율 {disc}% 기준 · 적용환율 = 기준환율 {formula}. 우대율 100%면 매매기준율, 0%면 고시 현찰가입니다. 수수료·전신료는 반영하지 않은 참고값입니다.',
       'js.calc.formulaBuy': '+ (현찰 살 때 − 기준환율) × (1 − 우대율)',
       'js.calc.formulaSell': '− (기준환율 − 현찰 팔 때) × (1 − 우대율)',
-      'js.priceAria': '{cur} {price}원'
+      'js.priceAria': '{cur} {price}원',
+      'js.br.title': '증권사 기준환율 (달러)',
+      'js.br.caption': '증권사 원/달러 기준환율',
+      'js.br.stamp': '미니 PC 갱신 {t}',
+      'js.br.waiting': '미니 PC 연동 대기',
+      'js.br.th.broker': '증권사',
+      'js.br.th.rate': '기준환율',
+      'js.br.th.gap': 'GAP',
+      'js.br.th.kind': '구분',
+      'js.br.th.updated': '고시·갱신',
+      'js.br.no_key': '키 없음',
+      'js.br.error': '조회 실패',
+      'js.br.unsupported': '미지원',
+      'js.br.pending': '연동 대기',
+      'js.br.foot': '증권사 기준환율은 <b>미니 PC</b>가 메리츠·한국투자·키움·하나증권 Open API에서 달러(USD)만 읽어 5분마다 올립니다. GAP = 시장 환율 − 증권사 환율. 증권사마다 기준(매매기준율·증거금 기준환율·일별 환율 등)이 달라 <b>구분</b> 칸을 함께 보세요. API 키는 공개 저장소에 저장하지 않으며, 실제 환전·환전 우대율은 증권사 앱에서 확인하세요.'
     },
     en: {
       'seo.title': 'Live KRW Exchange Rate · 8 Korean Banks GAP',
@@ -163,6 +186,7 @@
       'guide.p1': '<b>GAP</b> is the live market rate minus the bank <b>base rate</b>. A negative GAP (blue) means the bank quotes above the market; a positive GAP (red) means it quotes below. The date and time is when that bank last published, so it can differ from bank to bank.',
       'guide.p2': '<b>Where is it cheapest to exchange?</b> When you buy foreign currency, the bank with the <b>lowest cash buy rate</b> wins; when you sell, the bank with the <b>highest cash sell rate</b>. Those banks carry a <span class="badge buy">Best Buy</span> <span class="badge sell">Best Sell</span> badge in the table. A bank whose published rate is old may differ from its actual counter rate.',
       'guide.faq': 'Frequently asked questions',
+      'guide.brokers': '<b>What are the broker base rates?</b> A mini PC reads only the USD/KRW base rate from the Meritz, Korea Investment (KIS), Kiwoom and Hana Open APIs every 5 minutes and shows them under the bank table. Each broker defines its rate slightly differently, so the type is shown alongside.',
       'guide.q1': '<b>When do bank base rates change?</b> Each bank republishes several times a day. At weekends and on holidays the last Friday publication stays in place.',
       'guide.q2': '<b>Where does the market rate come from?</b> We use Yahoo Finance quotes for USD/KRW, JPY/KRW and EUR/KRW. Securities and banking apps can differ by a few decimal places because of their reference close.',
       'guide.q3': '<b>Where do the bank rates come from?</b> We collect each bank\u2019s published cash buy and sell rates from Mibank and derive the base rate, refreshed every few minutes.',
@@ -224,7 +248,21 @@
       'js.calc.note': '{yen}At {disc}% discount · applied rate = base rate {formula}. At 100% it is the base rate, at 0% the published cash rate. Fees and wire charges are not included — reference only.',
       'js.calc.formulaBuy': '+ (cash buy − base rate) × (1 − discount)',
       'js.calc.formulaSell': '− (base rate − cash sell) × (1 − discount)',
-      'js.priceAria': '{cur} {price} KRW'
+      'js.priceAria': '{cur} {price} KRW',
+      'js.br.title': 'Broker base rates (USD)',
+      'js.br.caption': 'Broker USD-KRW base rates',
+      'js.br.stamp': 'Mini PC updated {t}',
+      'js.br.waiting': 'Waiting for mini PC',
+      'js.br.th.broker': 'Broker',
+      'js.br.th.rate': 'Base rate',
+      'js.br.th.gap': 'GAP',
+      'js.br.th.kind': 'Type',
+      'js.br.th.updated': 'Quoted',
+      'js.br.no_key': 'No API key',
+      'js.br.error': 'Failed',
+      'js.br.unsupported': 'Not supported',
+      'js.br.pending': 'Pending',
+      'js.br.foot': 'Broker base rates are published by a <b>mini PC</b> that reads only the USD/KRW rate from the Meritz, Korea Investment (KIS), Kiwoom and Hana Open APIs every 5 minutes. GAP = market rate − broker rate. Each broker defines its rate a little differently (deal base rate, margin base rate, daily rate) so see the <b>Type</b> column. API keys are never stored in this public repository — confirm actual exchange rates and discounts in your broker app.'
     }
   };
 
@@ -307,6 +345,8 @@
 
   var state = {
     data: null,
+    brokers: null,
+    brokerDigest: '',
     cur: 'ALL',
     auto: true,
     calcCur: 'USD',
@@ -398,6 +438,130 @@
   function newer(a, b) {
     if (!b) return true;
     return (a.generated_epoch || 0) > (b.generated_epoch || 0);
+  }
+
+  /* ── 증권사 기준환율 (미니 PC가 broker-data 브랜치에 올린 JSON) ── */
+  function applyBrokers(b, src) {
+    if (!b || !Array.isArray(b.brokers)) return false;
+    var digest = JSON.stringify(b);
+    if (digest === state.brokerDigest) return false;
+    if (state.brokers && (b.generated_epoch || 0) < (state.brokers.generated_epoch || 0)) return false;
+    state.brokers = b;
+    state.brokerDigest = digest;
+    state.brokerSource = src;
+    if (state.data) render();
+    return true;
+  }
+
+  function loadBrokers() {
+    return fetchJSON(BROKER_SNAPSHOT_LIVE + '?t=' + Date.now(), 8000)
+      .then(function (b) { return applyBrokers(b, 'live'); })
+      .catch(function () {
+        return fetchJSON(BROKER_SNAPSHOT_LOCAL + '?t=' + Date.now(), 5000)
+          .then(function (b) { return applyBrokers(b, 'local'); })
+          .catch(function () { return false; });
+      });
+  }
+
+  function brokerList() {
+    var data = (state.brokers && state.brokers.brokers) || [];
+    var out = [];
+    var seen = {};
+    BROKER_DEFAULTS.forEach(function (d) {
+      var hit = null;
+      for (var i = 0; i < data.length; i++) if (data[i] && data[i].id === d.id) { hit = data[i]; break; }
+      if (hit) { out.push(hit); seen[d.id] = true; }
+      else out.push({ id: d.id, name: d.name, name_en: d.name_en, status: 'pending' });
+    });
+    data.forEach(function (b) { if (b && b.id && !seen[b.id]) out.push(b); });
+    return out;
+  }
+
+  function brokerName(b) {
+    if (LANG === 'en' && b.name_en) return b.name_en;
+    return b.name || b.id || '';
+  }
+
+  function brokerWhen(b) {
+    if (b.quoted_at) return stampText(b.quoted_at);
+    if (b.quote_date) {
+      var d = String(b.quote_date).slice(5).replace('-', '.');
+      return d + (b.quote_time ? ' ' + String(b.quote_time).slice(0, 5) : '');
+    }
+    if (b.quote_time) return String(b.quote_time).slice(0, 5);
+    if (state.brokers && state.brokers.generated_at) return stampText(state.brokers.generated_at);
+    return '–';
+  }
+
+  function brokerStatusKey(b) {
+    var s = b && b.status ? b.status : 'pending';
+    if (s === 'ok') return 'ok';
+    if (s === 'no_key') return 'no_key';
+    if (s === 'unsupported') return 'unsupported';
+    if (s === 'pending') return 'pending';
+    return 'error';
+  }
+
+  function brokerStatusText(b) {
+    var k = brokerStatusKey(b);
+    if (k === 'ok') return '';
+    if (k === 'no_key') return t('js.br.no_key');
+    if (k === 'unsupported') return t('js.br.unsupported');
+    if (k === 'pending') return t('js.br.pending');
+    return t('js.br.error');
+  }
+
+  function buildBrokerBlock(market) {
+    var usdPrice = market ? market.price : null;
+    var block = el('div', 'broker-block');
+    var head = el('div', 'broker-head');
+    head.appendChild(el('h3', 'broker-title', t('js.br.title')));
+    var stampTextVal = (state.brokers && state.brokers.generated_at)
+      ? t('js.br.stamp', { t: stampText(state.brokers.generated_at) })
+      : t('js.br.waiting');
+    head.appendChild(el('span', 'stamp', stampTextVal));
+    block.appendChild(head);
+
+    var wrap = el('div', 'tbl-wrap');
+    var tbl = el('table', 'banks brokers');
+    tbl.innerHTML = '<caption>' + t('js.br.caption') + '</caption>' +
+      '<thead><tr><th scope="col">' + t('js.br.th.broker') + '</th><th scope="col">' + t('js.br.th.rate') + '</th>' +
+      '<th scope="col">' + t('js.br.th.gap') + '</th><th scope="col" class="kind">' + t('js.br.th.kind') + '</th>' +
+      '<th scope="col" class="upd">' + t('js.br.th.updated') + '</th></tr></thead>';
+    var tb = el('tbody');
+    brokerList().forEach(function (b) {
+      var tr = el('tr');
+      var tdName = el('td');
+      tdName.appendChild(el('span', 'bank-name', brokerName(b)));
+      tr.appendChild(tdName);
+      var rate = (b.rate === null || b.rate === undefined) ? NaN : Number(b.rate);
+      var ok = b.status === 'ok' && isFinite(rate) && rate > 0;
+      if (ok) {
+        var gap = (usdPrice != null) ? (usdPrice - rate) : null;
+        tr.appendChild(el('td', 'base', fmt(rate, 2)));
+        tr.appendChild(el('td', 'gap ' + cls(gap), signed(gap, 2)));
+        var kindTd = el('td', 'kind');
+        var label = (LANG === 'en' && b.rate_label_en) ? b.rate_label_en : (b.rate_label || '–');
+        kindTd.appendChild(el('span', 'kind-tag', label));
+        if (b.message) kindTd.firstChild.setAttribute('title', b.message);
+        tr.appendChild(kindTd);
+        tr.appendChild(el('td', 'date upd', brokerWhen(b)));
+      } else {
+        var tdMsg = el('td', 'br-msg');
+        tdMsg.setAttribute('colspan', '4');
+        tdMsg.appendChild(el('span', 'br-status ' + brokerStatusKey(b), brokerStatusText(b)));
+        if (b.message) tdMsg.appendChild(el('span', 'br-msg-text', String(b.message).slice(0, 120)));
+        tr.appendChild(tdMsg);
+      }
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+    wrap.appendChild(tbl);
+    block.appendChild(wrap);
+    var foot = el('div', 'tbl-foot');
+    foot.innerHTML = t('js.br.foot');
+    block.appendChild(foot);
+    return block;
   }
 
   function apply(data, opts) {
@@ -694,6 +858,7 @@
     var staleNote = mAge > 60 ? t('js.footStale', { time: hhmm(m.quote_time) }) : '';
     foot.innerHTML = t('js.foot', { price: fmt(m.price, 2), stale: staleNote });
     sec.appendChild(foot);
+    if (cur === 'USD') sec.appendChild(buildBrokerBlock(m));
     return sec;
   }
 
@@ -765,6 +930,7 @@
       state.lastClientAt = 0;
       state.clientForce = true;
       load(false);
+      loadBrokers();
     });
 
     var auto = $('autoToggle');
@@ -821,7 +987,7 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && state.auto) { state.nextAt = Date.now() + TICK_MS; load(false); }
+      if (!document.hidden && state.auto) { state.nextAt = Date.now() + TICK_MS; load(false); loadBrokers(); }
     });
   }
 
@@ -833,6 +999,7 @@
       if (Date.now() >= state.nextAt) {
         state.nextAt = Date.now() + TICK_MS;
         load(false);
+        loadBrokers();
       }
     }, 1000);
     setInterval(tickCountdown, 1000);
@@ -853,6 +1020,7 @@
     bind();
     startLoop();
     load(true);
+    loadBrokers();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
