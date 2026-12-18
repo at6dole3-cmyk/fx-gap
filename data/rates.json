@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-19T03:56:07+09:00",
- "generated_epoch": 1797620167,
+ "generated_at": "2026-12-19T04:39:47+09:00",
+ "generated_epoch": 1797622787,
  "market_source": "Yahoo Finance",
  "bank_source": "마이뱅크 은행 고시(exchange.mibank.me)",
  "currencies": [
@@ -15,42 +15,42 @@
    "label": "달러",
    "unit": 1,
    "symbol": "KRW=X",
-   "price": 1341.53,
+   "price": 1342.53,
    "prev": 1339.86,
-   "change": 1.67,
-   "pct": 0.1246,
+   "change": 2.67,
+   "pct": 0.1993,
    "day_high": 1349.68,
    "day_low": 1335.27,
-   "quote_epoch": 1797620158,
-   "quote_time": "2026-12-19T03:55:58+09:00"
+   "quote_epoch": 1797622781,
+   "quote_time": "2026-12-19T04:39:41+09:00"
   },
   "JPY": {
    "code": "JPY",
    "label": "엔화",
    "unit": 100,
    "symbol": "JPYKRW=X",
-   "price": 827.2,
+   "price": 827.9,
    "prev": 827.5,
-   "change": -0.3,
-   "pct": -0.0363,
+   "change": 0.4,
+   "pct": 0.0483,
    "day_high": 833.5,
    "day_low": 824.3,
-   "quote_epoch": 1797620146,
-   "quote_time": "2026-12-19T03:55:46+09:00"
+   "quote_epoch": 1797622542,
+   "quote_time": "2026-12-19T04:35:42+09:00"
   },
   "EUR": {
    "code": "EUR",
    "label": "유로",
    "unit": 1,
    "symbol": "EURKRW=X",
-   "price": 1431.4,
+   "price": 1433.0,
    "prev": 1436.6,
-   "change": -5.2,
-   "pct": -0.362,
+   "change": -3.6,
+   "pct": -0.2506,
    "day_high": 1445.5,
    "day_low": 1431.4,
-   "quote_epoch": 1797620146,
-   "quote_time": "2026-12-19T03:55:46+09:00"
+   "quote_epoch": 1797622542,
+   "quote_time": "2026-12-19T04:35:42+09:00"
   }
  },
  "bank_list": [
@@ -58,56 +58,56 @@
    "code": "005",
    "name": "KEB하나",
    "date": "2026-12-18",
-   "time": "21:04",
-   "quoted_at": "2026-12-18T21:04:00+09:00",
+   "time": "21:07",
+   "quoted_at": "2026-12-18T21:07:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1342.2,
-    "buy": 1365.68,
-    "sell": 1318.72,
-    "send": 1355.3
+    "base": 1342.9,
+    "buy": 1366.4,
+    "sell": 1319.4,
+    "send": 1356.0
    },
    "JPY": {
     "unit": 100,
-    "base": 830.52,
-    "buy": 845.05,
-    "sell": 815.99,
-    "send": 838.65
+    "base": 830.85,
+    "buy": 845.38,
+    "sell": 816.32,
+    "send": 838.99
    },
    "EUR": {
     "unit": 1,
-    "base": 1433.81,
-    "buy": 1462.34,
-    "sell": 1405.28,
-    "send": 1448.14
+    "base": 1435.09,
+    "buy": 1463.64,
+    "sell": 1406.54,
+    "send": 1449.44
    }
   },
   {
    "code": "004",
    "name": "국민은행",
    "date": "2026-12-18",
-   "time": "03:51",
-   "quoted_at": "2026-12-18T03:51:00+09:00",
+   "time": "04:36",
+   "quoted_at": "2026-12-18T04:36:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1342.4,
-    "buy": 1365.89,
-    "sell": 1318.91,
-    "send": 1355.4
+    "base": 1343.0,
+    "buy": 1366.5,
+    "sell": 1319.5,
+    "send": 1356.0
    },
    "JPY": {
     "unit": 100,
-    "base": 830.74,
-    "buy": 845.27,
-    "sell": 816.21,
-    "send": 838.79
+    "base": 830.86,
+    "buy": 845.4,
+    "sell": 816.32,
+    "send": 838.91
    },
    "EUR": {
     "unit": 1,
-    "base": 1434.09,
-    "buy": 1462.48,
-    "sell": 1405.7,
-    "send": 1448.43
+    "base": 1435.13,
+    "buy": 1463.54,
+    "sell": 1406.72,
+    "send": 1449.48
    }
   },
   {
