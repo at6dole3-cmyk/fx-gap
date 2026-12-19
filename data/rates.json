@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-19T07:10:26+09:00",
- "generated_epoch": 1797631826,
+ "generated_at": "2026-12-19T10:29:41+09:00",
+ "generated_epoch": 1797643781,
  "market_source": "Yahoo Finance",
  "bank_source": "마이뱅크 은행 고시(exchange.mibank.me)",
  "currencies": [
@@ -15,42 +15,42 @@
    "label": "달러",
    "unit": 1,
    "symbol": "KRW=X",
-   "price": 1343.01,
+   "price": 1344.02,
    "prev": 1339.86,
-   "change": 3.15,
-   "pct": 0.2351,
-   "day_high": 1349.68,
-   "day_low": 1335.27,
-   "quote_epoch": 1797631484,
-   "quote_time": "2026-12-19T07:04:44+09:00"
+   "change": 4.16,
+   "pct": 0.3105,
+   "day_high": 1344.02,
+   "day_low": 1344.02,
+   "quote_epoch": 1797642827,
+   "quote_time": "2026-12-19T10:13:47+09:00"
   },
   "JPY": {
    "code": "JPY",
    "label": "엔화",
    "unit": 100,
    "symbol": "JPYKRW=X",
-   "price": 827.9,
+   "price": 828.5,
    "prev": 827.5,
-   "change": 0.4,
-   "pct": 0.0483,
+   "change": 1.0,
+   "pct": 0.1208,
    "day_high": 833.5,
    "day_low": 824.3,
-   "quote_epoch": 1797631545,
-   "quote_time": "2026-12-19T07:05:45+09:00"
+   "quote_epoch": 1797632745,
+   "quote_time": "2026-12-19T07:25:45+09:00"
   },
   "EUR": {
    "code": "EUR",
    "label": "유로",
    "unit": 1,
    "symbol": "EURKRW=X",
-   "price": 1431.8,
+   "price": 1432.9,
    "prev": 1436.6,
-   "change": -4.8,
-   "pct": -0.3341,
+   "change": -3.7,
+   "pct": -0.2576,
    "day_high": 1445.5,
    "day_low": 1430.1,
-   "quote_epoch": 1797631545,
-   "quote_time": "2026-12-19T07:05:45+09:00"
+   "quote_epoch": 1797632745,
+   "quote_time": "2026-12-19T07:25:45+09:00"
   }
  },
  "bank_list": [
@@ -174,24 +174,24 @@
    "quoted_at": "2026-12-18T23:59:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1344.6,
-    "buy": 1368.13,
-    "sell": 1321.07,
-    "send": 1357.5
+    "base": 1347.0,
+    "buy": 1370.57,
+    "sell": 1323.43,
+    "send": 1359.9
    },
    "JPY": {
     "unit": 100,
-    "base": 831.74,
-    "buy": 846.29,
-    "sell": 817.19,
-    "send": 839.72
+    "base": 832.56,
+    "buy": 847.12,
+    "sell": 818.0,
+    "send": 840.55
    },
    "EUR": {
     "unit": 1,
-    "base": 1436.3,
-    "buy": 1464.73,
-    "sell": 1407.87,
-    "send": 1450.37
+    "base": 1436.71,
+    "buy": 1465.15,
+    "sell": 1408.27,
+    "send": 1450.78
    }
   },
   {
