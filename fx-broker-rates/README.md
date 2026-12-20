@@ -63,7 +63,7 @@ python fx_broker_rates.py --once             # 지금 1회 수집·변동 푸시
 python fx_broker_rates.py --once --dry-run   # 수집만 하고 JSON 출력 (푸시·텔레그램 안 함)
 python fx_broker_rates.py --test-telegram    # 텔레그램 연결 테스트 발송 (5_텔레그램_테스트.bat)
 python fx_broker_rates.py --status           # 자격증명·알림 규칙·마지막 푸시 확인 (비밀값은 가림)
-python -m pytest -q tests                    # 단위 테스트 71개
+python -m pytest -q tests                    # 단위 테스트 84개
 ```
 
 주요 옵션: `--interval 3`(최소 3) · `--min-push-interval 10` · `--toss-interval 12` ·
@@ -108,12 +108,18 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
   "cross_gap_rules": [
     {"id": "kis_vs_kakaobank_2won_morning", "enabled": true, "left": "kis", "right": "kakaobank",
      "min_abs_diff_won": 2.0, "cooldown_sec": 10, "repeat_sec": 10,
-     "schedule": {"windows": [{"days": ["mon","tue","wed","thu","fri","sat","sun"],
+     "schedule": {"windows": [{"days": ["mon","tue","wed","thu","fri","sat"],
                                "start": "06:00", "end": "08:50"}]}},
+    {"id": "kis_vs_kakaobank_2won_weekend", "enabled": true, "left": "kis", "right": "kakaobank",
+     "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 28800, "notify_on_change": true,
+     "schedule": {"windows": [{"days": ["sat"], "start": "09:00", "end": "24:00"},
+                               {"days": ["sun"], "start": "00:00", "end": "24:00"},
+                               {"days": ["mon"], "start": "00:00", "end": "06:00"}]}},
     {"id": "kis_vs_kakaobank_2won_other", "enabled": true, "left": "kis", "right": "kakaobank",
      "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 60,
-     "schedule": {"windows": [{"days": ["mon","tue","wed","thu","fri","sat","sun"],
-                               "start": "08:50", "end": "06:00"}]}},
+     "schedule": {"windows": [{"days": ["mon","tue","wed","thu","fri"],
+                               "start": "08:50", "end": "06:00"},
+                               {"days": ["sat"], "start": "08:50", "end": "09:00"}]}},
     {"id": "toss_vs_kakaobank_2won", "enabled": true, "left": "toss", "right": "kakaobank",
      "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 60},
     {"id": "meritz_vs_kakaobank_3won", "enabled": true, "left": "meritz", "right": "kakaobank",
@@ -124,9 +130,12 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
 }
 ```
 
-- 한투↔카뱅 2원 갭은 하루를 두 구간으로 나눠 알린다: `..._morning` 은 매일 **06:00~08:50 KST** (10초마다 재알림),
-  `..._other` 은 매일 **08:50~익일 06:00 KST** (60초마다 재알림). 두 구간은 06:00·08:50 경계에서 겹치거나 비지 않는다.
-  `kis_vs_kakaobank_2won` 하나로는 더 이상 쓰지 않는다.
+- 한투↔카뱅 2원 갭은 한 주를 세 구간으로 나눠 빈틈·겹침 없이 알린다:
+  - `..._morning` 은 **월~토 06:00~08:50 KST** (10초마다 재알림).
+  - `..._weekend` 는 **토 09:00 ~ 월 06:00 KST**(토 09:00~24:00 / 일 00:00~24:00 / 월 00:00~06:00, 일요일 06:00~08:50 포함).
+    조건이 되면 첫 1회 즉시 알리고, 환율이 바뀌면(쿨다운 60초 후) 다시, 변동이 없으면 **8시간(`repeat_sec` 28800)마다 1회** 알린다(`"notify_on_change": true`).
+  - `..._other` 는 **월~금 08:50~익일 06:00 + 토 08:50~09:00 KST** (60초마다 재알림).
+  - 세 규칙은 06:00·08:50·09:00 경계에서 겹치거나 비지 않는다. `kis_vs_kakaobank_2won` 하나로는 더 이상 쓰지 않는다.
 
 - `target_below` / `target_above`: `value` 이하/이상 도달. `broker` 는 `any` 또는 `kis`·`meritz`·`kiwoom`·`hana`·`kakaobank`·`toss`.
 - `jump_won`: 직전 성공 값 대비 `threshold_won` 이상 순간 변동. `broker` 기본 `any`(증권사 4곳).
@@ -137,6 +146,7 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
   시간대 밖에는 알림을 보내지 않고 조건형 규칙의 `active` 상태를 내려, 다음 시간대에 조건이 참이면 다시 알린다. `schedule` 이 없는 규칙은 기존과 같이 24시간 동작.
 - `cooldown_sec`: 같은 이벤트 재알림 최소 간격. 조건형 규칙은 조건이 참이 된 순간 한 번 알리고 유지 중에는 반복하지 않으며,
   조건이 꺼졌다가 쿨다운 후 다시 켜지면 다시 알린다. 쿨다운 안의 재진입은 중복으로 보고 누른다. `repeat_sec` 를 주면 유지 중에도 그 간격으로 재알림.
+- `notify_on_change`: 조건형 규칙의 선택 옵션(기본 꺼짐). `true` 면 조건이 유지되는 동안에도 환율 숫자(`left_rate`·`right_rate`·`rate` 등, `rule_state[규칙 id].last_values` 에 저장)가 바뀐 순간 쿨다운 경과 후 즉시 다시 알리고, 변동이 없으면 `repeat_sec` 간격으로 다시 알린다.
 - 값은 `number` 하나만 적어도 된다(예: `"target_below": 1320`). 이름 별칭(`한투`→kis, `카뱅`→kakaobank, `토스`→toss 등) 지원.
 - 텔레그램 전송: `POST https://api.telegram.org/bot<token>/sendMessage`(`chat_id`, 평문 `text`, `disable_web_page_preview`).
   전송 실패 시 규칙 상태를 되돌리고 30초 뒤 재시도(토큰·오류 문자열은 로그에 남기지 않음).
@@ -188,5 +198,6 @@ README_사용법.txt               미니 PC용 안내
 tests/test_fx_broker_rates.py   기본 단위 테스트 16개
 tests/test_upgrade.py           업그레이드 단위 테스트 26개
 tests/test_rule_schedule.py     규칙별 요일·시간대 필터 단위 테스트 11개
+tests/test_weekend_notify.py    주말(토 09:00~월 06:00) 알림·notify_on_change 단위 테스트 13개
 tests/test_auto_update.py       자동 업데이트 단위 테스트 18개
 ```

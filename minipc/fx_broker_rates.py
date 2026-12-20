@@ -156,7 +156,7 @@ KIS_TOKEN_RATE_CODES = {"EGW00133", "EGW00134"}
 # data/telegram_rules.json 이 없거나 원격에서 받지 못했을 때의 기본 알림 규칙
 DEFAULT_RULES: dict[str, Any] = {
     "schema": 1,
-    "updated_at": "2026-12-20T22:40:00+09:00",
+    "updated_at": "2026-12-20T23:05:00+09:00",
     "enabled": True,
     "cooldown_sec": 60,
     "note": "fx-gap 미니 PC 텔레그램 알림 규칙. GitHub at6dole3-cmyk/fx-gap · broker-data 브랜치 · data/telegram_rules.json 을 고치면 미니 PC가 30초 안에 자동 반영합니다. target_below/target_above/jump_won/broker_gap_won 은 enabled:true 로 바꾸고 숫자를 채우면 켜집니다.",
@@ -165,14 +165,23 @@ DEFAULT_RULES: dict[str, Any] = {
     "jump_won": {"enabled": False, "threshold_won": 3.0, "broker": "any", "cooldown_sec": 120},
     "broker_gap_won": {"enabled": False, "threshold_won": 3.0, "cooldown_sec": 300},
     "cross_gap_rules": [
+        # 월~토 06:00~08:50: 10초마다 재알림
         {"id": "kis_vs_kakaobank_2won_morning", "enabled": True, "left": "kis", "right": "kakaobank",
          "min_abs_diff_won": 2.0, "cooldown_sec": 10, "repeat_sec": 10,
-         "schedule": {"windows": [{"days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+         "schedule": {"windows": [{"days": ["mon", "tue", "wed", "thu", "fri", "sat"],
                                    "start": "06:00", "end": "08:50"}]}},
+        # 토 09:00 ~ 월 06:00(주말): 첫 1회 즉시, 환율이 바뀌면(쿨다운 60초 후) 다시, 그대로면 8시간마다 1회
+        {"id": "kis_vs_kakaobank_2won_weekend", "enabled": True, "left": "kis", "right": "kakaobank",
+         "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 28800, "notify_on_change": True,
+         "schedule": {"windows": [{"days": ["sat"], "start": "09:00", "end": "24:00"},
+                                   {"days": ["sun"], "start": "00:00", "end": "24:00"},
+                                   {"days": ["mon"], "start": "00:00", "end": "06:00"}]}},
+        # 나머지: 월~금 08:50~익일 06:00 + 토 08:50~09:00: 60초마다 재알림
         {"id": "kis_vs_kakaobank_2won_other", "enabled": True, "left": "kis", "right": "kakaobank",
          "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 60,
-         "schedule": {"windows": [{"days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
-                                   "start": "08:50", "end": "06:00"}]}},
+         "schedule": {"windows": [{"days": ["mon", "tue", "wed", "thu", "fri"],
+                                   "start": "08:50", "end": "06:00"},
+                                   {"days": ["sat"], "start": "08:50", "end": "09:00"}]}},
         {"id": "toss_vs_kakaobank_2won", "enabled": True, "left": "toss", "right": "kakaobank",
          "min_abs_diff_won": 2.0, "cooldown_sec": 120},
         {"id": "meritz_vs_kakaobank_3won", "enabled": True, "left": "meritz", "right": "kakaobank",
@@ -1357,6 +1366,15 @@ def _item_enabled(item: Mapping[str, Any]) -> bool:
     return bool(v)
 
 
+def _flag_true(v: Any) -> bool:
+    """선택 옵션 불리언(JSON true · "true" · 1 등) 판정."""
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, str):
+        return v.strip().lower() in ("true", "1", "yes", "on", "y")
+    return bool(v)
+
+
 # ---------------------------------------------------------------------------
 # 규칙별 요일·시간대 필터 (KST) — telegram_rules.json 의 "schedule" / "active_windows"
 #   "schedule": {"windows": [{"days": ["mon",..,"fri"], "start": "09:00", "end": "02:00"}],
@@ -1644,6 +1662,13 @@ def _attach_schedule(spec: dict[str, Any], item: Mapping[str, Any]) -> dict[str,
     return spec
 
 
+def _attach_notify_change(spec: dict[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
+    """선택 옵션 notify_on_change: 조건이 유지되는 중에도 환율이 바뀌면(쿨다운 후) 즉시 재알림."""
+    if _flag_true(item.get("notify_on_change")):
+        spec["notify_on_change"] = True
+    return spec
+
+
 def normalize_rules(rules: Mapping[str, Any] | None) -> list[dict[str, Any]]:
     """telegram_rules.json 을 내부 규칙 목록으로 바꾼다(꺼진 규칙은 건너뜀)."""
     if not isinstance(rules, Mapping):
@@ -1663,10 +1688,10 @@ def normalize_rules(rules: Mapping[str, Any] | None) -> list[dict[str, Any]]:
             broker = _value_alias(item.get("broker") or "any")
             rid = str(item.get("id") or f"{kind}:{broker}:{value:g}")
             cd = _first_num(item.get("cooldown_sec"), default_cd) or default_cd
-            specs.append(_attach_schedule({
+            specs.append(_attach_notify_change(_attach_schedule({
                 "type": kind, "id": rid, "enabled": True, "value": value, "broker": broker,
                 "cooldown_sec": cd, "repeat_sec": _first_num(item.get("repeat_sec"), 0.0) or 0.0,
-            }, item))
+            }, item), item))
 
     for kind in ("jump_won", "broker_gap_won"):
         for item in _rule_items(rules.get(kind)):
@@ -1688,7 +1713,7 @@ def normalize_rules(rules: Mapping[str, Any] | None) -> list[dict[str, Any]]:
                 brokers = item.get("brokers")
                 if isinstance(brokers, list) and brokers:
                     spec["brokers"] = [_value_alias(b) for b in brokers]
-            specs.append(_attach_schedule(spec, item))
+            specs.append(_attach_notify_change(_attach_schedule(spec, item), item))
 
     for item in _rule_items(rules.get("cross_gap_rules")):
         if not isinstance(item, Mapping) or not _item_enabled(item):
@@ -1701,11 +1726,11 @@ def normalize_rules(rules: Mapping[str, Any] | None) -> list[dict[str, Any]]:
             continue
         rid = str(item.get("id") or f"{left}_vs_{right}_{min_diff:g}won")
         cd = _first_num(item.get("cooldown_sec"), default_cd) or default_cd
-        specs.append(_attach_schedule({
+        specs.append(_attach_notify_change(_attach_schedule({
             "type": "cross_gap", "id": rid, "enabled": True, "left": left, "right": right,
             "min_abs_diff_won": min_diff, "cooldown_sec": cd,
             "repeat_sec": _first_num(item.get("repeat_sec"), 0.0) or 0.0,
-        }, item))
+        }, item), item))
     return specs
 
 
@@ -1824,6 +1849,32 @@ def _make_event(spec: Mapping[str, Any], payload: Mapping[str, Any], now_epoch: 
     }
 
 
+def _rate_snapshot(payload: Mapping[str, Any]) -> dict[str, float]:
+    """조건형 규칙 payload 에서 환율 숫자(rate · left_rate · right_rate 등)만 뽑는다."""
+    snap: dict[str, float] = {}
+    for k, v in payload.items():
+        if not isinstance(k, str):
+            continue
+        if k == "rate" or k.endswith("_rate"):
+            num = _to_float(v)
+            if num is not None:
+                snap[k] = num
+    return snap
+
+
+def _rates_changed(prev: Any, cur: Mapping[str, float]) -> bool:
+    """직전에 알린 환율 숫자(last_values)와 현재 값이 다른지."""
+    if not isinstance(prev, Mapping) or not prev or not cur:
+        return False
+    if set(prev.keys()) != set(cur.keys()):
+        return True
+    for k, v in cur.items():
+        p = _to_float(prev.get(k))
+        if p is None or abs(p - v) > 1e-9:
+            return True
+    return False
+
+
 def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
                    prev_rates: Mapping[str, float] | None,
                    rule_state: dict[str, dict[str, Any]], now_epoch: float) -> list[dict[str, Any]]:
@@ -1831,6 +1882,9 @@ def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
 
     조건형 규칙(target_below/above, broker_gap_won, cross_gap)은 조건이 참이 되는 순간
     한 번 알리고, 계속 참이면 반복하지 않는다(조건이 꺼졌다 다시 켜지고 쿨다운이 지나면 다시 알림).
+    "notify_on_change": true 옵션이 붙은 조건형 규칙은 조건이 유지되는 동안에도
+      · 환율 숫자(last_values: left_rate · right_rate · rate 등)가 바뀌면 쿨다운 경과 후 즉시 다시 알리고,
+      · 바뀐 것이 없으면 repeat_sec(예: 28800초 = 8시간) 경과 시 다시 알린다.
     jump_won 은 직전 값 대비 순간 변동 이벤트라 변동이 생긴 순간 쿨다운 안에서만 한 번 알린다.
     """
     events: list[dict[str, Any]] = []
@@ -1885,14 +1939,22 @@ def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
                 rule_state[rid] = st
             continue
         last_sent = float(st.get("last_sent") or 0.0)
+        notify_change = bool(spec.get("notify_on_change"))
+        snap = _rate_snapshot(payload) if notify_change else {}
         if st.get("active"):
             repeat = float(spec.get("repeat_sec") or 0.0)
-            if repeat and (now_epoch - last_sent) >= repeat:
+            changed = notify_change and _rates_changed(st.get("last_values"), snap)
+            due_change = changed and (now_epoch - last_sent) >= cd
+            due_repeat = bool(repeat) and not changed and (now_epoch - last_sent) >= repeat
+            if due_change or due_repeat:
                 ev = _make_event(spec, payload, now_epoch)
                 ev["state_key"] = rid
                 ev["prev_state"] = copy.deepcopy(st)
                 events.append(ev)
-                rule_state[rid] = {"active": True, "last_sent": now_epoch}
+                new_st: dict[str, Any] = {"active": True, "last_sent": now_epoch}
+                if notify_change and snap:
+                    new_st["last_values"] = snap
+                rule_state[rid] = new_st
             continue
         if last_sent and (now_epoch - last_sent) < cd:
             # 같은 조건이 쿨다운 안에 다시 켜짐 → 같은 이벤트로 보고 중복 알림하지 않는다
@@ -1904,7 +1966,10 @@ def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
         ev["state_key"] = rid
         ev["prev_state"] = copy.deepcopy(st)
         events.append(ev)
-        rule_state[rid] = {"active": True, "last_sent": now_epoch}
+        new_st = {"active": True, "last_sent": now_epoch}
+        if notify_change and snap:
+            new_st["last_values"] = snap
+        rule_state[rid] = new_st
     return events
 
 

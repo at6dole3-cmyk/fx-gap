@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-20T22:40:00+09:00",
+  "updated_at": "2026-12-20T23:05:00+09:00",
   "enabled": true,
   "cooldown_sec": 60,
   "note": "fx-gap 미니 PC 텔레그램 알림 규칙. GitHub at6dole3-cmyk/fx-gap · broker-data 브랜치 · data/telegram_rules.json 을 고치면 미니 PC가 30초 안에 자동 반영합니다. target_below/target_above/jump_won/broker_gap_won 은 enabled:true 로 바꾸고 숫자를 채우면 켜집니다. 규칙마다 schedule(요일·시간대, KST)을 넣으면 그 시간에만 알립니다.",
@@ -36,7 +36,6 @@
       "min_abs_diff_won": 2.0,
       "cooldown_sec": 10,
       "repeat_sec": 10,
-      "note": "매일 06:00~08:50 KST 전용. 같은 갭이면 10초마다 재알림.",
       "schedule": {
         "timezone": "Asia/Seoul",
         "windows": [
@@ -47,15 +46,53 @@
               "wed",
               "thu",
               "fri",
-              "sat",
-              "sun"
+              "sat"
             ],
             "start": "06:00",
             "end": "08:50"
           }
         ],
         "exclude_dates": []
-      }
+      },
+      "note": "월~토 06:00~08:50 KST 전용. 같은 갭이면 10초마다 재알림."
+    },
+    {
+      "id": "kis_vs_kakaobank_2won_weekend",
+      "enabled": true,
+      "left": "kis",
+      "right": "kakaobank",
+      "min_abs_diff_won": 2.0,
+      "cooldown_sec": 60,
+      "repeat_sec": 28800,
+      "notify_on_change": true,
+      "schedule": {
+        "timezone": "Asia/Seoul",
+        "windows": [
+          {
+            "days": [
+              "sat"
+            ],
+            "start": "09:00",
+            "end": "24:00"
+          },
+          {
+            "days": [
+              "sun"
+            ],
+            "start": "00:00",
+            "end": "24:00"
+          },
+          {
+            "days": [
+              "mon"
+            ],
+            "start": "00:00",
+            "end": "06:00"
+          }
+        ],
+        "exclude_dates": []
+      },
+      "note": "토 09:00 ~ 월 06:00 KST(주말) 전용. 조건이 되면 첫 1회 즉시 알리고, 환율이 바뀌면(쿨다운 60초 후) 다시, 그대로면 8시간(repeat_sec 28800)마다 1회 알림."
     },
     {
       "id": "kis_vs_kakaobank_2won_other",
@@ -65,7 +102,6 @@
       "min_abs_diff_won": 2.0,
       "cooldown_sec": 60,
       "repeat_sec": 60,
-      "note": "매일 08:50~익일 06:00 KST(나머지 시간). 같은 갭이면 60초마다 재알림.",
       "schedule": {
         "timezone": "Asia/Seoul",
         "windows": [
@@ -75,16 +111,22 @@
               "tue",
               "wed",
               "thu",
-              "fri",
-              "sat",
-              "sun"
+              "fri"
             ],
             "start": "08:50",
             "end": "06:00"
+          },
+          {
+            "days": [
+              "sat"
+            ],
+            "start": "08:50",
+            "end": "09:00"
           }
         ],
         "exclude_dates": []
-      }
+      },
+      "note": "월~금 08:50~익일 06:00 + 토 08:50~09:00 KST(나머지 시간). 같은 갭이면 60초마다 재알림."
     },
     {
       "id": "toss_vs_kakaobank_2won",
