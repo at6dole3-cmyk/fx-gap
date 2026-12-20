@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-20T16:37:52+09:00",
+  "updated_at": "2026-12-20T22:03:00+09:00",
   "enabled": true,
   "cooldown_sec": 60,
-  "note": "fx-gap 미니 PC 텔레그램 알림 규칙. GitHub at6dole3-cmyk/fx-gap · broker-data 브랜치 · data/telegram_rules.json 을 고치면 미니 PC가 30초 안에 자동 반영합니다. target_below/target_above/jump_won/broker_gap_won 은 enabled:true 로 바꾸고 숫자를 채우면 켜집니다.",
+  "note": "fx-gap 미니 PC 텔레그램 알림 규칙. GitHub at6dole3-cmyk/fx-gap · broker-data 브랜치 · data/telegram_rules.json 을 고치면 미니 PC가 30초 안에 자동 반영합니다. target_below/target_above/jump_won/broker_gap_won 은 enabled:true 로 바꾸고 숫자를 채우면 켜집니다. 규칙마다 schedule(요일·시간대, KST)을 넣으면 그 시간에만 알립니다.",
   "target_below": {
     "enabled": false,
     "value": 1320.0,
@@ -45,6 +45,27 @@
       "min_abs_diff_won": 2.0,
       "cooldown_sec": 60,
       "repeat_sec": 60
+    },
+    {
+      "id": "meritz_vs_kakaobank_3won",
+      "enabled": true,
+      "left": "meritz",
+      "right": "kakaobank",
+      "min_abs_diff_won": 3.0,
+      "cooldown_sec": 60,
+      "repeat_sec": 60,
+      "note": "평일 메리츠 USD 실시간 환전 가능 시간(월~금 09:00 ~ 익일 02:00 KST)에만 알림. 공휴일 제외는 schedule.exclude_dates 에 날짜를 넣으면 됩니다.",
+      "schedule": {
+        "timezone": "Asia/Seoul",
+        "windows": [
+          {
+            "days": ["mon", "tue", "wed", "thu", "fri"],
+            "start": "09:00",
+            "end": "02:00"
+          }
+        ],
+        "exclude_dates": []
+      }
     }
   ]
 }
