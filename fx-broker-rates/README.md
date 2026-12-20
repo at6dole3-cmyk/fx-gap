@@ -115,7 +115,7 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
      "schedule": {"windows": [{"days": ["mon","tue","wed","thu","fri","sat","sun"],
                                "start": "08:50", "end": "06:00"}]}},
     {"id": "toss_vs_kakaobank_2won", "enabled": true, "left": "toss", "right": "kakaobank",
-     "min_abs_diff_won": 2.0, "cooldown_sec": 120},
+     "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 60},
     {"id": "meritz_vs_kakaobank_3won", "enabled": true, "left": "meritz", "right": "kakaobank",
      "min_abs_diff_won": 3.0, "cooldown_sec": 60, "repeat_sec": 60,
      "schedule": {"windows": [{"days": ["mon","tue","wed","thu","fri"],
