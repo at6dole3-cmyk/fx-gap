@@ -54,7 +54,9 @@
         ],
         "exclude_dates": []
       },
-      "note": "월~토 06:00~08:50 KST 전용. 같은 갭이면 10초마다 재알림."
+      "note": "월~토 06:00~08:50 KST 전용. 같은 갭이면 10초마다 재알림.",
+      "high_icon": "🟢",
+      "low_icon": "🟣"
     },
     {
       "id": "kis_vs_kakaobank_2won_weekend",
@@ -92,7 +94,9 @@
         ],
         "exclude_dates": []
       },
-      "note": "토 09:00 ~ 월 06:00 KST(주말) 전용. 조건이 되면 첫 1회 즉시 알리고, 환율이 바뀌면(쿨다운 60초 후) 다시, 그대로면 8시간(repeat_sec 28800)마다 1회 알림."
+      "note": "토 09:00 ~ 월 06:00 KST(주말) 전용. 조건이 되면 첫 1회 즉시 알리고, 환율이 바뀌면(쿨다운 60초 후) 다시, 그대로면 8시간(repeat_sec 28800)마다 1회 알림.",
+      "high_icon": "🟢",
+      "low_icon": "🟣"
     },
     {
       "id": "kis_vs_kakaobank_2won_other",
@@ -126,7 +130,9 @@
         ],
         "exclude_dates": []
       },
-      "note": "월~금 08:50~익일 06:00 + 토 08:50~09:00 KST(나머지 시간). 같은 갭이면 60초마다 재알림."
+      "note": "월~금 08:50~익일 06:00 + 토 08:50~09:00 KST(나머지 시간). 같은 갭이면 60초마다 재알림.",
+      "high_icon": "🟢",
+      "low_icon": "🟣"
     },
     {
       "id": "toss_vs_kakaobank_2won",
@@ -135,7 +141,9 @@
       "right": "kakaobank",
       "min_abs_diff_won": 2.0,
       "cooldown_sec": 60,
-      "repeat_sec": 60
+      "repeat_sec": 60,
+      "high_icon": "🔴",
+      "low_icon": "🔵"
     },
     {
       "id": "meritz_vs_kakaobank_3won",
@@ -162,7 +170,9 @@
           }
         ],
         "exclude_dates": []
-      }
+      },
+      "high_icon": "🟠",
+      "low_icon": "🟡"
     }
   ]
 }

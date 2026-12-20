@@ -165,27 +165,31 @@ DEFAULT_RULES: dict[str, Any] = {
     "jump_won": {"enabled": False, "threshold_won": 3.0, "broker": "any", "cooldown_sec": 120},
     "broker_gap_won": {"enabled": False, "threshold_won": 3.0, "cooldown_sec": 300},
     "cross_gap_rules": [
-        # 월~토 06:00~08:50: 10초마다 재알림
+        # 월~토 06:00~08:50: 10초마다 재알림 (한투-카뱅은 초록/보라 아이콘으로 토스-카뱅 빨강/파랑과 구분)
         {"id": "kis_vs_kakaobank_2won_morning", "enabled": True, "left": "kis", "right": "kakaobank",
          "min_abs_diff_won": 2.0, "cooldown_sec": 10, "repeat_sec": 10,
+         "high_icon": "🟢", "low_icon": "🟣",
          "schedule": {"windows": [{"days": ["mon", "tue", "wed", "thu", "fri", "sat"],
                                    "start": "06:00", "end": "08:50"}]}},
         # 토 09:00 ~ 월 06:00(주말): 첫 1회 즉시, 환율이 바뀌면(쿨다운 60초 후) 다시, 그대로면 8시간마다 1회
         {"id": "kis_vs_kakaobank_2won_weekend", "enabled": True, "left": "kis", "right": "kakaobank",
          "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 28800, "notify_on_change": True,
+         "high_icon": "🟢", "low_icon": "🟣",
          "schedule": {"windows": [{"days": ["sat"], "start": "09:00", "end": "24:00"},
                                    {"days": ["sun"], "start": "00:00", "end": "24:00"},
                                    {"days": ["mon"], "start": "00:00", "end": "06:00"}]}},
         # 나머지: 월~금 08:50~익일 06:00 + 토 08:50~09:00: 60초마다 재알림
         {"id": "kis_vs_kakaobank_2won_other", "enabled": True, "left": "kis", "right": "kakaobank",
          "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 60,
+         "high_icon": "🟢", "low_icon": "🟣",
          "schedule": {"windows": [{"days": ["mon", "tue", "wed", "thu", "fri"],
                                    "start": "08:50", "end": "06:00"},
                                    {"days": ["sat"], "start": "08:50", "end": "09:00"}]}},
         {"id": "toss_vs_kakaobank_2won", "enabled": True, "left": "toss", "right": "kakaobank",
-         "min_abs_diff_won": 2.0, "cooldown_sec": 120},
+         "min_abs_diff_won": 2.0, "cooldown_sec": 120, "high_icon": "🔴", "low_icon": "🔵"},
         {"id": "meritz_vs_kakaobank_3won", "enabled": True, "left": "meritz", "right": "kakaobank",
          "min_abs_diff_won": 3.0, "cooldown_sec": 60, "repeat_sec": 60,
+         "high_icon": "🟠", "low_icon": "🟡",
          "schedule": {"windows": [{"days": ["mon", "tue", "wed", "thu", "fri"],
                                    "start": "09:00", "end": "02:00"}]}},
     ],
@@ -1669,6 +1673,13 @@ def _attach_notify_change(spec: dict[str, Any], item: Mapping[str, Any]) -> dict
     return spec
 
 
+def _icon_option(value: Any, default: str) -> str:
+    """선택 옵션 high_icon / low_icon: 비어 있지 않은 문자열이면 그 아이콘, 아니면 기본값."""
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return default
+
+
 def normalize_rules(rules: Mapping[str, Any] | None) -> list[dict[str, Any]]:
     """telegram_rules.json 을 내부 규칙 목록으로 바꾼다(꺼진 규칙은 건너뜀)."""
     if not isinstance(rules, Mapping):
@@ -1730,6 +1741,8 @@ def normalize_rules(rules: Mapping[str, Any] | None) -> list[dict[str, Any]]:
             "type": "cross_gap", "id": rid, "enabled": True, "left": left, "right": right,
             "min_abs_diff_won": min_diff, "cooldown_sec": cd,
             "repeat_sec": _first_num(item.get("repeat_sec"), 0.0) or 0.0,
+            "high_icon": _icon_option(item.get("high_icon"), "🔴"),
+            "low_icon": _icon_option(item.get("low_icon"), "🔵"),
         }, item), item))
     return specs
 
@@ -1810,11 +1823,11 @@ def _make_event(spec: Mapping[str, Any], payload: Mapping[str, Any], now_epoch: 
         left, right = payload["left"], payload["right"]
         lr, rr, diff = payload["left_rate"], payload["right_rate"], payload["diff"]
         if diff >= 0:
-            icon = "🔴"
+            icon = _icon_option(spec.get("high_icon"), "🔴")
             hi_name, hi_rate = _sname(left), lr
             lo_name, lo_rate = _sname(right), rr
         else:
-            icon = "🔵"
+            icon = _icon_option(spec.get("low_icon"), "🔵")
             hi_name, hi_rate = _sname(right), rr
             lo_name, lo_rate = _sname(left), lr
         title = f"{icon} 갭 {abs(diff):,.2f}원 · {hi_name} {hi_rate:,.2f} · {lo_name} {lo_rate:,.2f}"
