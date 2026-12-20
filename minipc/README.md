@@ -1,12 +1,26 @@
-# fx-gap 증권사 기준환율 — 미니 PC 5분 연동 (fx-broker-rates)
+# fx-gap 증권사 기준환율 — 미니 PC 3초 감시 · 변동 푸시 · 텔레그램 즉시 알림 (fx-broker-rates)
 
-미니 PC에서 **5분마다** 메리츠증권 · 한국투자증권 · 키움증권 · 하나증권 Open API로
-**원/달러 기준환율만** 읽어 `fx-gap` 공개 저장소의 `broker-data` 브랜치
-`data/broker_rates.json` 으로 올리는 경량 스크립트. `https://at6dole3-cmyk.github.io/fx-gap/`
-의 달러(USD) 8개 은행 표 아래 **증권사 기준환율** 표가 이 파일을 읽는다.
+미니 PC에서 **3초마다** 메리츠증권 · 한국투자증권 · 키움증권 · 하나증권 Open API로
+**원/달러 기준환율만** 읽고, 카카오뱅크·토스 최신 환율(텔레그램 공개 채널 `@toss_and_kakaobank`)을
+함께 참고해 `fx-gap` 공개 저장소의 `broker-data` 브랜치로 결과를 올리는 경량 스크립트.
 
+- **변동 시에만 푸시**: 환율 숫자·상태 지문(`doc_fingerprint`)이 바뀐 순간에만 커밋한다.
+  무변화면 푸시를 생략하고, 최소 푸시 간격 `--min-push-interval 10`(기본 10초)으로
+  GitHub secondary rate limit 을 막는다. 쿨다운 안에 생긴 변동은 대기했다가 쿨다운이 끝나면 바로 올린다.
+- **텔레그램 즉시 알림**: `telegram_rules.json` 규칙(목표 환율, 순간 급변동, 증권사 갭,
+  한투↔카뱅·토스↔카뱅 차이)에 해당하는 순간 텔레그램 Bot API 로 즉시 보낸다.
+- **원격 규칙 동기화**: 알림 규칙의 원본은 GitHub `at6dole3-cmyk/fx-gap` branch `broker-data` 의
+  **`data/telegram_rules.json`**. 미니 PC가 30초마다 ETag(`If-None-Match`)로 확인해 실행 중에 자동 반영한다.
+  미니 PC 파일 재설치 없이 조건을 바꿀 수 있다.
+- **코드 자동 업데이트(self-update)**: `--loop` 실행 중 30초(`--update-interval-sec`)마다 GitHub `broker-data` 의
+  **`fx-broker-rates/fx_broker_rates.py`** 를 ETag(`If-None-Match`, 변경 없으면 304)로 확인한다.
+  바뀌면 임시 파일에 받아 `ast.parse` + `py_compile` + 필수 표식(`def main(`, `__main__`)으로 검증한 뒤
+  `os.replace` 로 이 파일만 원자적 교체(원본은 `fx_broker_rates.py.bak` 로 백업)하고
+  `os.execv(sys.executable, [sys.executable, *sys.argv])` 로 즉시 새 코드로 재기동한다.
+  `.env`·상태 파일·토큰 캐시는 건드리지 않으며, 검증 실패·불량 다운로드·네트워크 오류면 기존 코드로 계속 동작한다.
+  버전·해시 메타는 `fx-broker-rates/version.json`. 끄기: `--no-auto-update`.
 - 표준 라이브러리만 사용(pip install 불필요) · Windows / macOS / Linux 공용
-- **API 키·시크릿·계좌번호는 미니 PC `.env` 에만** 있고 올리는 JSON 에는 숫자·시각·상태만 들어간다
+- **API 키·시크릿·계좌번호·텔레그램 봇 토큰은 미니 PC `.env` 에만** 있고 올리는 JSON·로그에 남기지 않는다
 - `fx-gap` main(페이지)에는 커밋하지 않는다 → GitHub Pages 재빌드 없음
 
 ## 증권사별로 읽는 공식 API
@@ -17,11 +31,18 @@
 | 한국투자증권 | `GET /uapi/overseas-stock/v1/trading/foreign-margin` (TTTC2101R) → 미국 행 `bass_exrt` (기준환율) | `GET /uapi/overseas-price/v1/quotations/inquire-daily-chartprice` (FHKST03030100, `FID_COND_MRKT_DIV_CODE=X`, `FX@KRWKFTC`) → `ovrs_nmix_prpr` (원/달러 시세) | `KIS_APP_KEY` `KIS_APP_SECRET` `KIS_CANO` (`KIS_ACNT_PRDT_CD`, 기본 01) |
 | 키움증권 | `POST /api/us/acnt` api-id `ust21120` (`exrt_tp=0` 기준환율) → `result_list[].crnc_rt` | `POST /api/us/exchange` api-id `ust31301` (`exch_tp=1` 환율 조회) → `spcl_bf_exrt`/`aplc_exrt` (환전 적용환율 · 달러 살 때) | `KIWOOM_APP_KEY` `KIWOOM_APP_SECRET` |
 | 하나증권 | `POST /v1/overseas/markets/candles/daily` (`symbol_type=FX`, `symbol=USDKRWSMBS`) → 최신 `close_price` (원/달러 일별 종가) | `POST /v1/domestic/markets/fx-rates/daily` → `fx_rates[0].exchange_rate` | `HANA_APP_KEY` `HANA_APP_SECRET` (또는 `HANA_CLIENT_ID` `HANA_CLIENT_SECRET`) |
+| 카카오뱅크·토스 | `GET https://t.me/s/toss_and_kakaobank` 최신 글 파싱 (`토스 …`, `카뱅 …`), 갭 20원 초과 글은 제외 | 12초 캐시 유지 | — |
 
-- 한국투자·키움·메리츠 토큰은 메모리에 캐시(`--loop` 실행 중 재사용).
+- 증권사 4곳은 기본 동시 조회(`ThreadPoolExecutor`, `--no-parallel` 로 순차 전환).
+- 토큰은 `TokenStore`(메모리 + `fx_broker_rates_tokens.json`, 앱키 해시로 구분)에 저장해
+  **3초 루프의 매 회차·재시작 후에도 재사용**한다. (이전에는 회차마다 새로 발급받아 한투 403 이 났다.)
+- 한투 403/429/`EGW00133`(1분 1회 제한)이면 `KIS_TOKEN_BACKOFF_SEC`(기본 65초) 동안 토큰 발급을 다시 하지 않고,
+  형제 폴더(`kis-magic-split`, `magic-split-4engine-launcher` 등)의 `*kis*token*.json` 캐시가 있으면 먼저 재사용한다.
+  (`FX_KIS_TOKEN_FILE` 로 파일을 직접 지정할 수도 있다.)
 - 하나증권은 새 토큰을 받으면 이전 토큰이 폐기되는 규칙이라 토큰을 캐시하고, 401(`EGW00121`)이면 한 번만 재발급한다.
 - 푸시는 GitHub Contents API(`GH_PAT` 또는 `GITHUB_TOKEN`)로 `at6dole3-cmyk/fx-gap` 의 `broker-data` 브랜치에만 쓴다.
   브랜치나 파일이 없으면 `main` HEAD 에서 브랜치를 만들고 첫 파일을 커밋한다.
+  403/429 면 30초→60→120…최대 600초 backoff.
 
 ## .env 찾는 순서
 
@@ -30,62 +51,132 @@
 3. 이 스크립트 폴더의 `.env`
 4. 상위(미니 PC 폴더)의 `.env`
 5. 같은 상위 폴더의 형제 폴더들 `.env` (이름에 merit·launcher·magic·split·momentum·kis·kiwoom·hana·fx 가 들어간 폴더를 먼저)
-   — 기존 `meritz-minipc-launcher/.env`, `magic-split-4engine-launcher/.env`, `kis-us-launcher/.env` 를 그대로 읽는다.
 
-하나증권 키는 기존 런처 `.env` 맨 아래에 `HANA_APP_KEY=...`, `HANA_APP_SECRET=...` 두 줄을 붙여 넣거나,
-이 폴더의 `.env` 에 넣으면 된다. `--loop` 는 회차마다 `.env` 를 다시 읽으므로 키를 새로 넣으면 바로 반영된다.
+읽는 키: 증권사 키들, `GH_PAT`/`GITHUB_TOKEN`, **`TELEGRAM_BOT_TOKEN`**(필수), `TELEGRAM_CHAT_ID`(기본 `5708349511`),
+`FX_KIS_TOKEN_FILE`, `KIS_TOKEN_BACKOFF_SEC`. `--loop` 는 회차마다 `.env` 를 다시 읽는다.
 
 ## 사용
 
 ```bash
-python fx_broker_rates.py --loop             # 5분마다 반복 (1_환율연동_시작.bat)
-python fx_broker_rates.py --once             # 지금 1회 수집·푸시
-python fx_broker_rates.py --once --dry-run   # 수집만 하고 JSON 출력 (푸시 안 함)
-python fx_broker_rates.py --status           # 자격증명·마지막 수집 확인 (비밀값은 가림)
-python -m pytest -q tests                    # 단위 테스트 16개
+python fx_broker_rates.py --loop             # 3초마다 반복 (1_환율연동_시작.bat)
+python fx_broker_rates.py --once             # 지금 1회 수집·변동 푸시·텔레그램 알림 판정
+python fx_broker_rates.py --once --dry-run   # 수집만 하고 JSON 출력 (푸시·텔레그램 안 함)
+python fx_broker_rates.py --test-telegram    # 텔레그램 연결 테스트 발송 (5_텔레그램_테스트.bat)
+python fx_broker_rates.py --status           # 자격증명·알림 규칙·마지막 푸시 확인 (비밀값은 가림)
+python -m pytest -q tests                    # 단위 테스트 68개
 ```
 
-`--local-out PATH`, `--env-file PATH`, `--root DIR`, `--interval SEC`, `--log PATH` 옵션.
+주요 옵션: `--interval 3`(최소 3) · `--min-push-interval 10` · `--toss-interval 12` ·
+`--rules-sync-interval 30` · `--update-interval-sec 30`(자동 업데이트 확인 주기) · `--no-auto-update` ·
+`--rules-file PATH` · `--no-remote-rules` · `--no-telegram` ·
+`--local-out PATH` · `--state-file PATH` · `--env-file PATH` · `--root DIR` · `--log PATH` · `--http-timeout 10` · `--no-parallel`.
 
-## 올라가는 JSON (`data/broker_rates.json`)
+## 코드 자동 업데이트 — `broker-data/fx-broker-rates/fx_broker_rates.py`
+
+미니 PC에 이번 zip을 **한 번만** 덮어쓰면, 이후에는 `work/fx-broker-rates/fx_broker_rates.py` 를 고쳐
+GitHub `at6dole3-cmyk/fx-gap` `broker-data` 브랜치에 푸시하기만 해도 미니 PC가 30초 안에 자동으로 받는다.
+
+| 단계 | 동작 |
+|---|---|
+| 확인 | `--loop` 중 30초마다(`--update-interval-sec 30`) `GET /repos/at6dole3-cmyk/fx-gap/contents/fx-broker-rates/fx_broker_rates.py?ref=broker-data` (`Accept: application/vnd.github.raw`, `GH_PAT` 인증 · 토큰 없으면 `raw.githubusercontent.com`). `If-None-Match: <etag>` → 변경 없으면 **304**(내려받지 않음, 부하 0) |
+| 검증 | 200 이면 현재 파일과 sha256 비교 → 다르면 `ast.parse` + `py_compile.compile(doraise=True)` + 필수 표식(`def main(`, `if __name__ == "__main__":`) 검사. 문법 오류·불완전 다운로드 거부 |
+| 교체 | 같은 폴더 임시 파일에 쓰고 한 번 더 컴파일 → 기존 파일을 `fx_broker_rates.py.bak` 로 백업 → `os.replace(tmp, fx_broker_rates.py)` (원자적). `.env`·상태 파일·토큰 캐시는 그대로 |
+| 재시작 | 루프 탈출 → PID 파일·잠금 소켓(47831) 정리 → `os.execv(sys.executable, [sys.executable, *sys.argv])`. Windows 에서도 같은 창·같은 인자로 재기동 |
+| 실패 | 검증 실패·HTTP 오류·시간 초과면 기존 파일로 계속 동작. 오류 로그는 300초에 한 번만. 거부한 원격 ETag 는 기억해 같은 불량 파일을 반복 다운로드하지 않음 |
+
+- 상태 메타: `fx-broker-rates/version.json` (`version`, `sha256`, `size`, `updated_at`, `path`).
+- 끄기: `--no-auto-update` · 대상 파일 지정(시험용): `--update-file PATH`.
+- 미니 PC `.bat` 6개는 모두 순수 ASCII + CRLF (`chcp 65001`·`PYTHONUTF8=1` 로 파이썬 한글 출력은 그대로 유지).
+
+## 텔레그램 알림 규칙 — `broker-data/data/telegram_rules.json`
+
+GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_rules.json`** 이 원본이다.
+`RulesManager` 가 30초마다 GitHub Contents API(`Accept: application/vnd.github.raw`, `GH_PAT` 인증)로
+`If-None-Match: <etag>` 조건 요청을 보내 304 면 그대로, 200 이면 새 규칙을 즉시 적용하고
+`fx_telegram_rules_cache.json` 에 캐시한다. 우선순위는 **원격 → 마지막 원격 캐시 → 로컬 `telegram_rules.json` → 내장 기본값**.
+로컬 파일에 `"prefer_local": true` 를 넣으면 원격 동기화를 끄고 로컬만 쓴다.
+
+기본값(패키지의 `telegram_rules.json` 과 동일):
+
+```json
+{
+  "schema": 1, "enabled": true, "cooldown_sec": 60,
+  "target_below": {"enabled": false, "value": 1320.0, "broker": "any", "cooldown_sec": 300},
+  "target_above": {"enabled": false, "value": 1350.0, "broker": "any", "cooldown_sec": 300},
+  "jump_won": {"enabled": false, "threshold_won": 3.0, "broker": "any", "cooldown_sec": 120},
+  "broker_gap_won": {"enabled": false, "threshold_won": 3.0, "cooldown_sec": 300},
+  "cross_gap_rules": [
+    {"id": "kis_vs_kakaobank_2won", "enabled": true, "left": "kis", "right": "kakaobank",
+     "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 60},
+    {"id": "toss_vs_kakaobank_2won", "enabled": true, "left": "toss", "right": "kakaobank",
+     "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 60},
+    {"id": "meritz_vs_kakaobank_3won", "enabled": true, "left": "meritz", "right": "kakaobank",
+     "min_abs_diff_won": 3.0, "cooldown_sec": 60, "repeat_sec": 60,
+     "schedule": {"windows": [{"days": ["mon","tue","wed","thu","fri"],
+                               "start": "09:00", "end": "02:00"}]}}
+  ]
+}
+```
+
+- `target_below` / `target_above`: `value` 이하/이상 도달. `broker` 는 `any` 또는 `kis`·`meritz`·`kiwoom`·`hana`·`kakaobank`·`toss`.
+- `jump_won`: 직전 성공 값 대비 `threshold_won` 이상 순간 변동. `broker` 기본 `any`(증권사 4곳).
+- `broker_gap_won`: 증권사 4곳 최고-최저 차이가 `threshold_won` 이상. `brokers` 로 대상 제한 가능.
+- `cross_gap_rules`: `|left − right| ≥ min_abs_diff_won`. 메시지에 두 환율, 차이(±), 방향, 시각 포함.
+- `schedule`(또는 `active_windows`): 규칙별 요일·시간대 필터(KST). `{"windows": [{"days": ["mon".."fri"], "start": "09:00", "end": "02:00"}], "exclude_dates": ["2026-12-25"]}`.
+  `end <= start` 면 자정을 넘어 다음 날 `end` 까지(창을 시작한 요일 기준). `days` 생략 시 매일, `start`/`end` 생략 시 `00:00`/`24:00`.
+  시간대 밖에는 알림을 보내지 않고 조건형 규칙의 `active` 상태를 내려, 다음 시간대에 조건이 참이면 다시 알린다. `schedule` 이 없는 규칙은 기존과 같이 24시간 동작.
+- `cooldown_sec`: 같은 이벤트 재알림 최소 간격. 조건형 규칙은 조건이 참이 된 순간 한 번 알리고 유지 중에는 반복하지 않으며,
+  조건이 꺼졌다가 쿨다운 후 다시 켜지면 다시 알린다. 쿨다운 안의 재진입은 중복으로 보고 누른다. `repeat_sec` 를 주면 유지 중에도 그 간격으로 재알림.
+- 값은 `number` 하나만 적어도 된다(예: `"target_below": 1320`). 이름 별칭(`한투`→kis, `카뱅`→kakaobank, `토스`→toss 등) 지원.
+- 텔레그램 전송: `POST https://api.telegram.org/bot<token>/sendMessage`(`chat_id`, 평문 `text`, `disable_web_page_preview`).
+  전송 실패 시 규칙 상태를 되돌리고 30초 뒤 재시도(토큰·오류 문자열은 로그에 남기지 않음).
+
+## 올라가는 JSON (`broker-data/data/broker_rates.json`)
 
 ```json
 {
  "schema": 1,
- "generated_at": "2026-12-16T15:05:00+09:00",
- "generated_epoch": 1797401100,
+ "generated_at": "2026-12-20T16:30:00+09:00",
+ "generated_epoch": 1797751800,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
   {"id": "meritz", "name": "메리츠증권", "name_en": "Meritz Securities", "supported": true,
-   "status": "ok", "rate": 1325.4, "rate_kind": "base",
+   "status": "ok", "rate": 1349.9, "rate_kind": "base",
    "rate_label": "매매기준율", "rate_label_en": "Base rate",
-   "quote_date": "2026-12-16", "quote_time": "14:50:00",
-   "quoted_at": "2026-12-16T14:50:00+09:00", "api": "GET /forex/v1/rates", "message": ""}
+   "quote_date": "2026-12-19", "quote_time": "07:41:00",
+   "quoted_at": "2026-12-19T07:41:00+09:00", "api": "GET /forex/v1/rates", "message": ""}
  ]
 }
 ```
 
 - `status`: `ok` | `no_key`(그 증권사 키 없음) | `error`(조회 실패, `message` 에 사유)
 - `rate_kind`: `base`(기준환율) | `applied`(환전 적용환율) | `quote`(환율 시세) | `daily`(일별 환율)
-- 증권사마다 고시 기준이 달라 `rate_label` 을 함께 보낸다. 하나증권 일봉은 날짜만 있어 `quote_time`/`quoted_at` 이 비고 `quote_date` 만 있다.
+- 카뱅·토스 값은 웹앱 푸시 JSON 에 넣지 않고 텔레그램 규칙 판정에만 쓴다.
 
 ## 문제 해결
 
+- `TELEGRAM_BOT_TOKEN 이 .env 에 없어 알림을 보내지 못했습니다` → 기존 런처 `.env` 에 `TELEGRAM_BOT_TOKEN=...` 추가 후 `5_텔레그램_테스트.bat`
 - `GH_PAT 이 없어 푸시하지 못했습니다` → 기존 런처 `.env` 의 `GH_PAT` 확인
-- `GitHub 파일 커밋 실패(HTTP 403) … fx-gap 저장소 Contents 쓰기 권한이 필요`
-  → 토큰이 fine-grained 라면 fx-gap 저장소를 선택하고 Contents: Read and write 권한을 준다
+- `GitHub 파일 커밋 실패(HTTP 403) …` → 토큰이 fine-grained 라면 fx-gap 저장소 Contents: Read and write 권한 / 403·429 면 자동 backoff
+- `한투 토큰 발급 제한(HTTP 403) — 65초 후 재시도` → 정상 동작(1분 1회 제한 회피). 65초 뒤 자동 재시도
 - `하나증권 no_key` → `.env` 에 `HANA_APP_KEY` / `HANA_APP_SECRET` 추가 후 `4_환율연동_상태.bat`
-- 로그: `fx_broker_rates.log` (1MB 넘으면 뒤쪽만 남김) · 마지막 수집본 `fx_broker_rates_last.json`
+- 로그: `fx_broker_rates.log` (1MB 넘으면 뒤쪽만 남김) · 마지막 수집본 `fx_broker_rates_last.json` · 상태 `fx_broker_rates_state.json`
 
 ## 파일
 
 ```
-fx_broker_rates.py          수집·푸시 본체
-1_환율연동_시작.bat          5분 반복 시작(최소화 창)
-2_지금한번_실행.bat          지금 1회 실행
-3_환율연동_중지.bat          반복 실행 중지(pid 파일)
-4_환율연동_상태.bat          상태 확인
-README_사용법.txt           미니 PC용 안내
-tests/test_fx_broker_rates.py  단위 테스트
+fx_broker_rates.py              수집·변동 푸시·텔레그램 알림·원격 규칙 동기화·자동 업데이트 본체
+version.json                    자동 업데이트용 버전·sha256 메타
+telegram_rules.json             알림 규칙 로컬 폴백(원본은 broker-data/data/telegram_rules.json)
+1_환율연동_시작.bat              3초 반복 시작(최소화 창 · 30초마다 자동 업데이트 확인)
+2_지금한번_실행.bat              지금 1회 실행
+3_환율연동_중지.bat              반복 실행 중지(pid 파일)
+4_환율연동_상태.bat              상태 확인(자격증명·텔레그램·규칙·마지막 푸시)
+5_텔레그램_테스트.bat            텔레그램 테스트 발송
+README_사용법.txt               미니 PC용 안내
+tests/test_fx_broker_rates.py   기본 단위 테스트 16개
+tests/test_upgrade.py           업그레이드 단위 테스트 24개
+tests/test_rule_schedule.py     규칙별 요일·시간대 필터 단위 테스트 11개
+tests/test_auto_update.py       자동 업데이트 단위 테스트 17개
 ```

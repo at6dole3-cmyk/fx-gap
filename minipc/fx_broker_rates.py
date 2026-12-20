@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""fx-gap 증권사 기준환율(달러) — 미니 PC 5분 수집·푸시.
+"""fx-gap 증권사 기준환율(달러) — 미니 PC 3초 수집·변동 시 최소 간격 푸시·텔레그램 즉시 알림.
 
-미니 PC에서 5분마다 메리츠증권 · 한국투자증권 · 키움증권 · 하나증권 Open API로
-원/달러 기준환율만 읽어, fx-gap 공개 저장소의 broker-data 브랜치
-data/broker_rates.json 으로 올린다.
+미니 PC에서 3초마다 메리츠증권 · 한국투자증권 · 키움증권 · 하나증권 Open API로
+원/달러 기준환율을 읽고, 카카오뱅크·토스 최신 환율(텔레그램 공개 채널 @toss_and_kakaobank)을
+함께 참고해:
+  · 환율 숫자·상태가 실제로 바뀐 순간에만 fx-gap 공개 저장소 broker-data 브랜치
+    data/broker_rates.json 으로 푸시한다(최소 푸시 간격 기본 10초 = GitHub secondary rate limit 방어).
+  · telegram_rules.json 규칙(목표 환율, 순간 급변동, 증권사 간 갭, 한투↔카뱅·토스↔카뱅·메리츠↔카뱅 차이 등)에
+    해당하는 순간 텔레그램으로 즉시 푸시한다(@CurrentlyData_bot).
+    규칙마다 "schedule"(요일·시간대, KST)을 넣으면 그 시간에만 알리고, 없으면 24시간 동작한다.
+  · 알림 규칙은 GitHub at6dole3-cmyk/fx-gap branch broker-data 의 data/telegram_rules.json 을
+    30초마다 ETag(If-None-Match)로 확인해 자동 반영한다 → 미니 PC 재설치 없이 조건 변경 가능.
+  · 코드 자동 업데이트: --loop 실행 중 30초마다 broker-data 의 fx-broker-rates/fx_broker_rates.py 를
+    ETag(If-None-Match, 변경 없으면 304)로 확인한다. 바뀌면 임시 파일에 받아 ast.parse +
+    py_compile 로 검증한 뒤 os.replace 로 이 파일만 교체하고 os.execv 로 새 코드로 재시작한다.
+    (.env·상태 파일·토큰 캐시는 건드리지 않는다. 검증 실패·네트워크 오류면 기존 코드로 계속 동작.)
 
-  · API 키·시크릿·계좌번호는 이 PC의 .env 에만 있고, 올리는 JSON 에는 절대 넣지 않는다.
-    올리는 것은 환율 숫자 · 환율 종류 · 고시 시각 · 상태 문구 뿐이다.
-  · fx-gap main(페이지)에는 커밋하지 않고 broker-data 브랜치만 갱신한다
-    (GitHub Pages 재빌드 없음 · 페이지는 raw.githubusercontent.com/.../broker-data/... 를 읽는다).
+  · API 키·시크릿·계좌번호·텔레그램 봇 토큰은 이 PC의 .env 에만 있고, 올리는 JSON·로그에 남기지 않는다.
+  · fx-gap main(페이지)에는 커밋하지 않고 broker-data 브랜치만 갱신한다.
   · 표준 라이브러리만 쓴다(pip install 불필요). Windows / macOS / Linux 공용.
 
 증권사별로 읽는 공식 API
@@ -22,29 +31,42 @@ data/broker_rates.json 으로 올린다.
   하나증권    POST /v1/overseas/markets/candles/daily (symbol_type=FX, symbol=USDKRWSMBS)
               → candles[].close_price (일별 종가)
               실패 시 POST /v1/domestic/markets/fx-rates/daily → fx_rates[].exchange_rate
+  카뱅·토스   GET  https://t.me/s/toss_and_kakaobank (12초 캐시) → 최신 글의 토스/카뱅 환율
 
 쓰는 법
-  python fx_broker_rates.py --loop          # 5분마다 반복 (1_환율연동_시작.bat 이 실행)
-  python fx_broker_rates.py --once          # 지금 1회 수집·푸시
-  python fx_broker_rates.py --once --dry-run  # 수집만 하고 JSON 출력 (푸시 안 함)
-  python fx_broker_rates.py --status        # 설정·마지막 결과 확인 (비밀값은 가림)
+  python fx_broker_rates.py --loop             # 3초마다 반복 (1_환율연동_시작.bat 이 실행)
+  python fx_broker_rates.py --once             # 지금 1회 수집·푸시·알림 판정
+  python fx_broker_rates.py --once --dry-run   # 수집만 하고 JSON 출력 (푸시·알림 안 함)
+  python fx_broker_rates.py --test-telegram    # 텔레그램 연결 테스트 발송
+  python fx_broker_rates.py --status           # 설정·알림 규칙·마지막 결과 확인 (비밀값은 가림)
+  python fx_broker_rates.py --loop --update-interval-sec 30   # 자동 업데이트 확인 주기(기본 30초)
+  python fx_broker_rates.py --loop --no-auto-update            # 자동 업데이트 끄기
 """
 from __future__ import annotations
 
 import argparse
+import ast
 import base64
+import copy
 import datetime as dt
+import functools
 import hashlib
+import html as html_lib
 import json
 import os
+import py_compile
+import re
 import signal
 import socket
 import sys
+import tempfile
+import threading
 import time
 import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
@@ -52,16 +74,40 @@ KST = dt.timezone(dt.timedelta(hours=9))
 ROOT = Path(__file__).resolve().parent
 DEFAULT_LOCAL_OUT = ROOT / "fx_broker_rates_last.json"
 DEFAULT_LOG = ROOT / "fx_broker_rates.log"
+DEFAULT_STATE = ROOT / "fx_broker_rates_state.json"
+DEFAULT_TOKEN_CACHE = ROOT / "fx_broker_rates_tokens.json"
+LOCAL_RULES_FILE = ROOT / "telegram_rules.json"
+RULES_CACHE_FILE = ROOT / "fx_telegram_rules_cache.json"
 PID_FILE = ROOT / "fx_broker_rates.pid"
 LOCK_PORT = 47831                      # 반복 실행 1개만 돌게 하는 로컬 포트 표식
-USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) fx-gap-broker-rates/1.0"
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) fx-gap-broker-rates/2.0"
+BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+              "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
 
 FX_REPO = "at6dole3-cmyk/fx-gap"
 FX_BRANCH = "broker-data"
 FX_PATH = "data/broker_rates.json"
+RULES_PATH = "data/telegram_rules.json"
+UPDATE_PATH = "fx-broker-rates/fx_broker_rates.py"     # broker-data 브랜치의 미니 PC 클라이언트 원본
+VERSION_PATH = "fx-broker-rates/version.json"         # 자동 업데이트용 버전·해시 메타
 GITHUB_API = "https://api.github.com"
+RAW_BASE = f"https://raw.githubusercontent.com/{FX_REPO}/{FX_BRANCH}"
 
-DEFAULT_INTERVAL = 300
+DEFAULT_INTERVAL = 3
+MIN_INTERVAL = 3
+DEFAULT_MIN_PUSH_INTERVAL = 10.0       # GitHub secondary rate limit 방어 최소 푸시 간격(초)
+DEFAULT_TOSS_INTERVAL = 12.0           # t.me/s/toss_and_kakaobank 페이지 캐시(초)
+DEFAULT_RULES_SYNC_INTERVAL = 30.0     # 원격 telegram_rules.json 확인 주기(초)
+DEFAULT_UPDATE_INTERVAL = 30.0         # 원격 fx_broker_rates.py 자동 업데이트 확인 주기(초)
+UPDATE_REQUIRED_MARKERS = ("def main(", 'if __name__ == "__main__":')
+DEFAULT_TELEGRAM_COOLDOWN = 60.0
+DEFAULT_TELEGRAM_CHAT_ID = "5708349511"
+DEFAULT_KIS_TOKEN_BACKOFF = 65.0       # 한투 토큰 발급 제한(1분 1회) 시 대기(초)
+DEFAULT_HTTP_TIMEOUT = 10.0
+
+TOSS_PAGE = "https://t.me/s/toss_and_kakaobank"
+TOSS_CHANNEL_URL = "https://t.me/toss_and_kakaobank"
+TOSS_SUSPECT_GAP = 20.0                # 정상 갭은 0.3~4원대. 20원 넘으면 글 오류로 제외
 
 BROKER_META: list[dict[str, str]] = [
     {"id": "meritz", "name": "메리츠증권", "name_en": "Meritz Securities"},
@@ -70,6 +116,21 @@ BROKER_META: list[dict[str, str]] = [
     {"id": "hana", "name": "하나증권", "name_en": "Hana Securities"},
 ]
 META_BY_ID = {m["id"]: m for m in BROKER_META}
+BROKER_IDS = tuple(m["id"] for m in BROKER_META)
+
+VALUE_NAMES: dict[str, str] = {
+    "meritz": "메리츠증권", "kis": "한국투자증권", "kiwoom": "키움증권", "hana": "하나증권",
+    "kakaobank": "카카오뱅크", "toss": "토스",
+}
+VALUE_ALIASES: dict[str, str] = {
+    "kakao": "kakaobank", "kakaobank": "kakaobank", "kb": "kakaobank",
+    "카뱅": "kakaobank", "카카오뱅크": "kakaobank", "카카오": "kakaobank",
+    "toss": "toss", "토스": "toss", "토스뱅크": "toss",
+    "kis": "kis", "한투": "kis", "한국투자": "kis", "한국투자증권": "kis",
+    "meritz": "meritz", "메리츠": "meritz", "메리츠증권": "meritz",
+    "kiwoom": "kiwoom", "키움": "kiwoom", "키움증권": "kiwoom",
+    "hana": "hana", "하나": "hana", "하나증권": "hana",
+}
 
 ENV_KEYS = (
     "MERITZ_APP_KEY", "MERITZ_APP_SECRET", "MERITZ_MAC_ADDRESS", "MERITZ_BASE_URL",
@@ -77,6 +138,8 @@ ENV_KEYS = (
     "KIWOOM_APP_KEY", "KIWOOM_APP_SECRET", "KIWOOM_BASE_URL", "KIWOOM_ENV",
     "HANA_APP_KEY", "HANA_APP_SECRET", "HANA_CLIENT_ID", "HANA_CLIENT_SECRET", "HANA_BASE_URL",
     "GH_PAT", "GITHUB_TOKEN",
+    "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
+    "FX_KIS_TOKEN_FILE", "KIS_TOKEN_BACKOFF_SEC",
 )
 
 MERITZ_DEFAULT_BASE = "https://openapi.imeritz.com:9443"
@@ -87,6 +150,31 @@ KIWOOM_PAPER_BASE = "https://mockapi.kiwoom.com"
 HANA_DEFAULT_BASE = "https://openapi.hanaw.com:18443"
 
 MERITZ_OK_CODES = {"0000", "0001", "5620", "5762", "5766", "5820", "5822"}
+KIS_TOKEN_DEAD_CODES = ("EGW00121", "EGW00123")
+KIS_TOKEN_RATE_CODES = {"EGW00133", "EGW00134"}
+
+# data/telegram_rules.json 이 없거나 원격에서 받지 못했을 때의 기본 알림 규칙
+DEFAULT_RULES: dict[str, Any] = {
+    "schema": 1,
+    "updated_at": "2026-12-20T16:40:00+09:00",
+    "enabled": True,
+    "cooldown_sec": 60,
+    "note": "fx-gap 미니 PC 텔레그램 알림 규칙. GitHub at6dole3-cmyk/fx-gap · broker-data 브랜치 · data/telegram_rules.json 을 고치면 미니 PC가 30초 안에 자동 반영합니다. target_below/target_above/jump_won/broker_gap_won 은 enabled:true 로 바꾸고 숫자를 채우면 켜집니다.",
+    "target_below": {"enabled": False, "value": 1320.0, "broker": "any", "cooldown_sec": 300},
+    "target_above": {"enabled": False, "value": 1350.0, "broker": "any", "cooldown_sec": 300},
+    "jump_won": {"enabled": False, "threshold_won": 3.0, "broker": "any", "cooldown_sec": 120},
+    "broker_gap_won": {"enabled": False, "threshold_won": 3.0, "cooldown_sec": 300},
+    "cross_gap_rules": [
+        {"id": "kis_vs_kakaobank_2won", "enabled": True, "left": "kis", "right": "kakaobank",
+         "min_abs_diff_won": 2.0, "cooldown_sec": 120},
+        {"id": "toss_vs_kakaobank_2won", "enabled": True, "left": "toss", "right": "kakaobank",
+         "min_abs_diff_won": 2.0, "cooldown_sec": 120},
+        {"id": "meritz_vs_kakaobank_3won", "enabled": True, "left": "meritz", "right": "kakaobank",
+         "min_abs_diff_won": 3.0, "cooldown_sec": 60, "repeat_sec": 60,
+         "schedule": {"windows": [{"days": ["mon", "tue", "wed", "thu", "fri"],
+                                   "start": "09:00", "end": "02:00"}]}},
+    ],
+}
 
 
 # ---------------------------------------------------------------------------
@@ -184,7 +272,7 @@ def candidate_env_files(root: Path) -> list[Path]:
 
     미니pc폴더/
       meritz-minipc-launcher/.env      ← 메리츠·GitHub 키
-      magic-split-4engine-launcher/.env ← 한투·키움 키
+      magic-split-4engine-launcher/.env ← 한투·키움 키 · 텔레그램 봇 토큰
       kis-us-launcher/.env
       meritz-momentum-trader/
       fx-broker-rates/                 ← 이 스크립트
@@ -247,6 +335,264 @@ def mask(value: str, keep: int = 3) -> str:
 
 
 # ---------------------------------------------------------------------------
+# 토큰 저장소 — 3초 루프 · 재시작에도 토큰을 재사용해 불필요한 재발급을 막는다
+# ---------------------------------------------------------------------------
+class TokenStore:
+    """증권사 접근토큰을 메모리 + 로컬 JSON 파일에 보관한다.
+
+    파일에는 토큰 문자열과 만료 시각만 들어가며 키/시크릿은 저장하지 않는다.
+    key 는 '증권사:앱키해시' 라서 앱키를 바꾸면 이전 토큰을 재사용하지 않는다.
+    """
+
+    def __init__(self, path: Path | None = None, now_fn: Callable[[], float] = time.time):
+        self.path = Path(path) if path else None
+        self.now_fn = now_fn
+        self._lock = threading.RLock()
+        self._tokens: dict[str, dict[str, float | str]] = {}
+        self._backoff: dict[str, float] = {}
+        self._load()
+
+    @staticmethod
+    def make_key(broker: str, app_key: str) -> str:
+        digest = hashlib.sha1(str(app_key).encode("utf-8")).hexdigest()[:12]
+        return f"{broker}:{digest}"
+
+    def _load(self) -> None:
+        if not self.path:
+            return
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if not isinstance(data, dict):
+            return
+        toks = data.get("tokens")
+        if isinstance(toks, dict):
+            for k, v in toks.items():
+                if isinstance(v, dict) and v.get("token") and isinstance(v.get("expires_at"), (int, float)):
+                    self._tokens[str(k)] = {"token": str(v["token"]), "expires_at": float(v["expires_at"])}
+        back = data.get("backoff")
+        if isinstance(back, dict):
+            for k, v in back.items():
+                if isinstance(v, (int, float)):
+                    self._backoff[str(k)] = float(v)
+
+    def _save(self) -> None:
+        if not self.path:
+            return
+        payload = {
+            "schema": 1,
+            "note": "증권사 접근토큰 로컬 캐시 — 이 PC 밖으로 내보내지 않는다",
+            "tokens": self._tokens,
+            "backoff": self._backoff,
+        }
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_name(self.path.name + ".tmp")
+            tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+            try:
+                os.chmod(tmp, 0o600)
+            except OSError:
+                pass
+            os.replace(tmp, self.path)
+        except OSError:
+            pass
+
+    def get(self, key: str) -> tuple[str, float] | None:
+        with self._lock:
+            hit = self._tokens.get(key)
+            if not hit:
+                return None
+            exp = float(hit.get("expires_at") or 0.0)
+            if exp <= self.now_fn() + 5.0:
+                self._tokens.pop(key, None)
+                self._save()
+                return None
+            return str(hit.get("token")), exp
+
+    def set(self, key: str, token: str, expires_at: float) -> None:
+        with self._lock:
+            self._tokens[key] = {"token": str(token), "expires_at": float(expires_at)}
+            self._save()
+
+    def drop(self, key: str) -> None:
+        with self._lock:
+            if self._tokens.pop(key, None) is not None:
+                self._save()
+
+    def set_backoff(self, key: str, until_epoch: float) -> None:
+        with self._lock:
+            self._backoff[key] = float(until_epoch)
+            self._save()
+
+    def clear_backoff(self, key: str) -> None:
+        with self._lock:
+            if self._backoff.pop(key, None) is not None:
+                self._save()
+
+    def backoff_remaining(self, key: str) -> float:
+        with self._lock:
+            until = float(self._backoff.get(key) or 0.0)
+            now = float(self.now_fn())
+            if until <= now:
+                if key in self._backoff:
+                    self._backoff.pop(key, None)
+                    self._save()
+                return 0.0
+            return until - now
+
+
+def _parse_iso_epoch(text: Any) -> float | None:
+    if not isinstance(text, str) or not text.strip():
+        return None
+    raw = text.strip().replace("Z", "+00:00")
+    try:
+        d = dt.datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=KST)
+    return d.timestamp()
+
+
+def parse_shared_token_file(path: Path, now_epoch: float | None = None) -> tuple[str, float] | None:
+    """다른 런처·매직스플릿 폴더에 저장된 한투 토큰 캐시 파일을 읽는다.
+
+    지원하는 모양(예): {"access_token": "...", "expires_at": 1797...} 또는
+    {"token": "...", "expires_dt": "20261221153000"} 등.
+    """
+    now = time.time() if now_epoch is None else now_epoch
+    try:
+        raw = Path(path).read_text(encoding="utf-8-sig", errors="replace")
+        data = json.loads(raw)
+    except (OSError, ValueError):
+        return None
+    candidates: list[dict[str, Any]] = []
+
+    def walk(obj: Any, depth: int = 0) -> None:
+        if depth > 2:
+            return
+        if isinstance(obj, dict):
+            if any(k in obj for k in ("access_token", "token", "kis_access_token")):
+                candidates.append(obj)
+            for v in obj.values():
+                if isinstance(v, dict):
+                    walk(v, depth + 1)
+
+    walk(data)
+
+    def first_num(obj: Mapping[str, Any], keys: tuple[str, ...]) -> float | None:
+        for k in keys:
+            v = obj.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                return float(v)
+            if isinstance(v, str):
+                try:
+                    return float(v.replace(",", "").strip())
+                except ValueError:
+                    pass
+        return None
+
+    try:
+        mtime = Path(path).stat().st_mtime
+    except OSError:
+        mtime = now
+
+    for obj in candidates:
+        token = ""
+        for k in ("access_token", "token", "kis_access_token", "value"):
+            v = obj.get(k)
+            if isinstance(v, str) and v.strip():
+                token = v.strip()
+                break
+        if not token:
+            continue
+        exp: float | None = None
+        num = first_num(obj, ("expires_at", "expiresAt", "expiry", "exp", "expire_at", "expires_epoch"))
+        if num is not None:
+            exp = num / 1000.0 if num > 1e11 else num
+        if exp is None:
+            for k in ("expires_at_iso", "expires_iso", "expiresAtIso"):
+                exp = _parse_iso_epoch(obj.get(k))
+                if exp is not None:
+                    break
+        if exp is None:
+            raw_dt = str(obj.get("expires_dt") or "").strip()
+            if len(raw_dt) >= 14 and raw_dt[:14].isdigit():
+                try:
+                    when = dt.datetime.strptime(raw_dt[:14], "%Y%m%d%H%M%S").replace(tzinfo=KST)
+                    exp = when.timestamp()
+                except ValueError:
+                    exp = None
+        if exp is None:
+            ttl = first_num(obj, ("expires_in", "ttl"))
+            if ttl is not None and ttl > 0:
+                exp = mtime + max(60.0, min(86400.0, ttl) - 600.0)
+        if exp is None:
+            issued = first_num(obj, ("issued_at", "issued_epoch", "issuedAt"))
+            if issued is not None:
+                if issued > 1e11:
+                    issued /= 1000.0
+                exp = issued + 86400.0 - 600.0
+        if exp is None:
+            exp = mtime + 23 * 3600.0
+        if exp > now + 60.0:
+            return token, exp
+    return None
+
+
+def shared_kis_token_files(root: Path) -> list[Path]:
+    """이 스크립트 폴더와 형제 런처·매직스플릿 폴더에서 한투 토큰 캐시 파일을 찾는다."""
+    base = Path(root).resolve()
+    dirs: list[Path] = [base]
+    try:
+        parent = base.parent
+        dirs.append(parent)
+        try:
+            siblings = sorted(p for p in parent.iterdir() if p.is_dir())
+        except OSError:
+            siblings = []
+        hints = ("kis", "magic", "split", "launcher", "momentum", "fx")
+        dirs += [p for p in siblings if any(h in p.name.lower() for h in hints)]
+        dirs += [p for p in siblings if p not in dirs]
+    except OSError:
+        pass
+    seen_dirs: set[str] = set()
+    found: list[Path] = []
+    seen_files: set[str] = set()
+    for d in dirs:
+        try:
+            key = str(d.resolve())
+        except OSError:
+            continue
+        if key in seen_dirs:
+            continue
+        seen_dirs.add(key)
+        try:
+            entries = sorted(d.iterdir())
+        except OSError:
+            continue
+        for p in entries:
+            try:
+                if not p.is_file():
+                    continue
+            except OSError:
+                continue
+            nm = p.name.lower()
+            if "kis" in nm and "token" in nm and (
+                    nm.endswith(".json") or nm.endswith(".txt") or ".kis" in nm
+                    or "token" in nm and nm.endswith(".cache")):
+                try:
+                    fp = str(p.resolve())
+                except OSError:
+                    continue
+                if fp not in seen_files:
+                    seen_files.add(fp)
+                    found.append(p)
+    return found
+
+
+# ---------------------------------------------------------------------------
 # 수집
 # ---------------------------------------------------------------------------
 class FetchError(RuntimeError):
@@ -305,14 +651,17 @@ def _base_entry(bid: str, status: str, **kw: Any) -> dict[str, Any]:
 
 
 class BrokerFetcher:
-    """증권사 4곳에서 원/달러 기준환율을 읽는다. 토큰은 메모리에 캐시한다."""
+    """증권사 4곳에서 원/달러 기준환율을 읽는다. 토큰은 TokenStore(메모리+파일)에 캐시한다."""
 
     def __init__(self, cfg: Mapping[str, str], transport: Transport = http,
-                 now_fn: Callable[[], dt.datetime] | None = None):
+                 now_fn: Callable[[], dt.datetime] | None = None,
+                 token_store: TokenStore | None = None,
+                 shared_root: Path | None = None):
         self.cfg = dict(cfg or {})
         self.http = transport
         self.now_fn = now_fn or (lambda: dt.datetime.now(KST))
-        self._tokens: dict[str, tuple[str, float]] = {}
+        self._token_store = token_store or TokenStore(None)
+        self.shared_root = Path(shared_root) if shared_root else ROOT
 
     # -- 공통 ---------------------------------------------------------------
     def now(self) -> dt.datetime:
@@ -324,16 +673,54 @@ class BrokerFetcher:
         payload = resp.json_or_none()
         return payload
 
-    def _cached_token(self, key: str, issue: Callable[[], tuple[str, float]]) -> str:
-        token, exp = self._tokens.get(key, ("", 0.0))
-        if token and time.time() < exp:
-            return token
+    def _token_key(self, broker: str) -> str:
+        app_key = ""
+        if broker == "meritz":
+            app_key = self.cfg.get("MERITZ_APP_KEY", "")
+        elif broker == "kis":
+            app_key = self.cfg.get("KIS_APP_KEY", "")
+        elif broker == "kiwoom":
+            app_key = self.cfg.get("KIWOOM_APP_KEY", "")
+        elif broker == "hana":
+            app_key = self._hana_creds()[0]
+        return TokenStore.make_key(broker, app_key)
+
+    def _cached_token(self, broker: str, issue: Callable[[], tuple[str, float]]) -> str:
+        key = self._token_key(broker)
+        hit = self._token_store.get(key)
+        if hit:
+            return hit[0]
+        if broker == "kis":
+            shared = self._shared_kis_token()
+            if shared:
+                token, exp = shared
+                self._token_store.set(key, token, exp)
+                self._token_store.clear_backoff(key)
+                return token
+            remain = self._token_store.backoff_remaining(key)
+            if remain > 0:
+                raise FetchError(
+                    f"한투 토큰 발급 제한(HTTP 403) — {int(remain) + 1}초 후 재시도")
         token, exp = issue()
-        self._tokens[key] = (token, exp)
+        self._token_store.set(key, token, exp)
+        if broker == "kis":
+            self._token_store.clear_backoff(key)
         return token
 
-    def _drop_token(self, key: str) -> None:
-        self._tokens.pop(key, None)
+    def _drop_token(self, broker: str) -> None:
+        self._token_store.drop(self._token_key(broker))
+
+    def _shared_kis_token(self) -> tuple[str, float] | None:
+        explicit = (self.cfg.get("FX_KIS_TOKEN_FILE") or "").strip()
+        if explicit:
+            parsed = parse_shared_token_file(Path(explicit))
+            if parsed:
+                return parsed
+        for path in shared_kis_token_files(self.shared_root):
+            parsed = parse_shared_token_file(path)
+            if parsed:
+                return parsed
+        return None
 
     # -- 메리츠증권 -----------------------------------------------------------
     def _meritz_token(self, base: str) -> str:
@@ -411,6 +798,7 @@ class BrokerFetcher:
     def _kis_token(self, base: str) -> str:
         key = self.cfg.get("KIS_APP_KEY", "")
         secret = self.cfg.get("KIS_APP_SECRET", "")
+        token_key = self._token_key("kis")
 
         def issue() -> tuple[str, float]:
             r = self.http("POST", f"{base}/oauth2/tokenP",
@@ -420,8 +808,16 @@ class BrokerFetcher:
             data = self._json(r) or {}
             token = data.get("access_token") if isinstance(data, dict) else None
             if not token:
-                code = data.get("msg_cd") if isinstance(data, dict) else ""
-                msg = data.get("msg1") if isinstance(data, dict) else ""
+                code = str(data.get("msg_cd") or data.get("error") or "") if isinstance(data, dict) else ""
+                msg = str(data.get("msg1") or data.get("error_description") or "") if isinstance(data, dict) else ""
+                limited = r.status in (403, 429) or code in KIS_TOKEN_RATE_CODES
+                if limited:
+                    backoff = _num(self.cfg.get("KIS_TOKEN_BACKOFF_SEC")) or DEFAULT_KIS_TOKEN_BACKOFF
+                    backoff = max(5.0, backoff)
+                    self._token_store.set_backoff(token_key, time.time() + backoff)
+                    detail = f" {code}" if code else ""
+                    raise FetchError(
+                        f"한투 토큰 발급 제한(HTTP {r.status}{detail}) — {int(backoff)}초 후 재시도")
                 raise FetchError(f"한투 토큰 발급 실패(HTTP {r.status}) {code} {msg}".strip())
             ttl = _num(data.get("expires_in")) or 86400.0
             return str(token), time.time() + max(60.0, min(ttl, 86400.0) - 600.0)
@@ -447,7 +843,7 @@ class BrokerFetcher:
                 raise FetchError(f"한투 응답 해석 실패({tr_id}, HTTP {r.status})")
             code = str(data.get("msg_cd") or "")
             rt_cd = str(data.get("rt_cd") if data.get("rt_cd") is not None else "0")
-            if code in ("EGW00121", "EGW00123") and attempt == 0:
+            if code in KIS_TOKEN_DEAD_CODES and attempt == 0:
                 self._drop_token("kis")
                 continue
             if r.status >= 400 or rt_cd != "0":
@@ -707,23 +1103,37 @@ class BrokerFetcher:
             raise FetchError(f"{first_err[:90]} / 대체 일별 시세도 실패: {exc}"[:200])
 
 
+def _fetch_entry_safe(bid: str, fn: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    try:
+        entry = fn()
+    except FetchError as exc:
+        entry = _base_entry(bid, "error", message=str(exc)[:200])
+    except Exception as exc:  # noqa: BLE001 - 한 곳 실패가 다른 증권사를 막지 않게
+        entry = _base_entry(bid, "error", message=f"{type(exc).__name__}: {exc}"[:200])
+    entry["id"] = bid
+    return entry
+
+
 def collect(cfg: Mapping[str, str], transport: Transport = http,
-            now_fn: Callable[[], dt.datetime] | None = None) -> dict[str, Any]:
+            now_fn: Callable[[], dt.datetime] | None = None,
+            token_store: TokenStore | None = None,
+            shared_root: Path | None = None,
+            parallel: bool = False) -> dict[str, Any]:
     """증권사 4곳에서 환율을 모아 fx-gap broker_rates.json 문서를 만든다."""
-    fetcher = BrokerFetcher(cfg, transport=transport, now_fn=now_fn)
+    fetcher = BrokerFetcher(cfg, transport=transport, now_fn=now_fn,
+                            token_store=token_store, shared_root=shared_root)
     now = fetcher.now()
-    entries: list[dict[str, Any]] = []
     calls = (("meritz", fetcher.meritz), ("kis", fetcher.kis),
              ("kiwoom", fetcher.kiwoom), ("hana", fetcher.hana))
-    for bid, fn in calls:
-        try:
-            entry = fn()
-        except FetchError as exc:
-            entry = _base_entry(bid, "error", message=str(exc)[:200])
-        except Exception as exc:  # noqa: BLE001 - 한 곳 실패가 다른 증권사를 막지 않게
-            entry = _base_entry(bid, "error", message=f"{type(exc).__name__}: {exc}"[:200])
-        entry["id"] = bid
-        entries.append(entry)
+    entries: list[dict[str, Any]] = []
+    if parallel:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futures = [(bid, pool.submit(_fetch_entry_safe, bid, fn)) for bid, fn in calls]
+            for _bid, fut in futures:
+                entries.append(fut.result())
+    else:
+        for bid, fn in calls:
+            entries.append(_fetch_entry_safe(bid, fn))
     return {
         "schema": 1,
         "generated_at": now.isoformat(timespec="seconds"),
@@ -732,6 +1142,1176 @@ def collect(cfg: Mapping[str, str], transport: Transport = http,
         "currency": "USD",
         "brokers": entries,
     }
+
+
+def doc_fingerprint(doc: Mapping[str, Any]) -> str:
+    """환율 숫자·상태가 실제로 바뀌었는지 비교하는 지문(시각 변화는 무시)."""
+    items = []
+    for b in doc.get("brokers", []):
+        if not isinstance(b, Mapping):
+            continue
+        items.append([
+            b.get("id"), b.get("status"),
+            b.get("rate"), b.get("rate_kind"),
+            b.get("rate_label"), b.get("quote_date"), b.get("quote_time"),
+        ])
+    blob = json.dumps(items, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha1(blob.encode("utf-8")).hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# 카카오뱅크 · 토스 최신 환율 (텔레그램 공개 채널 @toss_and_kakaobank 파싱)
+# ---------------------------------------------------------------------------
+_TOSS_BLOCK_SPLIT = re.compile(r'(?=<div class="tgme_widget_message[^"]*"[^>]*data-post=)')
+_TOSS_POST_RE = re.compile(r'data-post="toss_and_kakaobank/(\d+)"')
+_TOSS_TIME_RE = re.compile(r'<time datetime="([^"]+)"')
+_TOSS_TEXT_RE = re.compile(r'class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)</div>')
+_TOSS_TOSS_RE = re.compile(r'토스[ \t]*([0-9]+(?:\.[0-9]+)?)')
+_TOSS_KAKAO_RE = re.compile(r'카뱅[ \t]*([0-9]+(?:\.[0-9]+)?)')
+
+
+def parse_toss_page(html_text: str) -> dict[str, Any] | None:
+    """t.me/s/toss_and_kakaobank HTML 에서 가장 최근의 정상(갭 20원 미만) 글을 뽑는다."""
+    if not html_text:
+        return None
+    blocks = _TOSS_BLOCK_SPLIT.split(html_text)
+    items: list[dict[str, Any]] = []
+    for block in blocks:
+        pm = _TOSS_POST_RE.search(block)
+        if not pm:
+            continue
+        tm = _TOSS_TIME_RE.search(block)
+        tx = _TOSS_TEXT_RE.search(block)
+        if not (tm and tx):
+            continue
+        text = re.sub(r"<br\s*/?>", "\n", tx.group(1))
+        text = re.sub(r"<[^>]+>", "", text)
+        text = html_lib.unescape(text)
+        mt = _TOSS_TOSS_RE.search(text)
+        mk = _TOSS_KAKAO_RE.search(text)
+        if not (mt and mk):
+            continue
+        try:
+            toss = float(mt.group(1))
+            kakao = float(mk.group(1))
+            raw_time = tm.group(1).strip().replace("Z", "+00:00")
+            posted = dt.datetime.fromisoformat(raw_time)
+        except ValueError:
+            continue
+        if posted.tzinfo is None:
+            posted = posted.replace(tzinfo=dt.timezone.utc)
+        posted = posted.astimezone(KST)
+        gap = round(abs(toss - kakao), 2)
+        suspect = (gap >= TOSS_SUSPECT_GAP or toss < 500 or toss > 3000
+                   or kakao < 500 or kakao > 3000)
+        items.append({
+            "post_id": int(pm.group(1)),
+            "url": f"{TOSS_CHANNEL_URL}/{pm.group(1)}",
+            "posted_at": posted.isoformat(timespec="seconds"),
+            "posted_epoch": int(posted.timestamp()),
+            "toss": toss,
+            "kakaobank": kakao,
+            "gap": gap,
+            "cheaper": "toss" if toss < kakao else ("kakaobank" if kakao < toss else "same"),
+            "kind": "shrink" if "작아졌" in text else "gap",
+            "suspect": suspect,
+        })
+    sane = [x for x in items if not x["suspect"]]
+    if not sane:
+        return None
+    sane.sort(key=lambda x: x["post_id"])
+    return sane[-1]
+
+
+class TossKakaoMonitor:
+    """t.me/s/toss_and_kakaobank 를 10~15초 간격으로만 다시 읽는다(3초 루프에서 매번 부르지 않음)."""
+
+    def __init__(self, interval: float = DEFAULT_TOSS_INTERVAL, transport: Transport = http,
+                 page_url: str = TOSS_PAGE, now_fn: Callable[[], float] = time.time):
+        self.interval = max(3.0, float(interval))
+        self.transport = transport
+        self.page_url = page_url
+        self.now_fn = now_fn
+        self.latest: dict[str, Any] | None = None
+        self.fetched_epoch = 0.0
+        self.last_attempt = 0.0
+        self.error = ""
+
+    def _refresh(self) -> None:
+        self.last_attempt = float(self.now_fn())
+        r = self.transport("GET", self.page_url, headers={
+            "User-Agent": BROWSER_UA,
+            "Accept": "text/html,application/xhtml+xml",
+            "Accept-Language": "ko-KR,ko;q=0.9",
+        }, timeout=10.0)
+        if r.status != 200:
+            self.error = f"t.me 조회 실패(HTTP {r.status})"
+            return
+        parsed = parse_toss_page(r.text)
+        if not parsed:
+            self.error = "t.me 글 파싱 실패(토스/카뱅 숫자 없음)"
+            return
+        if self.latest is None or parsed["post_id"] >= self.latest.get("post_id", 0):
+            self.latest = parsed
+        self.fetched_epoch = float(self.now_fn())
+        self.error = ""
+
+    def get(self, force: bool = False) -> dict[str, Any] | None:
+        now = float(self.now_fn())
+        due = self.latest is None or (now - self.fetched_epoch) >= self.interval
+        if force:
+            due = True
+        if due and (force or now - self.last_attempt >= min(3.0, self.interval)):
+            try:
+                self._refresh()
+            except Exception as exc:  # noqa: BLE001
+                self.error = f"{type(exc).__name__}: {exc}"[:160]
+        if self.latest is None:
+            return None
+        return {
+            "latest": dict(self.latest),
+            "fetched_epoch": self.fetched_epoch,
+            "stale": (now - self.fetched_epoch) > max(60.0, self.interval * 5),
+            "error": self.error,
+        }
+
+
+def _value_alias(name: Any) -> str:
+    raw = str(name or "").strip().lower()
+    return VALUE_ALIASES.get(raw, raw)
+
+
+def build_value_map(doc: Mapping[str, Any],
+                    toss_kakao: Mapping[str, Any] | None = None) -> dict[str, float]:
+    """규칙 판정에 쓰는 환율 값 모음(증권사 + 카카오뱅크 + 토스)."""
+    values: dict[str, float] = {}
+    for b in doc.get("brokers", []) if isinstance(doc, Mapping) else []:
+        if not isinstance(b, Mapping):
+            continue
+        rate = b.get("rate")
+        if b.get("status") == "ok" and isinstance(rate, (int, float)) and rate > 0:
+            values[str(b.get("id"))] = float(rate)
+    latest = (toss_kakao or {}).get("latest") if isinstance(toss_kakao, Mapping) else None
+    if isinstance(latest, Mapping):
+        for k in ("toss", "kakaobank"):
+            v = latest.get(k)
+            if isinstance(v, (int, float)) and v > 0:
+                values[k] = float(v)
+    return values
+
+
+# ---------------------------------------------------------------------------
+# 텔레그램 알림 규칙
+# ---------------------------------------------------------------------------
+def _to_float(v: Any) -> float | None:
+    if isinstance(v, bool) or v is None:
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    try:
+        return float(str(v).replace(",", "").replace("원", "").strip())
+    except ValueError:
+        return None
+
+
+def _first_num(*vals: Any) -> float | None:
+    for v in vals:
+        f = _to_float(v)
+        if f is not None:
+            return f
+    return None
+
+
+def _rule_items(value: Any) -> list[Any]:
+    if value is None or value is False:
+        return []
+    if isinstance(value, bool):
+        return []
+    if isinstance(value, (int, float)):
+        return [{"value": value}]
+    if isinstance(value, Mapping):
+        if "rules" in value and isinstance(value.get("rules"), list):
+            out: list[Any] = []
+            for x in value["rules"]:
+                out.extend(_rule_items(x))
+            return out
+        return [value]
+    if isinstance(value, list):
+        out = []
+        for x in value:
+            out.extend(_rule_items(x))
+        return out
+    return []
+
+
+def _item_enabled(item: Mapping[str, Any]) -> bool:
+    v = item.get("enabled", True)
+    if isinstance(v, str):
+        return v.strip().lower() not in ("false", "0", "no", "off")
+    return bool(v)
+
+
+# ---------------------------------------------------------------------------
+# 규칙별 요일·시간대 필터 (KST) — telegram_rules.json 의 "schedule" / "active_windows"
+#   "schedule": {"windows": [{"days": ["mon",..,"fri"], "start": "09:00", "end": "02:00"}],
+#                "exclude_dates": ["2026-12-25"]}
+#   · end <= start 이면 자정을 넘어 다음 날 end 시각까지 (창을 시작한 요일 기준).
+#   · days 생략 시 매일, start 생략 시 00:00, end 생략 시 24:00.
+#   · schedule 이 없으면 24시간 동작(기존 규칙과 동일).
+# ---------------------------------------------------------------------------
+_ALL_DAYS = (0, 1, 2, 3, 4, 5, 6)
+_WEEKDAY_KO = ("월", "화", "수", "목", "금", "토", "일")
+_WEEKDAY_NAMES: dict[str, int] = {}
+for _i, (_ko, _en) in enumerate(zip(_WEEKDAY_KO, ("mon", "tue", "wed", "thu", "fri", "sat", "sun"))):
+    _WEEKDAY_NAMES[_ko] = _i
+    _WEEKDAY_NAMES[_ko + "요일"] = _i
+    _WEEKDAY_NAMES[_en] = _i
+_WEEKDAY_NAMES.update({
+    "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3, "friday": 4,
+    "saturday": 5, "sunday": 6, "tues": 1, "weds": 2, "thur": 3, "thurs": 3,
+})
+
+
+def _weekday_num(tok: Any) -> int | None:
+    if isinstance(tok, bool) or tok is None:
+        return None
+    if isinstance(tok, (int, float)):
+        n = int(tok)
+        return n if 0 <= n <= 6 else None
+    s = str(tok).strip().lower()
+    if not s:
+        return None
+    if s.isdigit():
+        n = int(s)
+        return n if 0 <= n <= 6 else None
+    if s in _WEEKDAY_NAMES:
+        return _WEEKDAY_NAMES[s]
+    if s[:3] in _WEEKDAY_NAMES:
+        return _WEEKDAY_NAMES[s[:3]]
+    if s[0] in _WEEKDAY_NAMES:
+        return _WEEKDAY_NAMES[s[0]]
+    return None
+
+
+def _parse_weekdays(value: Any) -> tuple[int, ...] | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        s = value.strip().lower()
+        if not s or s in ("*", "all", "daily", "everyday", "always", "매일"):
+            return _ALL_DAYS
+        if s in ("weekday", "weekdays", "평일", "영업일"):
+            return (0, 1, 2, 3, 4)
+        if s in ("weekend", "weekends", "주말"):
+            return (5, 6)
+        items: list[Any] = [x for x in re.split(r"[\s,;/]+", s) if x]
+    elif isinstance(value, (list, tuple, set)):
+        items = list(value)
+    else:
+        items = [value]
+    days: set[int] = set()
+    for x in items:
+        if isinstance(x, str) and ("-" in x or "~" in x):
+            a, _, b = x.replace("~", "-").partition("-")
+            da, db = _weekday_num(a), _weekday_num(b)
+            if da is None or db is None:
+                continue
+            d = da
+            for _ in range(7):
+                days.add(d)
+                if d == db:
+                    break
+                d = (d + 1) % 7
+            continue
+        d = _weekday_num(x)
+        if d is not None:
+            days.add(d)
+    return tuple(sorted(days))
+
+
+def _parse_clock_seconds(value: Any) -> int | None:
+    """"09:00" · "24:00" · 9(시) → 자정부터의 초. 잘못된 값은 None."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        h = int(value)
+        return h * 3600 if 0 <= h <= 24 else None
+    s = str(value).strip()
+    m = re.fullmatch(r"(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?", s)
+    if m:
+        h, mi, se = int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)
+    elif re.fullmatch(r"\d{1,2}", s):
+        h, mi, se = int(s), 0, 0
+    else:
+        return None
+    if not (0 <= mi < 60 and 0 <= se < 60):
+        return None
+    if h == 24 and (mi or se):
+        return None
+    if not (0 <= h <= 24):
+        return None
+    return h * 3600 + mi * 60 + se
+
+
+def _parse_date_set(value: Any) -> set[str]:
+    """제외 날짜(예: 공휴일) 목록을 "YYYY-MM-DD" 문자열 집합으로."""
+    out: set[str] = set()
+    if value is None or value is False:
+        return out
+    items = value if isinstance(value, (list, tuple, set)) else [value]
+    for x in items:
+        if not isinstance(x, str):
+            continue
+        s = x.strip().replace(".", "-").replace("/", "-")
+        m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)
+        if not m:
+            continue
+        try:
+            d = dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            continue
+        out.add(d.isoformat())
+    return out
+
+
+def _normalize_window(raw: Any) -> dict[str, Any] | None:
+    if not isinstance(raw, Mapping):
+        return None
+    days_raw = None
+    for k in ("days", "weekdays", "day"):
+        if k in raw:
+            days_raw = raw[k]
+            break
+    days = _parse_weekdays(days_raw)
+    if days is None:
+        days = _ALL_DAYS
+    if not days:
+        return None
+    start_raw = None
+    for k in ("start", "from", "start_time", "begin"):
+        if k in raw:
+            start_raw = raw[k]
+            break
+    end_raw = None
+    for k in ("end", "to", "end_time", "until"):
+        if k in raw:
+            end_raw = raw[k]
+            break
+    start = 0 if start_raw is None else _parse_clock_seconds(start_raw)
+    end = 86400 if end_raw is None else _parse_clock_seconds(end_raw)
+    if start is None or end is None or start >= 86400:
+        return None
+    return {"days": days, "start": start, "end": end}
+
+
+def normalize_schedule(raw: Any) -> dict[str, Any] | None:
+    """schedule / active_windows 필드를 내부 표현으로 정규화한다. 없거나 비면 None(24시간)."""
+    if not raw:
+        return None
+    if isinstance(raw, str):
+        return None  # 문자열 약어는 지원하지 않음(제한 없음으로 처리)
+    exclude: set[str] = set()
+    windows_raw: list[Any] = []
+    if isinstance(raw, Mapping):
+        if raw.get("normalized"):
+            return raw  # 이미 정규화된 값
+        for k in ("exclude_dates", "holidays", "off_dates"):
+            if k in raw:
+                exclude |= _parse_date_set(raw.get(k))
+        w: Any = None
+        for k in ("windows", "active_windows", "sessions", "ranges", "periods"):
+            if k in raw:
+                w = raw.get(k)
+                break
+        if w is None and any(k in raw for k in ("days", "weekdays", "day", "start", "from",
+                                                 "start_time", "begin", "end", "to", "end_time", "until")):
+            w = [raw]
+        if isinstance(w, (list, tuple)):
+            windows_raw = list(w)
+        elif w is not None:
+            windows_raw = [w]
+    elif isinstance(raw, (list, tuple)):
+        windows_raw = list(raw)
+    else:
+        return None
+    windows: list[dict[str, Any]] = []
+    for item in windows_raw:
+        if isinstance(item, Mapping):
+            for k in ("exclude_dates", "holidays", "off_dates"):
+                if k in item:
+                    exclude |= _parse_date_set(item.get(k))
+        win = _normalize_window(item)
+        if win:
+            windows.append(win)
+    if not windows:
+        return None
+    return {"normalized": True, "windows": tuple(windows), "exclude_dates": frozenset(exclude)}
+
+
+def schedule_is_active(schedule: Any, now_epoch: float) -> bool:
+    """schedule 이 now_epoch(KST)에 활성인지. schedule 이 없으면 항상 True(24시간)."""
+    if not schedule:
+        return True
+    norm = schedule if (isinstance(schedule, Mapping) and schedule.get("normalized")) \
+        else normalize_schedule(schedule)
+    if not norm:
+        return True
+    now = dt.datetime.fromtimestamp(float(now_epoch), KST)
+    t = now.hour * 3600 + now.minute * 60 + now.second + now.microsecond / 1_000_000.0
+    wd = now.weekday()
+    today = now.date().isoformat()
+    yday = (now.date() - dt.timedelta(days=1)).isoformat()
+    excl = norm.get("exclude_dates") or frozenset()
+    for w in norm["windows"]:
+        days, start, end = w["days"], w["start"], w["end"]
+        if end <= start:  # 자정을 넘김 (start == end 이면 24시간)
+            if wd in days and t >= start and today not in excl:
+                return True
+            if ((wd - 1) % 7) in days and t < end and yday not in excl and today not in excl:
+                return True
+        elif wd in days and start <= t < end and today not in excl:
+            return True
+    return False
+
+
+def _fmt_clock(sec: int) -> str:
+    if sec >= 86400:
+        return "24:00"
+    return f"{sec // 3600:02d}:{(sec % 3600) // 60:02d}"
+
+
+def _days_label(days: tuple[int, ...]) -> str:
+    ds = list(days)
+    if ds == list(_ALL_DAYS):
+        return "매일"
+    runs: list[tuple[int, int]] = []
+    a = prev = ds[0]
+    for d in ds[1:]:
+        if d == prev + 1:
+            prev = d
+        else:
+            runs.append((a, prev))
+            a = prev = d
+    runs.append((a, prev))
+    parts = []
+    for a, b in runs:
+        if a == b:
+            parts.append(_WEEKDAY_KO[a])
+        elif b == a + 1:
+            parts.append(_WEEKDAY_KO[a] + _WEEKDAY_KO[b])
+        else:
+            parts.append(_WEEKDAY_KO[a] + "~" + _WEEKDAY_KO[b])
+    return ",".join(parts)
+
+
+def describe_schedule(schedule: Any) -> str:
+    """상태 화면·요약용 시간대 설명(예: "월~금 09:00~익일 02:00")."""
+    norm = schedule if (isinstance(schedule, Mapping) and schedule.get("normalized")) \
+        else normalize_schedule(schedule)
+    if not norm:
+        return "24시간"
+    parts = []
+    for w in norm["windows"]:
+        days = _days_label(w["days"])
+        a, b = _fmt_clock(w["start"]), _fmt_clock(w["end"])
+        if w["end"] <= w["start"]:
+            parts.append(f"{days} {a}~익일 {b}")
+        else:
+            parts.append(f"{days} {a}~{b}")
+    txt = " / ".join(parts)
+    excl = norm.get("exclude_dates") or frozenset()
+    if excl:
+        txt += " (제외 " + ",".join(sorted(excl)) + ")"
+    return txt
+
+
+def _attach_schedule(spec: dict[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
+    raw = None
+    for k in ("schedule", "active_windows"):
+        if k in item:
+            raw = item.get(k)
+            break
+    sched = normalize_schedule(raw)
+    if sched:
+        spec["schedule"] = sched
+        spec["schedule_text"] = describe_schedule(sched)
+    return spec
+
+
+def normalize_rules(rules: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """telegram_rules.json 을 내부 규칙 목록으로 바꾼다(꺼진 규칙은 건너뜀)."""
+    if not isinstance(rules, Mapping):
+        return []
+    if not _item_enabled(rules):
+        return []
+    default_cd = _first_num(rules.get("cooldown_sec"), DEFAULT_TELEGRAM_COOLDOWN) or DEFAULT_TELEGRAM_COOLDOWN
+    specs: list[dict[str, Any]] = []
+
+    for kind in ("target_below", "target_above"):
+        for item in _rule_items(rules.get(kind)):
+            if not isinstance(item, Mapping) or not _item_enabled(item):
+                continue
+            value = _first_num(item.get("value"), item.get("rate"), item.get("target"), item.get("won"))
+            if value is None:
+                continue
+            broker = _value_alias(item.get("broker") or "any")
+            rid = str(item.get("id") or f"{kind}:{broker}:{value:g}")
+            cd = _first_num(item.get("cooldown_sec"), default_cd) or default_cd
+            specs.append(_attach_schedule({
+                "type": kind, "id": rid, "enabled": True, "value": value, "broker": broker,
+                "cooldown_sec": cd, "repeat_sec": _first_num(item.get("repeat_sec"), 0.0) or 0.0,
+            }, item))
+
+    for kind in ("jump_won", "broker_gap_won"):
+        for item in _rule_items(rules.get(kind)):
+            if not isinstance(item, Mapping) or not _item_enabled(item):
+                continue
+            threshold = _first_num(item.get("threshold_won"), item.get("won"), item.get("value"))
+            if threshold is None or threshold <= 0:
+                continue
+            broker = _value_alias(item.get("broker") or "any")
+            rid = str(item.get("id") or f"{kind}:{broker}:{threshold:g}")
+            cd = _first_num(item.get("cooldown_sec"), default_cd) or default_cd
+            spec: dict[str, Any] = {
+                "type": kind, "id": rid, "enabled": True, "threshold_won": threshold,
+                "broker": broker, "cooldown_sec": cd,
+            }
+            if kind == "jump_won":
+                spec["window_sec"] = _first_num(item.get("window_sec"), 0.0) or 0.0
+            else:
+                brokers = item.get("brokers")
+                if isinstance(brokers, list) and brokers:
+                    spec["brokers"] = [_value_alias(b) for b in brokers]
+            specs.append(_attach_schedule(spec, item))
+
+    for item in _rule_items(rules.get("cross_gap_rules")):
+        if not isinstance(item, Mapping) or not _item_enabled(item):
+            continue
+        left = _value_alias(item.get("left"))
+        right = _value_alias(item.get("right"))
+        min_diff = _first_num(item.get("min_abs_diff_won"), item.get("min_won"),
+                              item.get("won"), item.get("value"))
+        if not left or not right or left == right or min_diff is None or min_diff < 0:
+            continue
+        rid = str(item.get("id") or f"{left}_vs_{right}_{min_diff:g}won")
+        cd = _first_num(item.get("cooldown_sec"), default_cd) or default_cd
+        specs.append(_attach_schedule({
+            "type": "cross_gap", "id": rid, "enabled": True, "left": left, "right": right,
+            "min_abs_diff_won": min_diff, "cooldown_sec": cd,
+            "repeat_sec": _first_num(item.get("repeat_sec"), 0.0) or 0.0,
+        }, item))
+    return specs
+
+
+SHORT_VALUE_NAMES = {
+    "meritz": "메리츠",
+    "kis": "한투",
+    "kiwoom": "키움",
+    "hana": "하나",
+    "kakaobank": "카뱅",
+    "toss": "토스",
+}
+
+
+def _vname(key: str) -> str:
+    return VALUE_NAMES.get(key, key)
+
+
+def _sname(key: str) -> str:
+    return SHORT_VALUE_NAMES.get(key, _vname(key))
+
+
+def _won(v: float) -> str:
+    return f"{v:,.2f}원"
+
+
+def _kst_stamp(epoch: float) -> str:
+    return dt.datetime.fromtimestamp(epoch, KST).strftime("%Y-%m-%d %H:%M:%S KST")
+
+
+def _check_condition(spec: Mapping[str, Any], values: Mapping[str, float]
+                     ) -> tuple[bool, dict[str, Any] | None]:
+    kind = spec["type"]
+    if kind in ("target_below", "target_above"):
+        value = float(spec["value"])
+        broker = str(spec.get("broker") or "any")
+        below = kind == "target_below"
+        if broker != "any":
+            rate = values.get(broker)
+            if rate is None:
+                return False, None
+            hit = rate <= value + 1e-9 if below else rate >= value - 1e-9
+            return (hit, {"broker": broker, "rate": rate}) if hit else (False, None)
+        hits = [(k, r) for k, r in values.items()
+                if (r <= value + 1e-9 if below else r >= value - 1e-9)]
+        if not hits:
+            return False, None
+        pick = min(hits, key=lambda kv: kv[1]) if below else max(hits, key=lambda kv: kv[1])
+        return True, {"broker": pick[0], "rate": pick[1]}
+    if kind == "broker_gap_won":
+        ids = [str(x) for x in (spec.get("brokers") or BROKER_IDS)]
+        pairs = [(b, values[b]) for b in ids if b in values]
+        if len(pairs) < 2:
+            return False, None
+        hi = max(pairs, key=lambda kv: kv[1])
+        lo = min(pairs, key=lambda kv: kv[1])
+        gap = hi[1] - lo[1]
+        if gap + 1e-9 < float(spec["threshold_won"]):
+            return False, None
+        return True, {"hi": hi[0], "hi_rate": hi[1], "lo": lo[0], "lo_rate": lo[1], "gap": gap}
+    if kind == "cross_gap":
+        left = values.get(spec["left"])
+        right = values.get(spec["right"])
+        if left is None or right is None:
+            return False, None
+        diff = left - right
+        if abs(diff) + 1e-9 < float(spec["min_abs_diff_won"]):
+            return False, None
+        return True, {"left": spec["left"], "right": spec["right"],
+                      "left_rate": left, "right_rate": right, "diff": diff}
+    return False, None
+
+
+def _make_event(spec: Mapping[str, Any], payload: Mapping[str, Any], now_epoch: float) -> dict[str, Any]:
+    kind = spec["type"]
+    stamp = _kst_stamp(now_epoch)
+    if kind == "cross_gap":
+        left, right = payload["left"], payload["right"]
+        lr, rr, diff = payload["left_rate"], payload["right_rate"], payload["diff"]
+        if diff >= 0:
+            icon = "🔴"
+            hi_name, hi_rate = _sname(left), lr
+            lo_name, lo_rate = _sname(right), rr
+        else:
+            icon = "🔵"
+            hi_name, hi_rate = _sname(right), rr
+            lo_name, lo_rate = _sname(left), lr
+        title = f"{icon} 갭 {abs(diff):,.2f}원 · {hi_name} {hi_rate:,.2f} · {lo_name} {lo_rate:,.2f}"
+        lines = [title]
+    elif kind in ("target_below", "target_above"):
+        broker, rate, value = payload["broker"], payload["rate"], float(spec["value"])
+        word = "이하" if kind == "target_below" else "이상"
+        title = f"목표 환율 {_won(value)} {word} 도달"
+        lines = [f"⚡ {title}", f"{_vname(broker)} {_won(rate)}", f"시각 {stamp}"]
+    elif kind == "jump_won":
+        broker = payload["broker"]
+        prev, cur = payload["prev"], payload["cur"]
+        delta = cur - prev
+        title = f"순간 급변동 {delta:+,.2f}원 (기준 ±{spec['threshold_won']:g}원)"
+        lines = [
+            f"⚡ {title}",
+            f"{_vname(broker)} {_won(prev)} → {_won(cur)}",
+            f"변동 {delta:+,.2f}원",
+            f"시각 {stamp}",
+        ]
+    else:  # broker_gap_won
+        title = f"증권사 간 환율 차이 {payload['gap']:,.2f}원 (기준 {spec['threshold_won']:g}원)"
+        lines = [
+            f"⚡ {title}",
+            f"최고 {_vname(payload['hi'])} {_won(payload['hi_rate'])}",
+            f"최저 {_vname(payload['lo'])} {_won(payload['lo_rate'])}",
+            f"시각 {stamp}",
+        ]
+    return {
+        "rule_id": spec["id"], "type": kind, "title": title,
+        "text": "\n".join(lines), "now": now_epoch,
+    }
+
+
+def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
+                   prev_rates: Mapping[str, float] | None,
+                   rule_state: dict[str, dict[str, Any]], now_epoch: float) -> list[dict[str, Any]]:
+    """규칙을 평가해 새로 알림을 보낼 이벤트 목록을 돌려준다.
+
+    조건형 규칙(target_below/above, broker_gap_won, cross_gap)은 조건이 참이 되는 순간
+    한 번 알리고, 계속 참이면 반복하지 않는다(조건이 꺼졌다 다시 켜지고 쿨다운이 지나면 다시 알림).
+    jump_won 은 직전 값 대비 순간 변동 이벤트라 변동이 생긴 순간 쿨다운 안에서만 한 번 알린다.
+    """
+    events: list[dict[str, Any]] = []
+    specs = normalize_rules(rules)
+    if not specs:
+        return events
+    prev_rates = prev_rates or {}
+    for spec in specs:
+        rid = spec["id"]
+        cd = float(spec.get("cooldown_sec") or 0.0)
+        kind = spec["type"]
+        sched = spec.get("schedule")
+        if sched is not None and not schedule_is_active(sched, now_epoch):
+            # 시간대 밖: 알림을 보내지 않는다. 조건형 규칙은 '꺼짐'으로 되돌려
+            # 다음 시간대가 열렸을 때 조건이 참이면 다시 알린다.
+            if kind != "jump_won":
+                st = rule_state.get(rid)
+                if isinstance(st, dict) and st.get("active"):
+                    st = dict(st)
+                    st["active"] = False
+                    rule_state[rid] = st
+            continue
+        if kind == "jump_won":
+            broker = str(spec.get("broker") or "any")
+            targets = [broker] if broker != "any" else list(BROKER_IDS)
+            for b in targets:
+                cur = values.get(b)
+                prev = _to_float(prev_rates.get(b))
+                if cur is None or prev is None or abs(cur - prev) < 1e-9:
+                    continue
+                delta = cur - prev
+                if abs(delta) + 1e-9 < float(spec["threshold_won"]):
+                    continue
+                key = f"{rid}:{b}"
+                st = rule_state.get(key) or {"active": False, "last_sent": 0.0}
+                last_sent = float(st.get("last_sent") or 0.0)
+                if last_sent and (now_epoch - last_sent) < cd:
+                    continue
+                ev = _make_event(spec, {"broker": b, "prev": prev, "cur": cur}, now_epoch)
+                ev["state_key"] = key
+                ev["prev_state"] = copy.deepcopy(st)
+                events.append(ev)
+                rule_state[key] = {"active": True, "last_sent": now_epoch}
+            continue
+
+        cond, payload = _check_condition(spec, values)
+        st = rule_state.get(rid) or {"active": False, "last_sent": 0.0}
+        if not cond or payload is None:
+            if st.get("active"):
+                st = dict(st)
+                st["active"] = False
+                rule_state[rid] = st
+            continue
+        last_sent = float(st.get("last_sent") or 0.0)
+        if st.get("active"):
+            repeat = float(spec.get("repeat_sec") or 0.0)
+            if repeat and (now_epoch - last_sent) >= repeat:
+                ev = _make_event(spec, payload, now_epoch)
+                ev["state_key"] = rid
+                ev["prev_state"] = copy.deepcopy(st)
+                events.append(ev)
+                rule_state[rid] = {"active": True, "last_sent": now_epoch}
+            continue
+        if last_sent and (now_epoch - last_sent) < cd:
+            # 같은 조건이 쿨다운 안에 다시 켜짐 → 같은 이벤트로 보고 중복 알림하지 않는다
+            st = dict(st)
+            st["active"] = True
+            rule_state[rid] = st
+            continue
+        ev = _make_event(spec, payload, now_epoch)
+        ev["state_key"] = rid
+        ev["prev_state"] = copy.deepcopy(st)
+        events.append(ev)
+        rule_state[rid] = {"active": True, "last_sent": now_epoch}
+    return events
+
+
+def rollback_event_state(rule_state: dict[str, dict[str, Any]], ev: Mapping[str, Any]) -> None:
+    """텔레그램 전송 실패 시 규칙 상태를 되돌려 다음 회차에 다시 시도하게 한다."""
+    key = ev.get("state_key")
+    prev = ev.get("prev_state")
+    if key and isinstance(prev, Mapping):
+        rule_state[str(key)] = copy.deepcopy(dict(prev))
+
+
+# ---------------------------------------------------------------------------
+# 텔레그램 전송
+# ---------------------------------------------------------------------------
+def telegram_chat_id(cfg: Mapping[str, str]) -> str:
+    return (cfg.get("TELEGRAM_CHAT_ID") or "").strip() or DEFAULT_TELEGRAM_CHAT_ID
+
+
+def send_telegram(text: str, token: str, chat_id: str = DEFAULT_TELEGRAM_CHAT_ID,
+                  transport: Transport = http, timeout: float = 10.0) -> tuple[bool, str]:
+    """텔레그램 Bot API sendMessage. 토큰은 어떤 메시지·로그에도 남기지 않는다."""
+    token = (token or "").strip()
+    chat_id = (chat_id or "").strip() or DEFAULT_TELEGRAM_CHAT_ID
+    if not token:
+        return False, "TELEGRAM_BOT_TOKEN 없음(.env)"
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    r = transport("POST", url, json_body={
+        "chat_id": chat_id,
+        "text": text,
+        "disable_web_page_preview": True,
+    }, timeout=timeout)
+    data = r.json_or_none()
+    if r.status == 200 and (not isinstance(data, dict) or data.get("ok") is not False):
+        return True, ""
+    desc = ""
+    if isinstance(data, dict):
+        desc = str(data.get("description") or "")
+    if not desc:
+        desc = r.text[:120] if r.status else "네트워크 오류"
+    return False, f"HTTP {r.status} {desc}".strip()
+
+
+# ---------------------------------------------------------------------------
+# 원격 알림 규칙 (broker-data/data/telegram_rules.json · ETag/If-None-Match)
+# ---------------------------------------------------------------------------
+class RulesManager:
+    """텔레그램 규칙을 GitHub broker-data 브랜치에서 30초마다 받아온다.
+
+    우선순위: 원격(broker-data/data/telegram_rules.json) → 마지막 원격 캐시
+              → 로컬 telegram_rules.json → 내장 DEFAULT_RULES.
+    로컬 telegram_rules.json 에 "prefer_local": true 를 넣으면 원격 동기화를 끄고 로컬을 쓴다.
+    """
+
+    def __init__(self, transport: Transport = http, api: str = GITHUB_API, repo: str = FX_REPO,
+                 branch: str = FX_BRANCH, path: str = RULES_PATH,
+                 local_file: Path | None = LOCAL_RULES_FILE,
+                 cache_file: Path | None = RULES_CACHE_FILE,
+                 sync_interval: float = DEFAULT_RULES_SYNC_INTERVAL,
+                 use_remote: bool = True,
+                 now_fn: Callable[[], float] = time.time):
+        self.transport = transport
+        self.api = api.rstrip("/")
+        self.repo = repo
+        self.branch = branch
+        self.path = path
+        self.local_file = Path(local_file) if local_file else None
+        self.cache_file = Path(cache_file) if cache_file else None
+        self.sync_interval = max(5.0, float(sync_interval))
+        self.use_remote = bool(use_remote)
+        self.now_fn = now_fn
+        self.rules: dict[str, Any] = copy.deepcopy(DEFAULT_RULES)
+        self.source = "default"
+        self.updated_at = str(DEFAULT_RULES.get("updated_at") or "")
+        self.etag = ""
+        self.last_attempt = 0.0
+        self.last_ok = 0.0
+        self.error = ""
+        self.raw_text = ""
+        self._load_fallback()
+
+    def _apply_text(self, text: str, source: str) -> bool:
+        try:
+            data = json.loads(text)
+        except ValueError:
+            return False
+        if not isinstance(data, dict):
+            return False
+        self.rules = data
+        self.raw_text = text
+        self.source = source
+        self.updated_at = str(data.get("updated_at") or "")
+        return True
+
+    def _load_fallback(self) -> None:
+        if self.local_file and self.local_file.exists():
+            try:
+                text = self.local_file.read_text(encoding="utf-8-sig")
+                if self._apply_text(text, "local"):
+                    try:
+                        data = json.loads(text)
+                        if isinstance(data, dict) and data.get("prefer_local") is True:
+                            self.use_remote = False
+                    except ValueError:
+                        pass
+            except OSError:
+                pass
+        if self.cache_file and self.cache_file.exists():
+            try:
+                text = self.cache_file.read_text(encoding="utf-8-sig")
+                cached = json.loads(text)
+                # 로컬 prefer_local 이 아니면 마지막 원격 캐시가 우선(재시작 직후 원격 확인 전까지)
+                if self.use_remote and isinstance(cached, dict):
+                    if self._apply_text(text, "remote"):
+                        self.last_ok = 0.0
+            except (OSError, ValueError):
+                pass
+
+    def summary(self) -> str:
+        specs = normalize_rules(self.rules)
+        parts = [f"{s['id']}({s['schedule_text']})" if s.get("schedule_text") else s["id"]
+                 for s in specs]
+        ids = ", ".join(parts) or "없음"
+        when = f" · updated_at {self.updated_at}" if self.updated_at else ""
+        return f"출처 {self.source}{when} · 켜진 규칙 {len(specs)}개 [{ids}]"
+
+    def sync(self, token: str = "", force: bool = False) -> bool:
+        """원격 규칙을 확인한다. 내용이 바뀌었으면 True."""
+        if not self.use_remote:
+            return False
+        now = float(self.now_fn())
+        if not force and (now - self.last_attempt) < self.sync_interval:
+            return False
+        self.last_attempt = now
+        token = (token or "").strip()
+        headers: dict[str, str] = {}
+        params: dict[str, Any] | None = None
+        if token:
+            url = f"{self.api}/repos/{self.repo}/contents/{self.path}"
+            params = {"ref": self.branch}
+            headers = {
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github.raw",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": USER_AGENT,
+            }
+        else:
+            url = f"{RAW_BASE}/{self.path}"
+            headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
+        if self.etag:
+            headers["If-None-Match"] = self.etag
+        try:
+            r = self.transport("GET", url, headers=headers, params=params, timeout=10.0)
+        except Exception as exc:  # noqa: BLE001
+            self.error = f"원격 규칙 조회 오류: {type(exc).__name__}"
+            return False
+        if r.status == 304:
+            self.last_ok = now
+            self.error = ""
+            if self.source == "cache":
+                self.source = "remote"
+            return False
+        if r.status == 200:
+            text = r.text or ""
+            prev_text = self.raw_text
+            try:
+                parsed = json.loads(text)
+            except ValueError:
+                self.error = "원격 규칙 JSON 해석 실패"
+                return False
+            if not isinstance(parsed, dict):
+                self.error = "원격 규칙이 JSON 객체가 아님"
+                return False
+            etag = r.headers.get("etag") or ""
+            self.etag = etag or self.etag
+            if not self._apply_text(text, "remote"):
+                return False
+            self.last_ok = now
+            self.error = ""
+            if self.cache_file:
+                try:
+                    self.cache_file.parent.mkdir(parents=True, exist_ok=True)
+                    self.cache_file.write_text(text, encoding="utf-8")
+                except OSError:
+                    pass
+            return text != prev_text
+        if r.status == 404:
+            self.error = "원격 규칙 파일 없음(404)"
+        else:
+            self.error = f"원격 규칙 조회 실패(HTTP {r.status})"
+        return False
+
+
+# ---------------------------------------------------------------------------
+# 자동 업데이트 (broker-data/fx-broker-rates/fx_broker_rates.py · ETag/If-None-Match)
+# ---------------------------------------------------------------------------
+def file_sha256(path) -> str:
+    """파일 바이트의 sha256(없거나 읽을 수 없으면 빈 문자열)."""
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
+def validate_update_source(text: str) -> tuple[bool, str]:
+    """원격에서 받은 파이썬 소스가 문법 오류·불완전 다운로드 없이 온전한지 검증한다."""
+    if not text or len(text.encode("utf-8")) < 200:
+        return False, "내용이 비어 있거나 너무 짧음(불완전 다운로드)"
+    for marker in UPDATE_REQUIRED_MARKERS:
+        if marker not in text:
+            return False, f"필수 표식 없음: {marker}"
+    try:
+        ast.parse(text, filename=UPDATE_PATH)
+    except SyntaxError as exc:
+        return False, f"문법 오류(SyntaxError) line {exc.lineno}: {exc.msg}"
+    except ValueError as exc:
+        return False, f"소스 해석 오류: {exc}"[:160]
+    tmp_path: Path | None = None
+    pyc_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile("wb", suffix=".py", prefix="fx_validate_", delete=False) as fh:
+            fh.write(text.encode("utf-8"))
+            tmp_path = Path(fh.name)
+        pyc_path = tmp_path.with_name(tmp_path.name + "c")
+        py_compile.compile(str(tmp_path), cfile=str(pyc_path), doraise=True)
+    except py_compile.PyCompileError as exc:
+        lines = [ln for ln in str(exc).splitlines() if ln.strip()]
+        return False, f"py_compile 실패: {(lines[-1] if lines else 'compile error')[:140]}"
+    except (OSError, SyntaxError, UnicodeError, ValueError) as exc:
+        return False, f"py_compile 오류: {type(exc).__name__}: {exc}"[:160]
+    finally:
+        for p in (tmp_path, pyc_path):
+            if p is not None:
+                try:
+                    p.unlink()
+                except OSError:
+                    pass
+    return True, ""
+
+
+class SelfUpdater:
+    """--loop 실행 중 원격 fx_broker_rates.py 변경을 30초마다 ETag 로 확인해 스스로 교체한다.
+
+    - 변경 없음(HTTP 304) → 아무 일도 하지 않는다(If-None-Match 로 부하 0).
+    - HTTP 200 → ast.parse + py_compile 검증 → 현재 파일과 해시 비교 →
+      다르면 같은 폴더 임시 파일에 쓰고 os.replace 로 원자적 교체(True 반환 → 루프가 재시작).
+    - 문법 오류·불완전 다운로드·네트워크 오류면 기존 파일을 그대로 두고 error 만 남긴다.
+    - .env·상태 파일·토큰 캐시는 건드리지 않는다.
+    """
+
+    def __init__(self, transport: Transport = http, api: str = GITHUB_API, repo: str = FX_REPO,
+                 branch: str = FX_BRANCH, path: str = UPDATE_PATH,
+                 local_file: Path | str | None = None,
+                 interval: float = DEFAULT_UPDATE_INTERVAL,
+                 use_remote: bool = True,
+                 now_fn: Callable[[], float] = time.time):
+        self.transport = transport
+        self.api = api.rstrip("/")
+        self.repo = repo
+        self.branch = branch
+        self.path = path
+        self.local_file = Path(local_file) if local_file else Path(__file__).resolve()
+        self.interval = max(5.0, float(interval or DEFAULT_UPDATE_INTERVAL))
+        self.use_remote = bool(use_remote)
+        self.now_fn = now_fn
+        self.etag = ""
+        self.last_attempt = 0.0
+        self.last_ok = 0.0
+        self.last_changed = 0.0
+        self.last_status = 0
+        self.error = ""
+        self.updated_sha = ""          # 마지막으로 교체 설치한 파일의 sha256
+        self.remote_sha = ""           # 마지막으로 받은 원격 파일의 sha256
+        self.rejected_sha = ""         # 문법 검증에서 거부한 원격 파일의 sha256
+
+    def _request(self, token: str) -> Resp:
+        headers: dict[str, str] = {"User-Agent": USER_AGENT}
+        params: dict[str, Any] | None = None
+        if token:
+            url = f"{self.api}/repos/{self.repo}/contents/{self.path}"
+            params = {"ref": self.branch}
+            headers.update({
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github.raw",
+                "X-GitHub-Api-Version": "2022-11-28",
+            })
+        else:
+            url = f"{RAW_BASE}/{self.path}"
+            headers["Accept"] = "text/plain"
+        if self.etag:
+            headers["If-None-Match"] = self.etag
+        return self.transport("GET", url, headers=headers, params=params, timeout=10.0)
+
+    def sync(self, token: str = "", force: bool = False) -> bool:
+        """원격 코드를 확인한다. 새 코드로 교체했으면 True(재시작 필요)."""
+        if not self.use_remote:
+            return False
+        now = float(self.now_fn())
+        if not force and (now - self.last_attempt) < self.interval:
+            return False
+        self.last_attempt = now
+        token = (token or "").strip()
+        try:
+            r = self._request(token)
+        except Exception as exc:  # noqa: BLE001
+            self.error = f"원격 코드 조회 오류: {type(exc).__name__}: {exc}"[:160]
+            self.last_status = 0
+            return False
+        self.last_status = int(r.status or 0)
+        if r.status == 304:
+            self.last_ok = now
+            self.error = ""
+            return False
+        if r.status != 200:
+            self.error = (f"원격 코드 없음(404): {self.path}" if r.status == 404
+                          else f"원격 코드 조회 실패(HTTP {r.status})")
+            return False
+        text = r.text or ""
+        etag = r.headers.get("etag") or ""
+        if etag:
+            self.etag = etag
+        self.last_ok = now
+        sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        self.remote_sha = sha
+        local_sha = file_sha256(self.local_file)
+        if local_sha and sha == local_sha:
+            self.error = ""
+            return False                                   # 이미 같은 코드 — 교체·재시작 없음
+        ok, reason = validate_update_source(text)
+        if not ok:
+            self.error = f"새 코드 검증 실패 — {reason} (기존 코드 유지)"
+            self.rejected_sha = sha
+            return False
+        try:
+            self._install(text, local_sha)
+        except OSError as exc:
+            self.error = f"새 코드 교체 실패: {type(exc).__name__}: {exc}"[:160]
+            return False
+        self.updated_sha = sha
+        self.last_changed = now
+        self.error = ""
+        return True
+
+    def _install(self, text: str, local_sha: str) -> None:
+        """같은 폴더의 임시 파일에 쓰고 다시 컴파일해 확인한 뒤 os.replace 로 교체한다."""
+        data = text.encode("utf-8")
+        parent = self.local_file.parent
+        parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_name = tempfile.mkstemp(prefix=self.local_file.name + ".", suffix=".new",
+                                        dir=str(parent))
+        tmp_path = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+            pyc_path = Path(tmp_name + "c")
+            try:
+                py_compile.compile(str(tmp_path), cfile=str(pyc_path), doraise=True)
+            except py_compile.PyCompileError as exc:
+                raise OSError(f"임시 파일 컴파일 실패: {exc}") from exc
+            finally:
+                try:
+                    pyc_path.unlink()
+                except OSError:
+                    pass
+            if local_sha and self.local_file.exists():
+                try:
+                    self.local_file.with_name(self.local_file.name + ".bak").write_bytes(
+                        self.local_file.read_bytes())
+                except OSError:
+                    pass
+            os.replace(tmp_path, self.local_file)
+        except Exception:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+            raise
+
+
+def check_self_update(runtime: "FxRuntime", cfg: Mapping[str, str], args: argparse.Namespace,
+                      log_path: Path | None = DEFAULT_LOG) -> bool:
+    """한 회차분 자동 업데이트를 확인한다. 새 코드로 교체됐으면 True(루프가 재시작)."""
+    updater = getattr(runtime, "updater", None)
+    if updater is None or bool(getattr(args, "no_auto_update", False)):
+        return False
+    token = (cfg.get("GH_PAT") or cfg.get("GITHUB_TOKEN") or "").strip()
+    try:
+        updated = updater.sync(token)
+    except Exception as exc:  # noqa: BLE001 - 업데이트 실패가 본 루프를 막지 않는다
+        updater.error = f"{type(exc).__name__}: {exc}"[:160]
+        updated = False
+    if updated:
+        log_line(f"자동 업데이트: 원격 {updater.path} 변경({updater.updated_sha[:12]}) → "
+                 f"문법 검증 통과 → 교체 완료 → 새 코드로 재시작합니다", log_path)
+        return True
+    err = updater.error
+    now = float(runtime.now_fn())
+    if err and err != runtime.last_update_error_log and now - runtime.last_update_error_at >= 300.0:
+        runtime.last_update_error_log = err
+        runtime.last_update_error_at = now
+        log_line(f"! 자동 업데이트 확인: {err} → 기존 코드로 계속 동작", log_path)
+    return False
+
+
+def restart_process(argv: list[str] | None = None,
+                    exec_fn: Callable[[str, list[str]], Any] | None = None,
+                    python: str | None = None) -> None:
+    """새 코드로 현재 프로세스를 다시 실행한다(os.execv — Windows 에서도 같은 창에서 재기동)."""
+    py = python or sys.executable or "python"
+    cmd = [py, *list(sys.argv if argv is None else argv)]
+    if exec_fn is not None:
+        exec_fn(py, cmd)
+        return
+    os.execv(py, cmd)
 
 
 # ---------------------------------------------------------------------------
@@ -761,9 +2341,11 @@ def _gh_error(what: str, r: Resp) -> str:
         if r.headers.get("x-ratelimit-remaining") == "0":
             extra = " — GitHub API 호출 한도 초과(잠시 뒤 재시도)"
         else:
-            extra = " — GH_PAT 에 fx-gap 저장소 Contents 쓰기 권한이 필요"
+            extra = " — GH_PAT 에 fx-gap 저장소 Contents 쓰기 권한이 필요(또는 secondary rate limit)"
     elif r.status == 404:
         extra = " — 저장소/파일/토큰 권한(fx-gap) 확인"
+    elif r.status == 429:
+        extra = " — GitHub 요청 과다(잠시 뒤 재시도)"
     return f"GitHub {what} 실패(HTTP {r.status}) {str(msg)[:120]}{extra}".strip()
 
 
@@ -819,6 +2401,40 @@ def push_broker_rates(doc: Mapping[str, Any], token: str, transport: Transport =
 
 
 # ---------------------------------------------------------------------------
+# 상태 파일
+# ---------------------------------------------------------------------------
+def load_state(path) -> dict[str, Any]:
+    data: Any = {}
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    defaults: dict[str, Any] = {
+        "fingerprint": "", "last_push_epoch": 0.0, "push_backoff_until": 0.0,
+        "push_fail_count": 0, "last_rates": {}, "rule_state": {}, "rules": {},
+    }
+    for k, v in defaults.items():
+        data.setdefault(k, v)
+    for k in ("last_rates", "rule_state", "rules"):
+        if not isinstance(data.get(k), dict):
+            data[k] = {}
+    return data
+
+
+def save_state(path, state: Mapping[str, Any]) -> None:
+    try:
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError:
+        pass
+
+
+# ---------------------------------------------------------------------------
 # 로그 · 실행
 # ---------------------------------------------------------------------------
 def log_line(msg: str, log_path: Path | None = DEFAULT_LOG) -> None:
@@ -847,28 +2463,256 @@ def summarize(doc: Mapping[str, Any]) -> str:
     return " · ".join(parts)
 
 
-def run_once(args: argparse.Namespace, cfg: Mapping[str, str], log_path: Path | None) -> int:
-    doc = collect(cfg)
-    out_path = Path(args.local_out) if args.local_out else DEFAULT_LOCAL_OUT
-    try:
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    except OSError as exc:
-        log_line(f"로컬 기록 실패: {exc}", log_path)
-    log_line("수집: " + summarize(doc), log_path)
+# ---------------------------------------------------------------------------
+# 실행 런타임 · 한 회차 처리
+# ---------------------------------------------------------------------------
+class FxRuntime:
+    """--loop 동안 유지되는 상태(토큰 저장소 · 규칙 관리자 · 토스/카뱅 캐시 · 상태 파일)."""
+
+    def __init__(self, args: argparse.Namespace, root: Path | None = None,
+                 transport: Transport = http, now_fn: Callable[[], float] = time.time):
+        self.root = Path(root) if root else ROOT
+        self.http = transport
+        self.now_fn = now_fn
+        self.state_path = Path(args.state_file) if getattr(args, "state_file", "") else self.root / DEFAULT_STATE.name
+        self.token_cache_path = self.root / DEFAULT_TOKEN_CACHE.name
+        self.state = load_state(self.state_path)
+        self.token_store = TokenStore(self.token_cache_path, now_fn=now_fn)
+        local_rules = Path(args.rules_file) if getattr(args, "rules_file", "") else self.root / LOCAL_RULES_FILE.name
+        self.rules_manager = RulesManager(
+            transport=transport,
+            local_file=local_rules,
+            cache_file=self.root / RULES_CACHE_FILE.name,
+            sync_interval=float(getattr(args, "rules_sync_interval", DEFAULT_RULES_SYNC_INTERVAL) or DEFAULT_RULES_SYNC_INTERVAL),
+            use_remote=not (bool(getattr(args, "no_remote_rules", False))
+                            or bool(getattr(args, "rules_file", ""))),
+            now_fn=now_fn,
+        )
+        saved = self.state.get("rules") or {}
+        if isinstance(saved, dict) and saved.get("etag"):
+            self.rules_manager.etag = str(saved.get("etag"))
+        self.toss = TossKakaoMonitor(
+            interval=float(getattr(args, "toss_interval", DEFAULT_TOSS_INTERVAL) or DEFAULT_TOSS_INTERVAL),
+            transport=transport, now_fn=now_fn)
+        self.last_summary = ""
+        self.last_error_sig = ""
+        self.last_heartbeat = 0.0
+        self.last_deferred_log = 0.0
+        self.last_rules_error_log = ""
+        self.last_rules_error_at = 0.0
+        self.tg_backoff_until = 0.0
+        self.tg_fail_logged = ""
+        self.tg_missing_logged = False
+        self.cycles = 0
+        update_target = getattr(args, "update_file", "") or ""
+        self.updater = SelfUpdater(
+            transport=transport,
+            local_file=Path(update_target) if update_target else Path(__file__).resolve(),
+            interval=float(getattr(args, "update_interval_sec", DEFAULT_UPDATE_INTERVAL)
+                           or DEFAULT_UPDATE_INTERVAL),
+            use_remote=not bool(getattr(args, "no_auto_update", False)),
+            now_fn=now_fn,
+        )
+        self.last_update_error_log = ""
+        self.last_update_error_at = 0.0
+
+
+def run_cycle(runtime: FxRuntime, cfg: Mapping[str, str], args: argparse.Namespace, *,
+              mode: str = "loop", log_path: Path | None = None) -> dict[str, Any]:
+    """3초 루프의 한 회차(또는 --once): 규칙 동기화 → 수집 → 규칙 판정 → 텔레그램 → 변동 시 푸시."""
+    now_epoch = float(runtime.now_fn())
+    now_dt = dt.datetime.fromtimestamp(now_epoch, KST)
+    dry = bool(getattr(args, "dry_run", False) or getattr(args, "no_push", False))
+    state_before = json.dumps(runtime.state, ensure_ascii=False, sort_keys=True, default=str)
+    result: dict[str, Any] = {
+        "doc": None, "changed": False, "pushed": False, "push_msg": "",
+        "events": [], "telegram": [], "rules_changed": False,
+    }
+
+    # 1) 원격 알림 규칙 동기화 (30초 주기 · ETag)
+    if not getattr(args, "no_remote_rules", False):
+        token = (cfg.get("GH_PAT") or cfg.get("GITHUB_TOKEN") or "").strip()
+        try:
+            changed = runtime.rules_manager.sync(token, force=(mode == "once"))
+        except Exception as exc:  # noqa: BLE001
+            changed = False
+            runtime.rules_manager.error = f"{type(exc).__name__}: {exc}"[:160]
+        if changed:
+            result["rules_changed"] = True
+            if not dry:
+                log_line(f"텔레그램 규칙 원격 갱신 — {runtime.rules_manager.summary()}", log_path)
+        err = runtime.rules_manager.error
+        if err and err != runtime.last_rules_error_log and now_epoch - runtime.last_rules_error_at >= 300:
+            runtime.last_rules_error_log = err
+            runtime.last_rules_error_at = now_epoch
+            if not dry:
+                log_line(f"! 알림 규칙 원격 확인: {err} → {runtime.rules_manager.source} 규칙으로 동작", log_path)
+
+    # 2) 증권사 환율 + 카뱅·토스 최신 환율 수집
+    transport = runtime.http
+    if transport is http and getattr(args, "http_timeout", 0):
+        transport = functools.partial(http, timeout=float(args.http_timeout))
+    doc = collect(cfg, transport=transport, now_fn=lambda: now_dt,
+                  token_store=runtime.token_store, shared_root=runtime.root,
+                  parallel=bool(getattr(args, "parallel", True)))
+    result["doc"] = doc
+    fp = doc_fingerprint(doc)
+    state = runtime.state
+    fp_changed = fp != state.get("fingerprint", "")
+    result["changed"] = fp_changed
+
+    if dry:
+        return result
+
+    toss_kakao = runtime.toss.get(force=(mode == "once"))
+    values = build_value_map(doc, toss_kakao)
+    prev_rates = state.get("last_rates") or {}
+    rule_state = state.setdefault("rule_state", {})
+    events = evaluate_rules(runtime.rules_manager.rules, values, prev_rates, rule_state, now_epoch)
+    result["events"] = events
+    # jump_won 비교용 직전 성공 환율(증권사)
+    new_prev = dict(prev_rates)
     for b in doc.get("brokers", []):
-        if b.get("status") == "error":
-            log_line(f"  ! {b['name']}: {b.get('message')}", log_path)
-    if args.dry_run or args.no_push:
-        print(json.dumps(doc, ensure_ascii=False, indent=1))
+        if b.get("status") == "ok" and isinstance(b.get("rate"), (int, float)):
+            new_prev[str(b.get("id"))] = float(b["rate"])
+    state["last_rates"] = new_prev
+
+    # 3) 텔레그램 즉시 푸시
+    tg_token = (cfg.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    tg_chat = telegram_chat_id(cfg)
+    if events:
+        if getattr(args, "no_telegram", False):
+            for ev in events:
+                rollback_event_state(rule_state, ev)
+        elif not tg_token:
+            for ev in events:
+                rollback_event_state(rule_state, ev)
+            if not runtime.tg_missing_logged:
+                runtime.tg_missing_logged = True
+                log_line("! 텔레그램 TELEGRAM_BOT_TOKEN 이 .env 에 없어 알림을 보내지 못했습니다"
+                         f"(chat_id {tg_chat})", log_path)
+        elif now_epoch < runtime.tg_backoff_until:
+            for ev in events:
+                rollback_event_state(rule_state, ev)
+        else:
+            for ev in events:
+                ok, msg = send_telegram(ev["text"], tg_token, tg_chat, transport=runtime.http)
+                result["telegram"].append({"rule_id": ev["rule_id"], "ok": ok, "msg": msg,
+                                           "title": ev["title"]})
+                if ok:
+                    log_line(f"텔레그램 전송: {ev['title']}", log_path)
+                    runtime.tg_fail_logged = ""
+                else:
+                    rollback_event_state(rule_state, ev)
+                    runtime.tg_backoff_until = now_epoch + 30.0
+                    if msg != runtime.tg_fail_logged:
+                        runtime.tg_fail_logged = msg
+                        log_line(f"텔레그램 실패: {msg[:160]} (30초 후 재시도)", log_path)
+                    break
+
+    # 4) 변동 시에만 · 최소 간격(기본 10초) 지켜 fx-gap broker-data 로 푸시
+    if fp_changed:
+        token = (cfg.get("GH_PAT") or cfg.get("GITHUB_TOKEN") or "").strip()
+        wait = float(getattr(args, "min_push_interval", DEFAULT_MIN_PUSH_INTERVAL)) - (
+            now_epoch - float(state.get("last_push_epoch") or 0.0))
+        backoff_left = float(state.get("push_backoff_until") or 0.0) - now_epoch
+        if wait > 0:
+            if now_epoch - runtime.last_deferred_log >= 30:
+                runtime.last_deferred_log = now_epoch
+                log_line(f"환율 변동 감지 — 최소 푸시 간격까지 {wait:.1f}초 대기", log_path)
+        elif backoff_left > 0:
+            if now_epoch - runtime.last_deferred_log >= 30:
+                runtime.last_deferred_log = now_epoch
+                log_line(f"GitHub 푸시 백오프 — {backoff_left:.0f}초 뒤 재시도", log_path)
+        else:
+            ok, msg = push_broker_rates(doc, token, transport=runtime.http)
+            if ok:
+                state["fingerprint"] = fp
+                state["last_push_epoch"] = now_epoch
+                state["push_backoff_until"] = 0.0
+                state["push_fail_count"] = 0
+                result["pushed"] = True
+                result["push_msg"] = msg
+                log_line(f"푸시: {msg}", log_path)
+            else:
+                result["push_msg"] = msg
+                log_line(f"푸시 실패: {msg}", log_path)
+                if any(x in msg for x in ("HTTP 403", "HTTP 429", "한도", "rate limit")):
+                    fails = int(state.get("push_fail_count") or 0) + 1
+                    backoff = min(600.0, 30.0 * (2 ** (fails - 1)))
+                    state["push_backoff_until"] = now_epoch + backoff
+                    state["push_fail_count"] = fails
+                    log_line(f"GitHub 푸시 백오프 {backoff:.0f}초 적용", log_path)
+
+    # 5) 로그(3초마다 같은 줄을 남기지 않게 변경·오류·하트비트 때만)
+    summary = summarize(doc)
+    err_sig = "|".join(f"{b['id']}:{b.get('message')}" for b in doc.get("brokers", [])
+                       if b.get("status") == "error")
+    if mode == "once":
+        log_line("수집: " + summary, log_path)
+        if toss_kakao and toss_kakao.get("latest"):
+            lat = toss_kakao["latest"]
+            log_line(f"  카뱅 {lat['kakaobank']:,.2f} · 토스 {lat['toss']:,.2f} "
+                     f"(글 {lat['post_id']}, {lat['posted_at']})", log_path)
+        for b in doc.get("brokers", []):
+            if b.get("status") == "error":
+                log_line(f"  ! {b['name']}: {b.get('message')}", log_path)
+        if not fp_changed:
+            log_line("환율 변동 없음 — 웹앱 푸시 생략", log_path)
+    else:
+        if fp_changed or runtime.cycles == 0:
+            log_line("수집: " + summary, log_path)
+            if toss_kakao and toss_kakao.get("latest"):
+                lat = toss_kakao["latest"]
+                log_line(f"  카뱅 {lat['kakaobank']:,.2f} · 토스 {lat['toss']:,.2f} "
+                         f"(글 {lat['post_id']})", log_path)
+        if err_sig and err_sig != runtime.last_error_sig:
+            for b in doc.get("brokers", []):
+                if b.get("status") == "error":
+                    log_line(f"  ! {b['name']}: {b.get('message')}", log_path)
+        if now_epoch - runtime.last_heartbeat >= 300.0:
+            runtime.last_heartbeat = now_epoch
+            log_line("하트비트: " + summary, log_path)
+    runtime.last_summary = summary
+    runtime.last_error_sig = err_sig
+    runtime.cycles += 1
+
+    # 6) 상태 저장(바뀐 게 있을 때만 — 3초마다 같은 내용을 다시 쓰지 않는다)
+    rm = runtime.rules_manager
+    state["rules"] = {"etag": rm.etag, "source": rm.source, "updated_at": rm.updated_at}
+    state_after = json.dumps(state, ensure_ascii=False, sort_keys=True, default=str)
+    if state_after != state_before:
+        save_state(runtime.state_path, state)
+    return result
+
+
+def test_telegram_message(runtime_rules: RulesManager | None = None) -> str:
+    stamp = dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S KST")
+    lines = ["✅ fx-gap 증권사 환율 텔레그램 연결 테스트", f"시각 {stamp}"]
+    if runtime_rules is not None:
+        lines.append(f"규칙 출처 {runtime_rules.source} · {runtime_rules.summary()}")
+    lines.append("이 메시지가 보이면 특정 이벤트 순간 알림이 정상 동작합니다.")
+    return "\n".join(lines)
+
+
+def cmd_test_telegram(cfg: Mapping[str, str]) -> int:
+    token = (cfg.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    chat = telegram_chat_id(cfg)
+    print(f"텔레그램 테스트 — chat_id {chat} · TELEGRAM_BOT_TOKEN {mask(token)}")
+    if not token:
+        print("  TELEGRAM_BOT_TOKEN 이 .env 에 없습니다. 기존 런처 .env(예: magic-split-4engine-launcher/.env)에")
+        print("  TELEGRAM_BOT_TOKEN=... 한 줄을 넣거나 fx-broker-rates/.env 에 넣은 뒤 다시 실행하세요.")
+        return 1
+    rm = RulesManager(use_remote=False)
+    ok, msg = send_telegram(test_telegram_message(rm), token, chat)
+    if ok:
+        print("  전송 성공! 텔레그램에서 확인하세요.")
         return 0
-    token = (cfg.get("GH_PAT") or cfg.get("GITHUB_TOKEN") or "").strip()
-    ok, msg = push_broker_rates(doc, token)
-    log_line(("푸시: " if ok else "푸시 실패: ") + msg, log_path)
-    return 0 if ok else 1
+    print(f"  전송 실패: {msg}")
+    return 1
 
 
-def status_lines(cfg: Mapping[str, str]) -> list[str]:
+def status_lines(cfg: Mapping[str, str], root: Path | None = None) -> list[str]:
     lines: list[str] = []
     checks = [
         ("메리츠증권", "MERITZ_APP_KEY", "MERITZ_APP_SECRET"),
@@ -884,13 +2728,44 @@ def status_lines(cfg: Mapping[str, str]) -> list[str]:
     lines.append(f"  KIS_CANO  {mask(cfg.get('KIS_CANO', ''), 2)}")
     lines.append(f"  GH_PAT    {mask(cfg.get('GH_PAT', cfg.get('GITHUB_TOKEN', '')))}"
                  f" → {'사용 가능' if (cfg.get('GH_PAT') or cfg.get('GITHUB_TOKEN')) else '없음'}")
-    if DEFAULT_LOCAL_OUT.exists():
+    tg_token = (cfg.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    lines.append(f"  텔레그램  토큰 {mask(tg_token)} · chat_id {telegram_chat_id(cfg)}"
+                 f" → {'사용 가능' if tg_token else '없음(.env 에 TELEGRAM_BOT_TOKEN 필요)'}")
+    lines.append(f"  자동 업데이트  {FX_REPO} {FX_BRANCH}/{UPDATE_PATH} · "
+                 f"--loop 중 {DEFAULT_UPDATE_INTERVAL:g}초마다 ETag 확인(변경 시 검증 후 재시작)")
+    base = Path(root) if root else ROOT
+    last_path = base / DEFAULT_LOCAL_OUT.name
+    if last_path.exists():
         try:
-            last = json.loads(DEFAULT_LOCAL_OUT.read_text(encoding="utf-8"))
+            last = json.loads(last_path.read_text(encoding="utf-8"))
             lines.append(f"  마지막 수집 {last.get('generated_at')}: {summarize(last)}")
         except Exception:  # noqa: BLE001
             pass
+    state_path = base / DEFAULT_STATE.name
+    if state_path.exists():
+        try:
+            st = load_state(state_path)
+            lp = float(st.get("last_push_epoch") or 0.0)
+            if lp:
+                lines.append(f"  마지막 웹앱 푸시 {dt.datetime.fromtimestamp(lp, KST).strftime('%Y-%m-%d %H:%M:%S')}"
+                             f" (지문 {str(st.get('fingerprint') or '')[:10]})")
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        rm = RulesManager(use_remote=False, local_file=base / LOCAL_RULES_FILE.name,
+                          cache_file=base / RULES_CACHE_FILE.name)
+        lines.append("  알림 규칙: " + rm.summary())
+    except Exception as exc:  # noqa: BLE001
+        lines.append(f"  알림 규칙 확인 실패: {exc}")
     return lines
+
+
+def effective_interval(value: Any) -> int:
+    """반복 간격을 최소 하한(3초) 이상으로 맞춘다."""
+    try:
+        return max(MIN_INTERVAL, int(value))
+    except (TypeError, ValueError):
+        return DEFAULT_INTERVAL
 
 
 def _acquire_lock() -> socket.socket | None:
@@ -905,7 +2780,7 @@ def _acquire_lock() -> socket.socket | None:
 
 
 def run_loop(args: argparse.Namespace, cfg_loader: Callable[[], dict[str, str]],
-             log_path: Path | None) -> int:
+             log_path: Path | None, root: Path | None = None) -> int:
     lock = _acquire_lock()
     if lock is None:
         log_line("이미 다른 창에서 환율 연동이 돌고 있습니다(잠금 포트 사용 중).", log_path)
@@ -926,52 +2801,99 @@ def run_loop(args: argparse.Namespace, cfg_loader: Callable[[], dict[str, str]],
         PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
     except OSError:
         pass
-    interval = max(60, int(args.interval))
-    log_line(f"환율 연동 시작 — {interval}초마다 메리츠·한투·키움·하나 기준환율을 fx-gap 으로 올립니다. "
+    interval = effective_interval(args.interval)
+    runtime = FxRuntime(args, root=root, transport=http)
+    log_line(f"환율 연동 시작 — {interval}초마다 메리츠·한투·키움·하나 기준환율을 조회해 "
+             f"변동 시에만(최소 {float(args.min_push_interval):.0f}초 간격) fx-gap 으로 올리고, "
+             f"텔레그램 규칙({runtime.rules_manager.source})에 해당하면 즉시 알립니다. "
              f"(중지: 창 닫기 또는 3_환율연동_중지.bat)", log_path)
+    if int(args.interval) < MIN_INTERVAL:
+        log_line(f"! --interval {args.interval} → 최소 {MIN_INTERVAL}초로 조정했습니다.", log_path)
+    restart = {"flag": False}
     try:
         while not stop["flag"]:
+            started = time.time()
+            cfg_now: dict[str, str] = {}
             try:
                 # .env 는 매 회차 다시 읽는다(미니 PC에서 키를 새로 넣으면 바로 반영)
-                run_once(args, cfg_loader(), log_path)
+                cfg_now = cfg_loader()
+                run_cycle(runtime, cfg_now, args, mode="loop", log_path=log_path)
             except Exception as exc:  # noqa: BLE001 - 루프는 무슨 일이 있어도 죽지 않는다
                 log_line(f"오류: {type(exc).__name__}: {exc}", log_path)
                 try:
                     log_line(traceback.format_exc(limit=4).strip()[-500:], log_path)
                 except Exception:  # noqa: BLE001
                     pass
-            deadline = time.time() + interval
+            # 30초마다(ETag) 원격 fx_broker_rates.py 변경 확인 → 바뀌었으면 교체 후 재시작
+            try:
+                if check_self_update(runtime, cfg_now, args, log_path=log_path):
+                    restart["flag"] = True
+                    break
+            except Exception as exc:  # noqa: BLE001
+                log_line(f"자동 업데이트 오류: {type(exc).__name__}: {exc}", log_path)
+            deadline = started + interval
+            if deadline <= time.time():
+                deadline = time.time() + 0.3
             while time.time() < deadline and not stop["flag"]:
-                time.sleep(min(1.0, max(0.05, deadline - time.time())))
+                time.sleep(min(0.25, max(0.05, deadline - time.time())))
     finally:
         try:
             PID_FILE.unlink()
         except OSError:
             pass
         lock.close()
-        log_line("환율 연동을 멈췄습니다.", log_path)
+    if restart["flag"]:
+        # 잠금 소켓을 먼저 닫은 뒤 execv 해야 새 프로세스가 같은 포트를 잡고 바로 시작한다
+        log_line("자동 업데이트 완료 — 새 코드로 재시작합니다.", log_path)
+        restart_process()
+        return 0
+    log_line("환율 연동을 멈췄습니다.", log_path)
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="fx-gap 증권사 기준환율 미니 PC 수집·푸시")
-    p.add_argument("--loop", action="store_true", help="반복 실행(기본 300초 간격)")
-    p.add_argument("--once", action="store_true", help="지금 1회만 수집·푸시(기본)")
-    p.add_argument("--interval", type=int, default=DEFAULT_INTERVAL, help="반복 간격(초, 기본 300)")
-    p.add_argument("--dry-run", action="store_true", help="수집만 하고 출력(푸시 안 함)")
+    p = argparse.ArgumentParser(description="fx-gap 증권사 기준환율 미니 PC 3초 수집·변동 푸시·텔레그램 알림")
+    p.add_argument("--loop", action="store_true", help="반복 실행(기본 3초 간격)")
+    p.add_argument("--once", action="store_true", help="지금 1회만 수집·푸시·알림 판정(기본)")
+    p.add_argument("--interval", type=int, default=DEFAULT_INTERVAL,
+                   help=f"반복 간격(초, 최소 {MIN_INTERVAL}, 기본 {DEFAULT_INTERVAL})")
+    p.add_argument("--min-push-interval", type=float, default=DEFAULT_MIN_PUSH_INTERVAL,
+                   help=f"fx-gap 최소 푸시 간격(초, 기본 {DEFAULT_MIN_PUSH_INTERVAL:g})")
+    p.add_argument("--toss-interval", type=float, default=DEFAULT_TOSS_INTERVAL,
+                   help=f"t.me/s/toss_and_kakaobank 조회 캐시 간격(초, 기본 {DEFAULT_TOSS_INTERVAL:g})")
+    p.add_argument("--rules-sync-interval", type=float, default=DEFAULT_RULES_SYNC_INTERVAL,
+                   help=f"원격 telegram_rules.json 확인 주기(초, 기본 {DEFAULT_RULES_SYNC_INTERVAL:g})")
+    p.add_argument("--rules-file", default="",
+                   help="이 로컬 규칙 파일을 강제로 쓴다(원격 동기화를 끈다)")
+    p.add_argument("--no-remote-rules", action="store_true",
+                   help="GitHub 원격 규칙 동기화를 끄고 로컬 telegram_rules.json 만 쓴다")
+    p.add_argument("--update-interval-sec", type=float, default=DEFAULT_UPDATE_INTERVAL,
+                   help=f"원격 fx_broker_rates.py 자동 업데이트 확인 주기(초, 기본 {DEFAULT_UPDATE_INTERVAL:g})")
+    p.add_argument("--no-auto-update", action="store_true",
+                   help="GitHub 원격 코드 자동 업데이트(30초 ETag 확인)를 끈다")
+    p.add_argument("--update-file", default="",
+                   help="자동 업데이트 대상 파일 경로(기본 이 스크립트 자신)")
+    p.add_argument("--test-telegram", action="store_true", help="텔레그램 연결 테스트 메시지 발송")
+    p.add_argument("--no-telegram", action="store_true", help="텔레그램 알림 발송을 끈다")
+    p.add_argument("--dry-run", action="store_true", help="수집만 하고 출력(푸시·텔레그램 안 함)")
     p.add_argument("--no-push", action="store_true", help="--dry-run 과 같음")
     p.add_argument("--local-out", default="", help="로컬 JSON 저장 경로(기본 fx_broker_rates_last.json)")
+    p.add_argument("--state-file", default="", help="상태 파일 경로(기본 fx_broker_rates_state.json)")
     p.add_argument("--status", action="store_true", help="설정·마지막 결과 확인(비밀값 가림)")
     p.add_argument("--env-file", action="append", default=[], help="추가로 읽을 .env 경로")
-    p.add_argument("--root", default="", help=".env 를 찾을 기준 폴더(기본 이 스크립트 폴더)")
-    p.add_argument("--log", default="", help="로그 파일 경로(빈 문자열이면 로그 파일 없음)")
+    p.add_argument("--root", default="", help=".env·상태 파일을 찾을 기준 폴더(기본 이 스크립트 폴더)")
+    p.add_argument("--log", default="", help="로그 파일 경로(빈 문자열이면 로그 파일 없음, '-' 는 파일 없음)")
+    p.add_argument("--http-timeout", type=float, default=DEFAULT_HTTP_TIMEOUT,
+                   help=f"증권사 API 요청 타임아웃(초, 기본 {DEFAULT_HTTP_TIMEOUT:g})")
+    p.add_argument("--no-parallel", dest="parallel", action="store_false", default=True,
+                   help="증권사 4곳을 순차 조회(기본: 동시 조회)")
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     root = Path(args.root) if args.root else ROOT
-    log_path = None if args.log == "-" else (Path(args.log) if args.log else DEFAULT_LOG)
+    log_path = None if args.log == "-" else (Path(args.log) if args.log else root / DEFAULT_LOG.name)
 
     def cfg_loader() -> dict[str, str]:
         return load_env(root, args.env_file)
@@ -979,7 +2901,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = cfg_loader()
     if args.status:
         print("fx-gap 증권사 환율 연동 상태")
-        for line in status_lines(cfg):
+        for line in status_lines(cfg, root=root):
             print(line)
         probe = _acquire_lock()
         if probe is not None:
@@ -989,10 +2911,29 @@ def main(argv: list[str] | None = None) -> int:
             running = True
         print(f"  반복 실행 중: {'예' if running else '아니오'}")
         return 0
+    if args.test_telegram:
+        return cmd_test_telegram(cfg)
     if args.loop:
-        return run_loop(args, cfg_loader, log_path)
+        return run_loop(args, cfg_loader, log_path, root=root)
     try:
-        return run_once(args, cfg, log_path)
+        runtime = FxRuntime(args, root=root, transport=http)
+        res = run_cycle(runtime, cfg, args, mode="once", log_path=log_path)
+        out_path = Path(args.local_out) if args.local_out else root / DEFAULT_LOCAL_OUT.name
+        doc = res.get("doc")
+        if doc:
+            try:
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            except OSError as exc:
+                log_line(f"로컬 기록 실패: {exc}", log_path)
+        if args.dry_run or args.no_push:
+            print(json.dumps(doc, ensure_ascii=False, indent=1))
+            return 0
+        if res.get("pushed"):
+            return 0
+        if not res.get("changed"):
+            return 0
+        return 1
     except Exception as exc:  # noqa: BLE001
         log_line(f"오류: {type(exc).__name__}: {exc}", log_path)
         return 1
