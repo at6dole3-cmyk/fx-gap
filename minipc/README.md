@@ -107,7 +107,7 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
   "broker_gap_won": {"enabled": false, "threshold_won": 3.0, "cooldown_sec": 300},
   "cross_gap_rules": [
     {"id": "kis_vs_kakaobank_2won_morning", "enabled": true, "left": "kis", "right": "kakaobank",
-     "min_abs_diff_won": 2.0, "cooldown_sec": 30, "repeat_sec": 30,
+     "min_abs_diff_won": 2.0, "cooldown_sec": 10, "repeat_sec": 10,
      "schedule": {"windows": [{"days": ["mon","tue","wed","thu","fri","sat","sun"],
                                "start": "06:00", "end": "08:50"}]}},
     {"id": "kis_vs_kakaobank_2won_other", "enabled": true, "left": "kis", "right": "kakaobank",
@@ -124,7 +124,7 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
 }
 ```
 
-- 한투↔카뱅 2원 갭은 하루를 두 구간으로 나눠 알린다: `..._morning` 은 매일 **06:00~08:50 KST** (30초마다 재알림),
+- 한투↔카뱅 2원 갭은 하루를 두 구간으로 나눠 알린다: `..._morning` 은 매일 **06:00~08:50 KST** (10초마다 재알림),
   `..._other` 은 매일 **08:50~익일 06:00 KST** (60초마다 재알림). 두 구간은 06:00·08:50 경계에서 겹치거나 비지 않는다.
   `kis_vs_kakaobank_2won` 하나로는 더 이상 쓰지 않는다.
 

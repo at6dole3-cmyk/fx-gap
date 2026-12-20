@@ -166,7 +166,7 @@ DEFAULT_RULES: dict[str, Any] = {
     "broker_gap_won": {"enabled": False, "threshold_won": 3.0, "cooldown_sec": 300},
     "cross_gap_rules": [
         {"id": "kis_vs_kakaobank_2won_morning", "enabled": True, "left": "kis", "right": "kakaobank",
-         "min_abs_diff_won": 2.0, "cooldown_sec": 30, "repeat_sec": 30,
+         "min_abs_diff_won": 2.0, "cooldown_sec": 10, "repeat_sec": 10,
          "schedule": {"windows": [{"days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
                                    "start": "06:00", "end": "08:50"}]}},
         {"id": "kis_vs_kakaobank_2won_other", "enabled": True, "left": "kis", "right": "kakaobank",

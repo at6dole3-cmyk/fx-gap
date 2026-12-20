@@ -34,9 +34,9 @@
       "left": "kis",
       "right": "kakaobank",
       "min_abs_diff_won": 2.0,
-      "cooldown_sec": 30,
-      "repeat_sec": 30,
-      "note": "매일 06:00~08:50 KST 전용. 같은 갭이면 30초마다 재알림.",
+      "cooldown_sec": 10,
+      "repeat_sec": 10,
+      "note": "매일 06:00~08:50 KST 전용. 같은 갭이면 10초마다 재알림.",
       "schedule": {
         "timezone": "Asia/Seoul",
         "windows": [
