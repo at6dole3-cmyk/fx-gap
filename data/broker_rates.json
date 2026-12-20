@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-21T03:15:22+09:00",
- "generated_epoch": 1797790522,
+ "generated_at": "2026-12-21T03:15:34+09:00",
+ "generated_epoch": 1797790534,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -10,16 +10,16 @@
    "name": "메리츠증권",
    "name_en": "Meritz Securities",
    "supported": true,
-   "status": "error",
-   "rate": null,
-   "rate_kind": null,
-   "rate_label": null,
-   "rate_label_en": null,
-   "quote_date": null,
-   "quote_time": null,
-   "quoted_at": null,
-   "api": "",
-   "message": "메리츠 고시환율 오류 EGW00200 초당 거래건수를 초과하였습니다."
+   "status": "ok",
+   "rate": 1349.9,
+   "rate_kind": "base",
+   "rate_label": "매매기준율",
+   "rate_label_en": "Base rate",
+   "quote_date": "2026-12-19",
+   "quote_time": "07:41:00",
+   "quoted_at": "2026-12-19T07:41:00+09:00",
+   "api": "GET /forex/v1/rates",
+   "message": "전신환 적용 매도 1,345.65 · 매수 1,345.65"
   },
   {
    "id": "kis",
