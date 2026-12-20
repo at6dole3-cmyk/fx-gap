@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": null,
- "generated_epoch": 0,
+ "generated_at": "2026-12-20T16:12:45+09:00",
+ "generated_epoch": 1797750765,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -10,47 +10,47 @@
    "name": "메리츠증권",
    "name_en": "Meritz Securities",
    "supported": true,
-   "status": "pending",
-   "rate": null,
-   "rate_kind": null,
-   "rate_label": null,
-   "rate_label_en": null,
-   "quote_date": null,
-   "quote_time": null,
-   "quoted_at": null,
-   "api": "",
-   "message": ""
+   "status": "ok",
+   "rate": 1349.9,
+   "rate_kind": "base",
+   "rate_label": "매매기준율",
+   "rate_label_en": "Base rate",
+   "quote_date": "2026-12-19",
+   "quote_time": "07:41:00",
+   "quoted_at": "2026-12-19T07:41:00+09:00",
+   "api": "GET /forex/v1/rates",
+   "message": "전신환 적용 매도 1,345.65 · 매수 1,345.65"
   },
   {
    "id": "kis",
    "name": "한국투자증권",
    "name_en": "Korea Investment (KIS)",
    "supported": true,
-   "status": "pending",
-   "rate": null,
-   "rate_kind": null,
-   "rate_label": null,
-   "rate_label_en": null,
+   "status": "ok",
+   "rate": 1343.5,
+   "rate_kind": "quote",
+   "rate_label": "원/달러 시세",
+   "rate_label_en": "USD-KRW quote",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "",
-   "message": ""
+   "api": "FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
+   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 일별 환율 시세"
   },
   {
    "id": "kiwoom",
    "name": "키움증권",
    "name_en": "Kiwoom Securities",
    "supported": true,
-   "status": "pending",
-   "rate": null,
-   "rate_kind": null,
-   "rate_label": null,
-   "rate_label_en": null,
+   "status": "ok",
+   "rate": 1349.9,
+   "rate_kind": "base",
+   "rate_label": "기준환율",
+   "rate_label_en": "Base rate",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "",
+   "api": "ust21120 · /api/us/acnt (exrt_tp=0)",
    "message": ""
   },
   {
@@ -58,7 +58,7 @@
    "name": "하나증권",
    "name_en": "Hana Securities",
    "supported": true,
-   "status": "pending",
+   "status": "no_key",
    "rate": null,
    "rate_kind": null,
    "rate_label": null,
@@ -67,7 +67,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "",
-   "message": ""
+   "message": ".env 에 HANA_APP_KEY / HANA_APP_SECRET 없음"
   }
  ]
 }
