@@ -89,7 +89,7 @@
       'guide.p2': '<b>어디서 바꾸는 게 유리할까?</b> 달러를 살 때는 <b>현찰 살 때 환율이 가장 낮은 은행</b>, 달러를 팔 때는 <b>현찰 팔 때 환율이 가장 높은 은행</b>이 유리합니다. 표에서 그 은행에 <span class="badge buy">살 때 유리</span> <span class="badge sell">팔 때 유리</span> 배지를 붙였습니다. 고시 시각이 오래된 은행은 실제 창구 환율과 차이가 클 수 있습니다.',
       'guide.faq': '자주 묻는 질문',
       'guide.brokers': '<b>증권사 기준환율은?</b> 미니 PC에서 도는 메리츠·한국투자·키움·하나증권 Open API에서 달러(USD) 기준환율만 5분마다 받아 은행 표 아래에 보여 줍니다. 증권사마다 부르는 기준이 달라 구분을 함께 적었습니다.',
-      'guide.toss': '<b>토스·카뱅 카드는?</b> 텔레그램 공개 채널 <b>@toss_and_kakaobank</b>에 새로 올라온 토스뱅크·카카오뱅크 달러 환율을 5초마다 확인해 보여 줍니다. 🟡는 토스가, 🔵는 카뱅이 더 싼 쪽이고, 초록색 <b>더 쌈</b> 배지가 붙은 쪽이 그 시점에 유리합니다. 하나은행 매매기준율과의 차이도 함께 계산합니다(음수 = 하나보다 낮아 더 싸게 삼).',
+      'guide.toss': '<b>토스·카뱅 카드는?</b> 텔레그램 공개 채널 <b>@toss_and_kakaobank</b>에 새로 올라온 토스뱅크·카카오뱅크 달러 환율(가장 최신 것만)을 5초마다 확인해 보여 줍니다. 🟡는 토스가, 🔵는 카뱅이 더 싼 쪽이고, 초록색 <b>더 쌈</b> 배지가 붙은 쪽이 그 시점에 유리합니다.',
       'guide.q1': '<b>은행 기준환율은 언제 바뀌나요?</b> 은행마다 하루 여러 차례 고시를 갱신합니다. 주말·공휴일에는 금요일 마지막 고시가 유지됩니다.',
       'guide.q2': '<b>시장 환율은 어디서 오나요?</b> Yahoo Finance의 원달러·엔원·유로원 시세를 사용합니다. 증권·은행 앱의 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.',
       'guide.q3': '<b>은행 고시는 어디서 오나요?</b> 마이뱅크의 은행별 고시(현찰 살 때·팔 때)를 모아 기준환율을 계산하며, 몇 분 간격으로 자동 갱신됩니다.',
@@ -175,17 +175,6 @@
       'js.tk.cheaperToss': '🟡 토스가 {gap}원 더 쌈',
       'js.tk.cheaperKakao': '🔵 카뱅이 {gap}원 더 쌈',
       'js.tk.same': '토스 · 카뱅 같은 환율',
-      'js.tk.hana': '하나은행 매매기준율 <b>{hana}</b> ({when} 고시) 대비 — 토스 <b class="{tcls}">{tdiff}</b> · 카뱅 <b class="{kcls}">{kdiff}</b>',
-      'js.tk.hanaNote': '(음수 = 하나 기준환율보다 낮아 더 싸게 삼)',
-      'js.tk.history': '최근 이력',
-      'js.tk.th.time': '게시 시각',
-      'js.tk.th.toss': '토스',
-      'js.tk.th.kakao': '카뱅',
-      'js.tk.th.gap': '갭',
-      'js.tk.th.dir': '더 싼 곳',
-      'js.tk.dir.toss': '🟡 토스',
-      'js.tk.dir.kakao': '🔵 카뱅',
-      'js.tk.dir.same': '같음',
       'js.tk.loading': '토스·카뱅 환율을 불러오는 중…',
       'js.tk.none': '토스·카뱅 환율을 아직 받지 못했습니다.',
       'js.tk.foot': '출처: 텔레그램 공개 채널 <a href="{url}" target="_blank" rel="noopener">@toss_and_kakaobank</a> · 게시 {posted} · 확인 {checked} · 5초마다 자동 확인{suspect}',
@@ -239,7 +228,7 @@
       'guide.p2': '<b>Where is it cheapest to exchange?</b> When you buy foreign currency, the bank with the <b>lowest cash buy rate</b> wins; when you sell, the bank with the <b>highest cash sell rate</b>. Those banks carry a <span class="badge buy">Best Buy</span> <span class="badge sell">Best Sell</span> badge in the table. A bank whose published rate is old may differ from its actual counter rate.',
       'guide.faq': 'Frequently asked questions',
       'guide.brokers': '<b>What are the broker base rates?</b> A mini PC reads only the USD/KRW base rate from the Meritz, Korea Investment (KIS), Kiwoom and Hana Open APIs every 5 minutes and shows them under the bank table. Each broker defines its rate slightly differently, so the type is shown alongside.',
-      'guide.toss': '<b>Toss · Kakaobank card</b> checks the public Telegram channel <b>@toss_and_kakaobank</b> every 5 seconds for the latest Toss Bank and KakaoBank USD rate. 🟡 means Toss is cheaper, 🔵 means KakaoBank is cheaper, and the green <b>cheaper</b> badge marks the better one at that moment. The difference against KEB Hana\u2019s base rate is shown too (negative = lower, cheaper to buy).',
+      'guide.toss': '<b>Toss · Kakaobank card</b> checks the public Telegram channel <b>@toss_and_kakaobank</b> every 5 seconds for the latest Toss Bank and KakaoBank USD rate (latest only). 🟡 means Toss is cheaper, 🔵 means KakaoBank is cheaper, and the green <b>cheaper</b> badge marks the better one at that moment.',
       'guide.q1': '<b>When do bank base rates change?</b> Each bank republishes several times a day. At weekends and on holidays the last Friday publication stays in place.',
       'guide.q2': '<b>Where does the market rate come from?</b> We use Yahoo Finance quotes for USD/KRW, JPY/KRW and EUR/KRW. Securities and banking apps can differ by a few decimal places because of their reference close.',
       'guide.q3': '<b>Where do the bank rates come from?</b> We collect each bank\u2019s published cash buy and sell rates from Mibank and derive the base rate, refreshed every few minutes.',
@@ -325,17 +314,6 @@
       'js.tk.cheaperToss': '🟡 Toss is {gap} KRW cheaper',
       'js.tk.cheaperKakao': '🔵 KakaoBank is {gap} KRW cheaper',
       'js.tk.same': 'Toss and KakaoBank are the same',
-      'js.tk.hana': 'vs KEB Hana base rate <b>{hana}</b> (quoted {when}) — Toss <b class="{tcls}">{tdiff}</b> · KakaoBank <b class="{kcls}">{kdiff}</b>',
-      'js.tk.hanaNote': '(negative = lower than Hana, cheaper to buy)',
-      'js.tk.history': 'Recent history',
-      'js.tk.th.time': 'Posted',
-      'js.tk.th.toss': 'Toss',
-      'js.tk.th.kakao': 'KakaoBank',
-      'js.tk.th.gap': 'Gap',
-      'js.tk.th.dir': 'Cheaper',
-      'js.tk.dir.toss': '🟡 Toss',
-      'js.tk.dir.kakao': '🔵 KakaoBank',
-      'js.tk.dir.same': 'Same',
       'js.tk.loading': 'Loading Toss · KakaoBank rates…',
       'js.tk.none': 'No Toss · KakaoBank rates received yet.',
       'js.tk.foot': 'Source: public Telegram channel <a href="{url}" target="_blank" rel="noopener">@toss_and_kakaobank</a> · posted {posted} · checked {checked} · auto-checked every 5s{suspect}',
@@ -769,9 +747,15 @@
       }
     }
     if (hasToss && (!state.toss || opts.force || (data.toss_kakao.fetched_epoch || 0) >= (state.toss.fetched_epoch || 0))) {
-      var digest = JSON.stringify(data.toss_kakao);
+      /* 과거 이력은 쓰지 않는다: 최신 값만 남기고 history 필드는 버린다 */
+      var tkIn = data.toss_kakao;
+      if (tkIn && tkIn.history !== undefined) {
+        tkIn = {};
+        for (var tkK in data.toss_kakao) { if (tkK !== 'history') tkIn[tkK] = data.toss_kakao[tkK]; }
+      }
+      var digest = JSON.stringify(tkIn);
       var prevDigest = state.tossDigest || '';
-      if (digest !== prevDigest) { state.toss = data.toss_kakao; state.tossDigest = digest; changed = true; }
+      if (digest !== prevDigest) { state.toss = tkIn; state.tossDigest = digest; changed = true; }
     }
     if (hasMarket && epoch > (d.generated_epoch || 0)) {
       d.generated_at = data.generated_at || new Date(epoch * 1000).toISOString();
@@ -1019,22 +1003,6 @@
     renderCalc();
   }
 
-  function hanaInfo() {
-    var list = (state.data && state.data.bank_list) || [];
-    for (var i = 0; i < list.length; i++) {
-      if (list[i] && list[i].code === '005' && list[i].USD && typeof list[i].USD.base === 'number') {
-        var b = list[i];
-        var when = b.date ? (((b.date + ' ' + (b.time || '')).trim())) : '';
-        if (when) {
-          var mm = when.slice(5).replace('-', '.');
-          when = mm;
-        }
-        return { base: b.USD.base, when: when || '–' };
-      }
-    }
-    return null;
-  }
-
   /* ── 토스 · 카카오뱅크 (텔레그램 @toss_and_kakaobank) ───────── */
   function buildTossBlock() {
     var tk = state.toss;
@@ -1073,40 +1041,6 @@
     if (cheaper === 'same') dir.textContent = t('js.tk.same');
     else dir.textContent = t(cheaper === 'toss' ? 'js.tk.cheaperToss' : 'js.tk.cheaperKakao', { gap: fmt(gap, 2) });
     sec.appendChild(dir);
-
-    /* 하나은행 매매기준율 대비 차이 */
-    var hana = hanaInfo();
-    if (hana !== null) {
-      var dt = Math.round((toss - hana.base) * 100) / 100;
-      var dk = Math.round((kakao - hana.base) * 100) / 100;
-      var hrow = el('div', 'tk-hana');
-      hrow.innerHTML = t('js.tk.hana', { hana: fmt(hana.base, 2), when: hana.when, tdiff: signed(dt, 2), kdiff: signed(dk, 2), tcls: cls(dt), kcls: cls(dk) }) +
-        ' <span class="tk-hana-note">' + t('js.tk.hanaNote') + '</span>';
-      sec.appendChild(hrow);
-    }
-
-    /* 최근 이력 (최신이 맨 위) */
-    var hist = tk.history || [];
-    if (hist.length > 1) {
-      var hw = el('div', 'tbl-wrap');
-      var tbl = el('table', 'banks tk-hist');
-      tbl.innerHTML = '<caption>' + t('js.tk.history') + '</caption><thead><tr>' +
-        '<th scope="col">' + t('js.tk.th.time') + '</th><th scope="col">' + t('js.tk.th.toss') + '</th><th scope="col">' + t('js.tk.th.kakao') + '</th>' +
-        '<th scope="col">' + t('js.tk.th.gap') + '</th><th scope="col">' + t('js.tk.th.dir') + '</th></tr></thead>';
-      var tb = el('tbody');
-      hist.slice(0, 10).forEach(function (r) {
-        var tr = el('tr');
-        tr.appendChild(el('td', 'time', stampText(r.posted_at)));
-        tr.appendChild(el('td', 'base' + (r.cheaper === 'toss' ? ' tk-min' : ''), fmt(r.toss, 2)));
-        tr.appendChild(el('td', 'base' + (r.cheaper === 'kakao' ? ' tk-min' : ''), fmt(r.kakao, 2)));
-        tr.appendChild(el('td', 'gap flat', fmt(r.gap, 2)));
-        tr.appendChild(el('td', 'tk-dir', t(r.cheaper === 'toss' ? 'js.tk.dir.toss' : (r.cheaper === 'kakao' ? 'js.tk.dir.kakao' : 'js.tk.dir.same'))));
-        tb.appendChild(tr);
-      });
-      tbl.appendChild(tb);
-      hw.appendChild(tbl);
-      sec.appendChild(hw);
-    }
 
     var foot = el('div', 'tbl-foot');
     var suspect = (tk.suspects_excluded > 0) ? t('js.tk.suspect', { n: tk.suspects_excluded }) : '';

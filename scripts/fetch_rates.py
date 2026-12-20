@@ -244,7 +244,6 @@ def fetch_toss_kakao():
         "fetched_at": now.isoformat(timespec="seconds"),
         "fetched_epoch": int(now.timestamp()),
         "latest": latest,
-        "history": parsed["history"],
         "suspects_excluded": parsed["suspects_excluded"],
     }
 

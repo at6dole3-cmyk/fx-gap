@@ -32,7 +32,6 @@ var SYMBOLS = {
 var TOSS_PAGE = 'https://t.me/s/toss_and_kakaobank';
 var TOSS_CHANNEL_URL = 'https://t.me/toss_and_kakaobank';
 var TOSS_SOURCE = '텔레그램 공개 채널 @toss_and_kakaobank (토스/카뱅)';
-var TOSS_HISTORY_MAX = 20;
 var TOSS_SUSPECT_GAP = 20;   // 정상 갭은 0.3~4원대. 20원이 넘으면 글 오류로 보고 제외
 var BANK_CACHE_SEC = 300;    // 은행 고시 캐시 5분
 
@@ -196,8 +195,9 @@ function parseTossPage_(html) {
   }
   items.sort(function (a, b) { return a.post_id - b.post_id; });
   var sane = items.filter(function (x) { return !x.suspect; });
-  var hist = sane.slice().reverse().slice(0, TOSS_HISTORY_MAX);
-  if (!hist.length) return null;
+  /* 최신 글 하나만 내려준다 (과거 이력 미사용, 2026-12-20 사용자 지시) */
+  if (!sane.length) return null;
+  var latest = sane[sane.length - 1];
   var now = new Date();
   return {
     source: TOSS_SOURCE,
@@ -205,8 +205,7 @@ function parseTossPage_(html) {
     page_url: TOSS_PAGE,
     fetched_at: Utilities.formatDate(now, 'Asia/Seoul', "yyyy-MM-dd'T'HH:mm:ssXXX"),
     fetched_epoch: Math.floor(now.getTime() / 1000),
-    latest: hist[0],
-    history: hist,
+    latest: latest,
     suspects_excluded: items.length - sane.length
   };
 }
