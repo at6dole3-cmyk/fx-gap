@@ -19,9 +19,16 @@
   `os.execv(sys.executable, [sys.executable, *sys.argv])` 로 즉시 새 코드로 재기동한다.
   `.env`·상태 파일·토큰 캐시는 건드리지 않으며, 검증 실패·불량 다운로드·네트워크 오류면 기존 코드로 계속 동작한다.
   버전·해시 메타는 `fx-broker-rates/version.json`. 끄기: `--no-auto-update`.
+- **은행 8곳 · 시장 환율 자동 갱신(2026-12-21 추가)**: `--loop` 실행 중 **별도 스레드**가 60초(`--bank-rates-interval`)마다
+  시장 3통화(Yahoo Finance) + 은행 8곳 고시(마이뱅크) + 토스·카뱅 최신 글을 모아
+  `scripts/fetch_rates.py` 와 **같은 schema 1 문서(`data/rates.json`)**를 만들어 `fx-gap` **`data` 브랜치**에 커밋한다.
+  GitHub Actions 5분 크론이 35~45분씩 밀려도 웹앱의 KEB하나·8개 은행 환율표가 1분 안에 최신으로 유지된다.
+  값이 바뀌었거나 원격 파일이 오래됐을 때만 푸시하고(409 충돌 시 sha 재조회 1회 재시도),
+  3초 증권사 환율 조회·텔레그램 즉시 알림 루프와는 스레드·타임아웃·예외 격리로 분리돼 있다.
+  끄기: `--no-bank-rates`.
 - 표준 라이브러리만 사용(pip install 불필요) · Windows / macOS / Linux 공용
 - **API 키·시크릿·계좌번호·텔레그램 봇 토큰은 미니 PC `.env` 에만** 있고 올리는 JSON·로그에 남기지 않는다
-- `fx-gap` main(페이지)에는 커밋하지 않는다 → GitHub Pages 재빌드 없음
+- `fx-gap` main(페이지)에는 커밋하지 않는다 → GitHub Pages 재빌드 없음(`broker-data` · `data` 브랜치만 갱신)
 
 ## 증권사별로 읽는 공식 API
 
@@ -63,13 +70,34 @@ python fx_broker_rates.py --once             # 지금 1회 수집·변동 푸시
 python fx_broker_rates.py --once --dry-run   # 수집만 하고 JSON 출력 (푸시·텔레그램 안 함)
 python fx_broker_rates.py --test-telegram    # 텔레그램 연결 테스트 발송 (5_텔레그램_테스트.bat)
 python fx_broker_rates.py --status           # 자격증명·알림 규칙·마지막 푸시 확인 (비밀값은 가림)
-python -m pytest -q tests                    # 단위 테스트 84개
+python -m pytest -q tests                    # 단위 테스트 127개
 ```
 
 주요 옵션: `--interval 3`(최소 3) · `--min-push-interval 10` · `--toss-interval 12` ·
 `--rules-sync-interval 30` · `--update-interval-sec 30`(자동 업데이트 확인 주기) · `--no-auto-update` ·
+`--bank-rates-interval 60`(은행·시장 환율 갱신 주기, 최소 15) · `--no-bank-rates` ·
 `--rules-file PATH` · `--no-remote-rules` · `--no-telegram` ·
 `--local-out PATH` · `--state-file PATH` · `--env-file PATH` · `--root DIR` · `--log PATH` · `--http-timeout 10` · `--no-parallel`.
+
+## 은행 8곳 · 시장 환율 자동 갱신 — `data/data/rates.json`
+
+fx-gap 웹앱은 은행 8곳 고시·시장 환율을 `at6dole3-cmyk/fx-gap` **`data` 브랜치의 `data/rates.json`**
+(`https://raw.githubusercontent.com/at6dole3-cmyk/fx-gap/data/data/rates.json`)에서 60초마다 읽는다.
+원래는 GitHub Actions(`refresh-rates`, `*/5 * * * *`)가 5분마다 만들었는데, 크론이 밀리면 35~45분씩 멈춰서
+하나은행 등 은행 환율표가 오래된 값으로 남았다. 그래서 미니 PC가 같은 문서를 60초마다 직접 올린다.
+
+| 항목 | 내용 |
+|---|---|
+| 실행 | `--loop` 를 켜면 `fx-bank-rates` **데몬 스레드**가 즉시 1회 → 60초(`--bank-rates-interval`, 최소 15)마다 반복. 3초 증권사·텔레그램 루프는 이 스레드를 기다리지 않음(요청 타임아웃 10~20초, 예외는 스레드 안에서 로그만) |
+| 수집 | 시장 3통화 = Yahoo Finance chart API(`KRW=X`·`JPYKRW=X`·`EURKRW=X`, `interval=1m&range=1d`) · 은행 8곳 = 마이뱅크 `exchange.mibank.me/bank?bank_cd=…`(0.7초 간격) · 토스·카뱅 = `t.me/s/toss_and_kakaobank` 최신 글 |
+| 문서 | `scripts/fetch_rates.py` 와 **같은 schema 1**: `schema`, `generated_at`, `generated_epoch`, `market_source`, `bank_source`, `currencies`, `market`(USD/JPY/EUR), `bank_list`(005 KEB하나 → 023 SC제일 8곳 전체), `toss_kakao`(최신 1건, `toss`/`kakao`/`gap`/`cheaper`/`kind`/`suspect`), `bank_changed` |
+| 푸시 | `GET /repos/at6dole3-cmyk/fx-gap/contents/data/rates.json?ref=data` 로 현재 `sha`·문서를 읽어 내용 지문(`generated_at`·`fetched_at` 같은 시각만 다른 부분 제외)이 바뀌었거나 원격 파일이 120초보다 오래됐을 때만 `PUT`(`branch: data`). 값이 그대로면 커밋하지 않음 |
+| 충돌 | `409`(Actions 가 동시에 `data` 브랜치를 force push 한 경우)이면 최신 `sha` 를 다시 읽어 1회 재시도. 그 사이 같은 내용이 이미 올라갔으면 `unchanged` 로 종료 |
+| 실패 | 은행 1곳·통화 1개 조회 실패 → 직전 고시(원격 문서·직전 성공값)를 그대로 유지해 은행이 표에서 사라지지 않게 함. 시장 USD 와 은행 고시를 모두 못 받으면 그 회차는 건너뜀. GitHub 403/429 → 30초→60→…최대 600초 backoff |
+| 흔적 | 성공 시 로그 `은행 환율 푸시: fx-gap data/data/rates.json 갱신 완료 · 은행 8곳 · 시장 3통화 …`, 마지막으로 올린 사본 `fx_bank_rates_last.json`, `--status` 에 스케줄·마지막 푸시 표시. `.env` 는 기존 `GH_PAT`(fx-gap Contents 쓰기) 그대로 사용 |
+
+- `fx-gap` **`main` 브랜치는 건드리지 않는다**(Pages 재빌드 없음). Actions 는 그대로 5분마다 돌며 최신 고시로 덮어쓴다.
+- 두 경로가 함께 `data` 브랜치를 쓰므로 `data/rates.json` 의 `generated_epoch` 은 항상 현재 시각이다(웹앱 상태줄 "지연" 표시 방지).
 
 ## 코드 자동 업데이트 — `broker-data/fx-broker-rates/fx_broker_rates.py`
 
@@ -187,16 +215,17 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
 ## 문제 해결
 
 - `TELEGRAM_BOT_TOKEN 이 .env 에 없어 알림을 보내지 못했습니다` → 기존 런처 `.env` 에 `TELEGRAM_BOT_TOKEN=...` 추가 후 `5_텔레그램_테스트.bat`
-- `GH_PAT 이 없어 푸시하지 못했습니다` → 기존 런처 `.env` 의 `GH_PAT` 확인
+- `GH_PAT 이 없어 푸시하지 못했습니다` → 기존 런처 `.env` 의 `GH_PAT` 확인 (`data/rates.json` 커밋도 같은 `GH_PAT` 사용)
+- `! 은행 환율 갱신: GitHub rates.json 커밋 실패(HTTP 403) …` → `GH_PAT` 에 fx-gap 저장소 Contents: Read and write 권한 필요. 403·429 면 30초부터 최대 600초 backoff 하며 3초 증권사 감시는 계속
 - `GitHub 파일 커밋 실패(HTTP 403) …` → 토큰이 fine-grained 라면 fx-gap 저장소 Contents: Read and write 권한 / 403·429 면 자동 backoff
 - `한투 토큰 발급 제한(HTTP 403) — 65초 후 재시도` → 정상 동작(1분 1회 제한 회피). 65초 뒤 자동 재시도
 - `하나증권 no_key` → `.env` 에 `HANA_APP_KEY` / `HANA_APP_SECRET` 추가 후 `4_환율연동_상태.bat`
-- 로그: `fx_broker_rates.log` (1MB 넘으면 뒤쪽만 남김) · 마지막 수집본 `fx_broker_rates_last.json` · 상태 `fx_broker_rates_state.json`
+- 로그: `fx_broker_rates.log` (1MB 넘으면 뒤쪽만 남김) · 마지막 수집본 `fx_broker_rates_last.json` · 마지막 은행 환율 푸시본 `fx_bank_rates_last.json` · 상태 `fx_broker_rates_state.json`
 
 ## 파일
 
 ```
-fx_broker_rates.py              수집·변동 푸시·텔레그램 알림·원격 규칙 동기화·자동 업데이트 본체
+fx_broker_rates.py              수집·변동 푸시·텔레그램 알림·원격 규칙 동기화·자동 업데이트·은행/시장 환율 갱신 본체
 version.json                    자동 업데이트용 버전·sha256 메타
 telegram_rules.json             알림 규칙 로컬 폴백(원본은 broker-data/data/telegram_rules.json)
 1_환율연동_시작.bat              3초 반복 시작(최소화 창 · 30초마다 자동 업데이트 확인)
@@ -206,8 +235,10 @@ telegram_rules.json             알림 규칙 로컬 폴백(원본은 broker-dat
 5_텔레그램_테스트.bat            텔레그램 테스트 발송
 README_사용법.txt               미니 PC용 안내
 tests/test_fx_broker_rates.py   기본 단위 테스트 16개
-tests/test_upgrade.py           업그레이드 단위 테스트 26개
+tests/test_upgrade.py           업그레이드 단위 테스트 29개
 tests/test_rule_schedule.py     규칙별 요일·시간대 필터 단위 테스트 11개
 tests/test_weekend_notify.py    주말(토 09:00~월 06:00) 알림·notify_on_change 단위 테스트 13개
 tests/test_auto_update.py       자동 업데이트 단위 테스트 18개
+tests/test_telegram_ack.py      텔레그램 답장(확인) 시 반복 중지 단위 테스트 18개
+tests/test_bank_rates.py        은행 8곳·시장 환율(data/rates.json) 갱신 단위 테스트 22개
 ```

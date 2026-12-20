@@ -1,18 +1,30 @@
 {
   "schema": 1,
   "name": "fx-broker-rates",
-  "version": "2026.12.21.1",
-  "updated_at": "2026-12-21T06:40:00+09:00",
+  "version": "2026.12.21.2",
+  "updated_at": "2026-12-21T08:56:53+09:00",
   "repo": "at6dole3-cmyk/fx-gap",
   "branch": "broker-data",
   "path": "fx-broker-rates/fx_broker_rates.py",
-  "sha256": "7a6c64349278de7b760ffe68522ed17577b2332c8b3e99d73cec07e8746207d8",
-  "size": 151947,
+  "sha256": "614b8dbdfb91dc360dfbcd936474089e772195d866242a30329b33f87e028bb8",
+  "size": 183283,
   "auto_update": {
     "interval_sec": 30,
     "check": "ETag / If-None-Match (304 = unchanged)",
     "validate": "ast.parse + py_compile + required markers",
     "apply": "temp file in same folder -> os.replace -> os.execv(sys.executable, [sys.executable, *sys.argv])",
     "note": "미니 PC의 --loop 클라이언트가 이 파일의 ETag를 30초마다 확인해 바뀌면 검증 후 교체·재시작합니다. 실패 시 기존 코드로 계속 동작합니다."
+  },
+  "bank_rates": {
+    "interval_sec": 60,
+    "branch": "data",
+    "path": "data/rates.json",
+    "banks": 8,
+    "currencies": [
+      "USD",
+      "JPY",
+      "EUR"
+    ],
+    "note": "--loop 실행 중 별도 스레드가 60초마다 scripts/fetch_rates.py와 같은 schema 1의 data/rates.json(시장 3통화+은행 8곳+토스·카뱅)을 만들어 data 브랜치에 올립니다. 변경·지연 시에만 PUT, 409면 sha 재조회 1회 재시도."
   }
 }
