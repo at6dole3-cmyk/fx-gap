@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "updated_at": "2026-12-20T16:40:00+09:00",
+  "enabled": true,
+  "cooldown_sec": 60,
+  "note": "fx-gap 미니 PC 텔레그램 알림 규칙. GitHub at6dole3-cmyk/fx-gap · broker-data 브랜치 · data/telegram_rules.json 을 고치면 미니 PC가 30초 안에 자동 반영합니다. target_below/target_above/jump_won/broker_gap_won 은 enabled:true 로 바꾸고 숫자를 채우면 켜집니다.",
+  "target_below": {
+    "enabled": false,
+    "value": 1320.0,
+    "broker": "any",
+    "cooldown_sec": 300
+  },
+  "target_above": {
+    "enabled": false,
+    "value": 1350.0,
+    "broker": "any",
+    "cooldown_sec": 300
+  },
+  "jump_won": {
+    "enabled": false,
+    "threshold_won": 3.0,
+    "broker": "any",
+    "cooldown_sec": 120
+  },
+  "broker_gap_won": {
+    "enabled": false,
+    "threshold_won": 3.0,
+    "cooldown_sec": 300
+  },
+  "cross_gap_rules": [
+    {
+      "id": "kis_vs_kakaobank_2won",
+      "enabled": true,
+      "left": "kis",
+      "right": "kakaobank",
+      "min_abs_diff_won": 2.0,
+      "cooldown_sec": 120
+    },
+    {
+      "id": "toss_vs_kakaobank_2won",
+      "enabled": true,
+      "left": "toss",
+      "right": "kakaobank",
+      "min_abs_diff_won": 2.0,
+      "cooldown_sec": 120
+    }
+  ]
+}
