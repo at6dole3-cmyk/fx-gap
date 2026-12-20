@@ -16,7 +16,7 @@
   var LIVE_JSONP = cfg.liveJsonp || null; // Google Apps Script JSONP 프록시(선택)
   var TICK_MS = 5000;            // 자동 갱신 기본 간격 5초
   var MAX_BACKOFF_MS = 60000;    // 연속 실패 시 최대 대기 60초
-  var LIVE_TIMEOUT_MS = 9000;    // Apps Script 응답 대기
+  var LIVE_TIMEOUT_MS = 11000;   // Apps Script 응답 대기(보통 1~4초, 드물게 10초 안팎)
   var SNAP_EVERY_MS = 60000;     // 프록시가 살아 있으면 스냅샷은 60초마다
   var STALE_MIN = 10;            // 은행 고시가 이보다 오래되면 브라우저가 직접 받아온다
   var CLIENT_EVERY_MS = 300000;  // 브라우저가 은행 고시를 직접 받아오는 최소 간격(5분)
