@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-21T07:53:41+09:00",
- "generated_epoch": 1797807221,
+ "generated_at": "2026-12-21T07:53:57+09:00",
+ "generated_epoch": 1797807237,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -43,15 +43,15 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1365.5,
-   "rate_kind": "applied",
-   "rate_label": "환전 적용환율(달러 살 때)",
-   "rate_label_en": "FX applied rate (buy USD)",
+   "rate": 1349.9,
+   "rate_kind": "base",
+   "rate_label": "기준환율",
+   "rate_label_en": "Base rate",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "ust31301 · /api/us/exchange (exch_tp=1)",
-   "message": "기준환율 조회 실패 → 환율 조회 사용 · 고시환율"
+   "api": "ust21120 · /api/us/acnt (exrt_tp=0)",
+   "message": ""
   },
   {
    "id": "hana",
