@@ -887,7 +887,7 @@
         return null;
       }).finally(function () { state.livePending = false; });
     }
-    var liveHealthy = LIVE_JSONP && state.liveOkAt && (now - state.liveOkAt < 20000) && now >= (state.liveSkipUntil || 0);
+    var liveHealthy = live && state.liveOkAt && (now - state.liveOkAt < 20000);
     var needSnap = !liveHealthy || (now - (state.lastSnapAt || 0) > SNAP_EVERY_MS);
     var snap = null;
     if (needSnap) {
