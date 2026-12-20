@@ -63,7 +63,7 @@ python fx_broker_rates.py --once             # 지금 1회 수집·변동 푸시
 python fx_broker_rates.py --once --dry-run   # 수집만 하고 JSON 출력 (푸시·텔레그램 안 함)
 python fx_broker_rates.py --test-telegram    # 텔레그램 연결 테스트 발송 (5_텔레그램_테스트.bat)
 python fx_broker_rates.py --status           # 자격증명·알림 규칙·마지막 푸시 확인 (비밀값은 가림)
-python -m pytest -q tests                    # 단위 테스트 68개
+python -m pytest -q tests                    # 단위 테스트 71개
 ```
 
 주요 옵션: `--interval 3`(최소 3) · `--min-push-interval 10` · `--toss-interval 12` ·
@@ -78,7 +78,7 @@ GitHub `at6dole3-cmyk/fx-gap` `broker-data` 브랜치에 푸시하기만 해도 
 
 | 단계 | 동작 |
 |---|---|
-| 확인 | `--loop` 중 30초마다(`--update-interval-sec 30`) `GET /repos/at6dole3-cmyk/fx-gap/contents/fx-broker-rates/fx_broker_rates.py?ref=broker-data` (`Accept: application/vnd.github.raw`, `GH_PAT` 인증 · 토큰 없으면 `raw.githubusercontent.com`). `If-None-Match: <etag>` → 변경 없으면 **304**(내려받지 않음, 부하 0) |
+| 확인 | `--loop` 중 30초마다(`--update-interval-sec 30`) `GET /repos/at6dole3-cmyk/fx-gap/contents/fx-broker-rates/fx_broker_rates.py?ref=broker-data` (`Accept: application/vnd.github.raw`, `GH_PAT` 인증 · 토큰 없거나 401/403 이면 `raw.githubusercontent.com` 으로 우회). `If-None-Match: <etag>` → 변경 없으면 **304**(내려받지 않음, 부하 0) |
 | 검증 | 200 이면 현재 파일과 sha256 비교 → 다르면 `ast.parse` + `py_compile.compile(doraise=True)` + 필수 표식(`def main(`, `if __name__ == "__main__":`) 검사. 문법 오류·불완전 다운로드 거부 |
 | 교체 | 같은 폴더 임시 파일에 쓰고 한 번 더 컴파일 → 기존 파일을 `fx_broker_rates.py.bak` 로 백업 → `os.replace(tmp, fx_broker_rates.py)` (원자적). `.env`·상태 파일·토큰 캐시는 그대로 |
 | 재시작 | 루프 탈출 → PID 파일·잠금 소켓(47831) 정리 → `os.execv(sys.executable, [sys.executable, *sys.argv])`. Windows 에서도 같은 창·같은 인자로 재기동 |
@@ -106,10 +106,16 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
   "jump_won": {"enabled": false, "threshold_won": 3.0, "broker": "any", "cooldown_sec": 120},
   "broker_gap_won": {"enabled": false, "threshold_won": 3.0, "cooldown_sec": 300},
   "cross_gap_rules": [
-    {"id": "kis_vs_kakaobank_2won", "enabled": true, "left": "kis", "right": "kakaobank",
-     "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 60},
+    {"id": "kis_vs_kakaobank_2won_morning", "enabled": true, "left": "kis", "right": "kakaobank",
+     "min_abs_diff_won": 2.0, "cooldown_sec": 30, "repeat_sec": 30,
+     "schedule": {"windows": [{"days": ["mon","tue","wed","thu","fri","sat","sun"],
+                               "start": "06:00", "end": "08:50"}]}},
+    {"id": "kis_vs_kakaobank_2won_other", "enabled": true, "left": "kis", "right": "kakaobank",
+     "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 60,
+     "schedule": {"windows": [{"days": ["mon","tue","wed","thu","fri","sat","sun"],
+                               "start": "08:50", "end": "06:00"}]}},
     {"id": "toss_vs_kakaobank_2won", "enabled": true, "left": "toss", "right": "kakaobank",
-     "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 60},
+     "min_abs_diff_won": 2.0, "cooldown_sec": 120},
     {"id": "meritz_vs_kakaobank_3won", "enabled": true, "left": "meritz", "right": "kakaobank",
      "min_abs_diff_won": 3.0, "cooldown_sec": 60, "repeat_sec": 60,
      "schedule": {"windows": [{"days": ["mon","tue","wed","thu","fri"],
@@ -117,6 +123,10 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
   ]
 }
 ```
+
+- 한투↔카뱅 2원 갭은 하루를 두 구간으로 나눠 알린다: `..._morning` 은 매일 **06:00~08:50 KST** (30초마다 재알림),
+  `..._other` 은 매일 **08:50~익일 06:00 KST** (60초마다 재알림). 두 구간은 06:00·08:50 경계에서 겹치거나 비지 않는다.
+  `kis_vs_kakaobank_2won` 하나로는 더 이상 쓰지 않는다.
 
 - `target_below` / `target_above`: `value` 이하/이상 도달. `broker` 는 `any` 또는 `kis`·`meritz`·`kiwoom`·`hana`·`kakaobank`·`toss`.
 - `jump_won`: 직전 성공 값 대비 `threshold_won` 이상 순간 변동. `broker` 기본 `any`(증권사 4곳).
@@ -176,7 +186,7 @@ telegram_rules.json             알림 규칙 로컬 폴백(원본은 broker-dat
 5_텔레그램_테스트.bat            텔레그램 테스트 발송
 README_사용법.txt               미니 PC용 안내
 tests/test_fx_broker_rates.py   기본 단위 테스트 16개
-tests/test_upgrade.py           업그레이드 단위 테스트 24개
+tests/test_upgrade.py           업그레이드 단위 테스트 26개
 tests/test_rule_schedule.py     규칙별 요일·시간대 필터 단위 테스트 11개
-tests/test_auto_update.py       자동 업데이트 단위 테스트 17개
+tests/test_auto_update.py       자동 업데이트 단위 테스트 18개
 ```

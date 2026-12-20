@@ -156,7 +156,7 @@ KIS_TOKEN_RATE_CODES = {"EGW00133", "EGW00134"}
 # data/telegram_rules.json 이 없거나 원격에서 받지 못했을 때의 기본 알림 규칙
 DEFAULT_RULES: dict[str, Any] = {
     "schema": 1,
-    "updated_at": "2026-12-20T16:40:00+09:00",
+    "updated_at": "2026-12-20T22:40:00+09:00",
     "enabled": True,
     "cooldown_sec": 60,
     "note": "fx-gap 미니 PC 텔레그램 알림 규칙. GitHub at6dole3-cmyk/fx-gap · broker-data 브랜치 · data/telegram_rules.json 을 고치면 미니 PC가 30초 안에 자동 반영합니다. target_below/target_above/jump_won/broker_gap_won 은 enabled:true 로 바꾸고 숫자를 채우면 켜집니다.",
@@ -165,8 +165,14 @@ DEFAULT_RULES: dict[str, Any] = {
     "jump_won": {"enabled": False, "threshold_won": 3.0, "broker": "any", "cooldown_sec": 120},
     "broker_gap_won": {"enabled": False, "threshold_won": 3.0, "cooldown_sec": 300},
     "cross_gap_rules": [
-        {"id": "kis_vs_kakaobank_2won", "enabled": True, "left": "kis", "right": "kakaobank",
-         "min_abs_diff_won": 2.0, "cooldown_sec": 120},
+        {"id": "kis_vs_kakaobank_2won_morning", "enabled": True, "left": "kis", "right": "kakaobank",
+         "min_abs_diff_won": 2.0, "cooldown_sec": 30, "repeat_sec": 30,
+         "schedule": {"windows": [{"days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+                                   "start": "06:00", "end": "08:50"}]}},
+        {"id": "kis_vs_kakaobank_2won_other", "enabled": True, "left": "kis", "right": "kakaobank",
+         "min_abs_diff_won": 2.0, "cooldown_sec": 60, "repeat_sec": 60,
+         "schedule": {"windows": [{"days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+                                   "start": "08:50", "end": "06:00"}]}},
         {"id": "toss_vs_kakaobank_2won", "enabled": True, "left": "toss", "right": "kakaobank",
          "min_abs_diff_won": 2.0, "cooldown_sec": 120},
         {"id": "meritz_vs_kakaobank_3won", "enabled": True, "left": "meritz", "right": "kakaobank",
@@ -2172,6 +2178,7 @@ class SelfUpdater:
         self.updated_sha = ""          # 마지막으로 교체 설치한 파일의 sha256
         self.remote_sha = ""           # 마지막으로 받은 원격 파일의 sha256
         self.rejected_sha = ""         # 문법 검증에서 거부한 원격 파일의 sha256
+        self.token_disabled = False     # Contents API 토큰이 401/403 이면 이번 실행은 raw URL 로 우회
 
     def _request(self, token: str) -> Resp:
         headers: dict[str, str] = {"User-Agent": USER_AGENT}
@@ -2200,8 +2207,16 @@ class SelfUpdater:
             return False
         self.last_attempt = now
         token = (token or "").strip()
+        if self.token_disabled:
+            token = ""
         try:
             r = self._request(token)
+            if token and r.status in (401, 403):
+                # GH_PAT 이 Contents 읽기에 못 쓰는 토큰이면 토큰 없이 공개 raw URL 로 우회
+                self.token_disabled = True
+                self.etag = ""
+                token = ""
+                r = self._request(token)
         except Exception as exc:  # noqa: BLE001
             self.error = f"원격 코드 조회 오류: {type(exc).__name__}: {exc}"[:160]
             self.last_status = 0
