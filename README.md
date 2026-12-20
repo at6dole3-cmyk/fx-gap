@@ -1,19 +1,21 @@
-# 실시간 환율 · 8개 은행 GAP 비교 (fx-gap)
+# 실시간 환율 · 8개 은행 GAP 비교 (fx-gap) — 개인용·비공개
 
 달러(USD-KRW)·엔화(JPY-KRW 100엔)·유로(EUR-KRW) **실시간 시장 환율**과
-KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 **8개 은행 기준환율**을 한 화면에서 비교하는 무료 웹앱입니다.
+KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 **8개 은행 기준환율**, 텔레그램 공개 채널 `@toss_and_kakaobank`의 **토스뱅크·카카오뱅크 달러 환율**을 한 화면에서 비교하는 개인용 웹앱입니다.
 
-- 라이브: https://at6dole3-cmyk.github.io/fx-gap/
+- 라이브: https://at6dole3-cmyk.github.io/fx-gap/ (잠금 화면 → 개인 접근 키 필요)
 - 저장소: https://github.com/at6dole3-cmyk/fx-gap
+- **비공개 처리(2026-12-20)**: `noindex, nofollow`, `robots.txt` 전면 Disallow, `sitemap.xml` 삭제, 루트 홈·다른 앱의 링크 제거, AdSense·GA4 제거. 잠금 해제 키는 저장소에 적지 않으며 `assets/app.js`에는 SHA-256 해시만 둔다(`?k=<키>` 또는 잠금 화면 입력, localStorage 유지). 정적 GitHub Pages라 서버 인증이 아니라 프런트 잠금임에 주의.
 
 ## 화면
 
+- **토스 · 카카오뱅크 달러 환율 카드**(상단, 전체 보기·달러 탭): 텔레그램 공개 채널 `@toss_and_kakaobank`의 가장 최근 토스·카뱅 환율, 토스-카뱅 갭(원), 방향(🟡 토스 쌈 / 🔵 카뱅 쌈), 게시 시각·확인 시각, **하나은행 매매기준율 대비 차이(원)**, 최근 이력 10건(최근 20건 보관). 갭 20원 이상인 글은 봇 오류(이상치)로 보고 제외한다.
 - 통화 탭(전체 / 달러 / 엔화 100엔 / 유로) — 첫 화면은 3통화 전체
 - 통화별 시세 카드: 현재가·전일 대비·등락률·고가/저가·시세 시각
 - 은행 표: **은행 | 기준환율 | GAP | 현찰 살 때 | 현찰 팔 때 | 기준일자 | 기준시간**
   - GAP = 시장 환율 − 은행 기준환율 (마이너스 파랑 / 플러스 빨강)
   - 현찰 살 때 최저 은행 `살 때 유리`, 현찰 팔 때 최고 은행 `팔 때 유리` 배지
-- 새로고침 버튼 + **자동 갱신 30초** 토글(화면이 보일 때만 동작)
+- 새로고침 버튼 + **자동 갱신 5초**(일시정지/재개 버튼). 화면이 보일 때만 동작하고, 연속 실패 시 5→10→20→40→60초 지수 백오프
 - **증권사 기준환율 (달러)** — 8개 은행 표 아래에 메리츠·한국투자·키움·하나증권의 원/달러 기준환율을 GAP·구분·고시 시각과 함께 표시(달러 USD 섹션에만). 미니 PC가 5분마다 각 증권사 Open API에서 기준환율만 읽어 `broker-data` 브랜치로 올린다
 - 우대율 환전 계산기: 통화·살 때/팔 때·금액·우대율(0~100%) → 8개 은행 적용환율과 필요/받는 원화 비교
 
@@ -21,14 +23,17 @@ KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 **8개 은
 
 | 값 | 출처 | 갱신 |
 |---|---|---|
-| 시장 환율 (USD/JPY/EUR) | Yahoo Finance chart API (`KRW=X`, `JPYKRW=X`, `EURKRW=X`) | 5분마다 수집(시세 자체는 실시간 값) |
-| 은행 고시 | 마이뱅크 `exchange.mibank.me/bank?bank_cd=…` (8개 은행) | 5분마다 수집 |
+| 시장 환율 (USD/JPY/EUR) | Yahoo Finance (프록시는 spark API 1회, 스냅샷은 chart API) | 프록시 5초(light) / 스냅샷 5분 수집 |
+| 토스·카뱅 달러 환율 | 텔레그램 공개 미리보기 `https://t.me/s/toss_and_kakaobank` HTML 파싱 | 프록시 5초(light) / 스냅샷 Actions 수집 |
+| 은행 고시 | 마이뱅크 `exchange.mibank.me/bank?bank_cd=…` (8개 은행) | 프록시는 5분 캐시, 브라우저 직접 수집, Actions 수집 |
 | 기준환율(매매기준율) | `(현찰 살 때 + 현찰 팔 때) / 2` — 은행 고시 두 값의 중간값 | 위와 같음 |
 | 증권사 기준환율 (USD) | 미니 PC가 메리츠(`GET /forex/v1/rates` → `deal_stnd_exrt`) · 한국투자(`TTTC2101R` → `bass_exrt`, 실패 시 `FHKST03030100` 원/달러 시세) · 키움(`ust21120` `crnc_rt` 기준환율, 실패 시 `ust31301` 환전 적용환율) · 하나(`POST /v1/overseas/markets/candles/daily` FX `USDKRWSMBS` 일별 종가) Open API 호출 | 미니 PC에서 5분마다 → `broker-data` 브랜치 `data/broker_rates.json` |
 
 - **브라우저 직접 수집**: 스냅샷이 10분 넘게 오래되면 페이지가 마이뱅크 은행별 고시를 직접 받아온다(마이뱅크는 CORS `*` 허용). 새로고침 버튼을 누르면 즉시 다시 받아온다. 그래서 은행 표는 GitHub 스케줄이 밀려도 계속 최신이다.
 - **시장 시세는 스냅샷에 실린 Yahoo 값**을 쓴다(브라우저에서 Yahoo는 CORS로 막힘). 시세 시각을 카드에 표시하고, 60분 넘게 지난 값이면 표 아래에 `시세 기준·이후 변동 미반영`을 붙인다.
-- 깃허브 스케줄은 부하가 크면 실행을 건너뛴다(공개 저장소의 `*/5` 워크플로가 하루 수십 번만 도는 사례가 보고됨). 시장 시세를 촘촘히 갱신하려면 아래 Apps Script 프록시를 붙이는 쪽이 확실하다.
+- **실시간 프록시(Apps Script)는 `?light=1` 모드**를 쓴다: Yahoo spark 1회 + 텔레그램 1회 = UrlFetch 2회/요청. 5초 폴링은 하루 20,000회 한도 안에서 쓰도록 화면을 볼 때만 돌고, 프록시가 연속 실패하면 60초까지 백오프하며 스냅샷으로 내려간다. 은행 고시(마이뱅크 8회)는 프록시에서 5분간 CacheService 캐시. 병합 로직은 `assets/app.js`의 `apply()` 참고.
+
+- 깃허브 스케줄은 부하가 크면 실행을 건너뛴다(공개 저장소의 `*/5` 워크플로가 하루 수십 번만 도는 사례가 보고됨). 5초 시세는 Apps Script 프록시가 담당한다.
 - `data/rates.json` — 사이트가 읽는 스냅샷. `.github/workflows/refresh.yml`이 **5분마다** `data` 브랜치에 단일 커밋으로 밀어 넣고(force push, Pages 빌드 없음), 사이트는 `raw.githubusercontent.com/.../data/data/rates.json`을 읽는다. 실패하면 같은 출처의 `data/rates.json`(main, 마지막 은행 고시 변동 시점)으로 되돌아간다.
 - `main` 커밋은 **은행 고시가 실제로 바뀐 때만** 일어난다(Pages 빌드 10회/시간 한도 보호).
 - **증권사 기준환율 `data/broker_rates.json`**: 사이트는 `raw.githubusercontent.com/.../broker-data/data/broker_rates.json`을 먼저 읽고, 없으면 같은 출처의 `data/broker_rates.json`(main, '연동 대기' 기본값)으로 떨어진다. `broker-data` 브랜치는 미니 PC 스크립트(`minipc/fx_broker_rates.py`)가 GitHub Contents API로 갱신하며 main·Pages 빌드는 건드리지 않는다. **API 키·시크릿·계좌번호는 JSON에 넣지 않고 숫자·종류·시각·상태만 올린다.**
@@ -38,7 +43,14 @@ KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 **8개 은
 
 - `?cur=USD|JPY|EUR` — 특정 통화만 보기
 - `?theme=dark` — 기기 설정과 무관하게 다크 테마 강제 (기본은 기기 설정을 따름)
-- `?lang=ko|en` — 화면 언어. `?lang=en`으로 영문 화면을 바로 열고, 토글로 바꾼 언어는 `localStorage`(`fxgap.lang`)에 저장된다. 예: https://at6dole3-cmyk.github.io/fx-gap/?lang=en
+- `?lang=ko|en` — 화면 언어
+- `?k=<개인 접근 키>` — 잠금 해제 링크(키는 저장소·README에 적지 않음). 한 번 열면 localStorage(`fxgap.unlock`)에 해제 표시가 남고 주소의 `k`는 지워진다. 푸터 `🔒 잠금`으로 다시 잠글 수 있다.
+
+## 비공개·잠금
+
+- `index.html`·`privacy.html`: `<meta name="robots" content="noindex, nofollow, noarchive">`
+- `robots.txt`: `User-agent: * / Disallow: /`, `sitemap.xml` 삭제
+- 상단 토스·카뱅 카드와 기본 화면은 잠금 전에는 불러오지 않는다. 다만 **서버 인증이 아닌 프런트 잠금**이며, GitHub Pages·공개 저장소의 한계상 소스와 `data` 브랜치 JSON은 직접 주소를 알면 읽을 수 있다(데이터 용량·실질 보안은 아님).
 
 ## 언어(한국어/영문)
 
@@ -71,13 +83,15 @@ scripts/fetch_rates.py 수집기 (Actions에서 실행, 로컬 테스트 가능)
 .github/workflows/refresh.yml  5분 주기 갱신
 apps-script/Code.gs   선택: JSONP 프록시
 privacy.html          개인정보처리방침
-manifest.webmanifest / sitemap.xml / robots.txt
+manifest.webmanifest / robots.txt (sitemap.xml 은 비공개 처리로 삭제)
 ```
 
-## SEO·수익화
+## 비공개 처리(2026-12-20)
 
-GA4 `G-SS4XHXTT4M`, AdSense `ca-pub-5570971405350442`, 네이버 서치어드바이저 메타,
-JSON-LD(`WebApplication`·`FAQPage`), `sitemap.xml`, `robots.txt` 포함.
+- 루트 홈(`at6dole3-cmyk.github.io`)의 소개 카드·푸터 링크·sitemap에서 제거
+- `gaja-korea`의 fx-gap 링크 제거(데이터 피드 자체는 그대로 사용)
+- `fx-gap`: noindex + robots Disallow + sitemap 삭제 + 외부 푸터 링크·AdSense·GA4 제거 + 프런트 잠금
+- GitHub Actions 스냅샷(`data` 브랜치)은 `gaja-korea`가 환율 피드로 계속 읽으므로 유지한다.
 
 ## 주의
 

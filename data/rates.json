@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-19T10:29:41+09:00",
- "generated_epoch": 1797643781,
+ "generated_at": "2026-12-20T11:52:38+09:00",
+ "generated_epoch": 1797735158,
  "market_source": "Yahoo Finance",
  "bank_source": "마이뱅크 은행 고시(exchange.mibank.me)",
  "currencies": [
@@ -15,14 +15,14 @@
    "label": "달러",
    "unit": 1,
    "symbol": "KRW=X",
-   "price": 1344.02,
+   "price": 1347.0,
    "prev": 1339.86,
-   "change": 4.16,
-   "pct": 0.3105,
-   "day_high": 1344.02,
+   "change": 7.14,
+   "pct": 0.5329,
+   "day_high": 1347.0,
    "day_low": 1344.02,
-   "quote_epoch": 1797642827,
-   "quote_time": "2026-12-19T10:13:47+09:00"
+   "quote_epoch": 1797651051,
+   "quote_time": "2026-12-19T12:30:51+09:00"
   },
   "JPY": {
    "code": "JPY",
@@ -35,8 +35,8 @@
    "pct": 0.1208,
    "day_high": 833.5,
    "day_low": 824.3,
-   "quote_epoch": 1797632745,
-   "quote_time": "2026-12-19T07:25:45+09:00"
+   "quote_epoch": 1797632891,
+   "quote_time": "2026-12-19T07:28:11+09:00"
   },
   "EUR": {
    "code": "EUR",
@@ -49,8 +49,8 @@
    "pct": -0.2576,
    "day_high": 1445.5,
    "day_low": 1430.1,
-   "quote_epoch": 1797632745,
-   "quote_time": "2026-12-19T07:25:45+09:00"
+   "quote_epoch": 1797632891,
+   "quote_time": "2026-12-19T07:28:11+09:00"
   }
  },
  "bank_list": [
@@ -197,9 +197,9 @@
   {
    "code": "011",
    "name": "NH농협",
-   "date": "2026-12-19",
-   "time": "03:16",
-   "quoted_at": "2026-12-19T03:16:00+09:00",
+   "date": "2026-12-20",
+   "time": "00:06",
+   "quoted_at": "2026-12-20T00:06:00+09:00",
    "USD": {
     "unit": 1,
     "base": 1345.0,
@@ -279,5 +279,224 @@
    }
   }
  ],
+ "toss_kakao": {
+  "source": "텔레그램 공개 채널 @toss_and_kakaobank (토스/카뱅)",
+  "channel_url": "https://t.me/toss_and_kakaobank",
+  "page_url": "https://t.me/s/toss_and_kakaobank",
+  "fetched_at": "2026-12-20T11:52:50+09:00",
+  "fetched_epoch": 1797735170,
+  "latest": {
+   "post_id": 110227,
+   "url": "https://t.me/toss_and_kakaobank/110227",
+   "posted_at": "2026-12-20T11:11:35+09:00",
+   "toss": 1346.69,
+   "kakao": 1345.63,
+   "gap": 1.06,
+   "cheaper": "kakao",
+   "kind": "gap",
+   "suspect": false
+  },
+  "history": [
+   {
+    "post_id": 110227,
+    "url": "https://t.me/toss_and_kakaobank/110227",
+    "posted_at": "2026-12-20T11:11:35+09:00",
+    "toss": 1346.69,
+    "kakao": 1345.63,
+    "gap": 1.06,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110225,
+    "url": "https://t.me/toss_and_kakaobank/110225",
+    "posted_at": "2026-12-20T10:15:50+09:00",
+    "toss": 1346.69,
+    "kakao": 1345.63,
+    "gap": 1.06,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110224,
+    "url": "https://t.me/toss_and_kakaobank/110224",
+    "posted_at": "2026-12-20T07:15:18+09:00",
+    "toss": 1346.69,
+    "kakao": 1345.63,
+    "gap": 1.06,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110223,
+    "url": "https://t.me/toss_and_kakaobank/110223",
+    "posted_at": "2026-12-20T04:15:06+09:00",
+    "toss": 1346.69,
+    "kakao": 1345.63,
+    "gap": 1.06,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110222,
+    "url": "https://t.me/toss_and_kakaobank/110222",
+    "posted_at": "2026-12-20T01:14:59+09:00",
+    "toss": 1346.69,
+    "kakao": 1345.63,
+    "gap": 1.06,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110221,
+    "url": "https://t.me/toss_and_kakaobank/110221",
+    "posted_at": "2026-12-19T22:14:57+09:00",
+    "toss": 1346.69,
+    "kakao": 1345.63,
+    "gap": 1.06,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110220,
+    "url": "https://t.me/toss_and_kakaobank/110220",
+    "posted_at": "2026-12-19T19:14:57+09:00",
+    "toss": 1346.69,
+    "kakao": 1345.63,
+    "gap": 1.06,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110219,
+    "url": "https://t.me/toss_and_kakaobank/110219",
+    "posted_at": "2026-12-19T15:51:52+09:00",
+    "toss": 1346.65,
+    "kakao": 1345.63,
+    "gap": 1.02,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110218,
+    "url": "https://t.me/toss_and_kakaobank/110218",
+    "posted_at": "2026-12-19T06:52:55+09:00",
+    "toss": 1345.69,
+    "kakao": 1345.37,
+    "gap": 0.32,
+    "cheaper": "kakao",
+    "kind": "shrink",
+    "suspect": false
+   },
+   {
+    "post_id": 110217,
+    "url": "https://t.me/toss_and_kakaobank/110217",
+    "posted_at": "2026-12-19T06:45:29+09:00",
+    "toss": 1345.63,
+    "kakao": 1344.52,
+    "gap": 1.11,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110216,
+    "url": "https://t.me/toss_and_kakaobank/110216",
+    "posted_at": "2026-12-19T06:42:48+09:00",
+    "toss": 1345.63,
+    "kakao": 1344.74,
+    "gap": 0.89,
+    "cheaper": "kakao",
+    "kind": "shrink",
+    "suspect": false
+   },
+   {
+    "post_id": 110215,
+    "url": "https://t.me/toss_and_kakaobank/110215",
+    "posted_at": "2026-12-19T06:41:59+09:00",
+    "toss": 1345.63,
+    "kakao": 1344.46,
+    "gap": 1.17,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110214,
+    "url": "https://t.me/toss_and_kakaobank/110214",
+    "posted_at": "2026-12-19T06:35:58+09:00",
+    "toss": 1345.33,
+    "kakao": 1344.36,
+    "gap": 0.97,
+    "cheaper": "kakao",
+    "kind": "shrink",
+    "suspect": false
+   },
+   {
+    "post_id": 110213,
+    "url": "https://t.me/toss_and_kakaobank/110213",
+    "posted_at": "2026-12-19T06:34:33+09:00",
+    "toss": 1345.33,
+    "kakao": 1343.98,
+    "gap": 1.35,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110212,
+    "url": "https://t.me/toss_and_kakaobank/110212",
+    "posted_at": "2026-12-19T06:21:36+09:00",
+    "toss": 1345.1,
+    "kakao": 1343.07,
+    "gap": 2.03,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110211,
+    "url": "https://t.me/toss_and_kakaobank/110211",
+    "posted_at": "2026-12-19T06:15:10+09:00",
+    "toss": 1344.77,
+    "kakao": 1343.16,
+    "gap": 1.61,
+    "cheaper": "kakao",
+    "kind": "gap",
+    "suspect": false
+   },
+   {
+    "post_id": 110209,
+    "url": "https://t.me/toss_and_kakaobank/110209",
+    "posted_at": "2026-12-19T04:02:31+09:00",
+    "toss": 1342.62,
+    "kakao": 1343.49,
+    "gap": 0.87,
+    "cheaper": "toss",
+    "kind": "shrink",
+    "suspect": false
+   },
+   {
+    "post_id": 110208,
+    "url": "https://t.me/toss_and_kakaobank/110208",
+    "posted_at": "2026-12-19T04:01:51+09:00",
+    "toss": 1342.38,
+    "kakao": 1343.49,
+    "gap": 1.11,
+    "cheaper": "toss",
+    "kind": "gap",
+    "suspect": false
+   }
+  ],
+  "suspects_excluded": 1
+ },
  "bank_changed": true
 }

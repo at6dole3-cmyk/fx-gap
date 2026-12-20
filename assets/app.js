@@ -14,9 +14,14 @@
     { id: 'hana', name: '하나증권', name_en: 'Hana Securities' }
   ];
   var LIVE_JSONP = cfg.liveJsonp || null; // Google Apps Script JSONP 프록시(선택)
-  var TICK_MS = 30000;
-  var STALE_MIN = 10;          // 스냅샷이 이보다 오래되면
-  var CLIENT_EVERY_MS = 300000; // 브라우저가 은행 고시를 직접 받아오는 최소 간격(5분)
+  var TICK_MS = 5000;            // 자동 갱신 기본 간격 5초
+  var MAX_BACKOFF_MS = 60000;    // 연속 실패 시 최대 대기 60초
+  var LIVE_TIMEOUT_MS = 9000;    // Apps Script 응답 대기
+  var SNAP_EVERY_MS = 60000;     // 프록시가 살아 있으면 스냅샷은 60초마다
+  var STALE_MIN = 10;            // 은행 고시가 이보다 오래되면 브라우저가 직접 받아온다
+  var CLIENT_EVERY_MS = 300000;  // 브라우저가 은행 고시를 직접 받아오는 최소 간격(5분)
+  var LOCK_HASH = '088a08c1eab92f1d8af3961f0b05ac3b53c7ad8c4c0c802d139a84603201ad26'; // 접근 키의 SHA-256 (키 자체는 저장하지 않음)
+  var LOCK_KEY = 'fxgap.unlock';
   var BANK_LIST = [['005', 'KEB하나'], ['004', '국민은행'], ['003', '기업은행'], ['020', '우리은행'],
                    ['088', '신한은행'], ['011', 'NH농협'], ['032', '부산은행'], ['023', 'SC제일']];
 
@@ -37,7 +42,7 @@
 
   var I18N = {
     ko: {
-      'seo.title': '실시간 환율 · 8개 은행 고시환율 GAP 비교 | 달러·엔화·유로',
+      'seo.title': '환율 대시보드 · 개인용',
       'seo.desc': '달러·엔화(100엔)·유로 실시간 시장 환율과 KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 8개 은행의 기준환율을 한 화면에서 비교합니다. 은행별 GAP(시장환율-은행 기준환율)과 기준일자·기준시간, 메리츠·한국투자·키움·하나증권 달러 기준환율, 우대율 환전 계산기까지 무료로.',
       'seo.ogTitle': '실시간 환율 · 8개 은행 고시환율 GAP 비교 (달러·엔화·유로)',
       'seo.ogDesc': '시장 환율과 8개 은행 기준환율의 차이(GAP)를 한 화면에서. 달러·엔화·유로 3통화, 우대율 환전 계산기 포함.',
@@ -47,8 +52,19 @@
       'lang.aria': '언어 선택',
       'refresh': '새로고침',
       'refresh.title': '지금 새로고침',
-      'auto': '자동 30초',
-      'auto.title': '30초마다 자동으로 갱신',
+      'auto': '자동 5초',
+      'auto.title': '5초마다 자동으로 갱신',
+      'pause': '일시정지',
+      'resume': '재개',
+      'pause.title': '자동 갱신 일시정지 / 재개',
+      'js.paused': '일시정지됨',
+      'js.backoff': '연속 실패 {n}회 · 백오프 {s}초',
+      'lock.title': '개인용 페이지입니다',
+      'lock.sub': '접근 키를 입력해 주세요.',
+      'lock.placeholder': '접근 키',
+      'lock.btn': '열기',
+      'lock.err': '키가 맞지 않습니다.',
+      'lock.note': '검색에는 노출되지 않는 개인용 화면입니다.',
       'tabs.aria': '통화 선택',
       'tab.all': '전체 보기',
       'tab.usd': '달러 USD',
@@ -73,12 +89,14 @@
       'guide.p2': '<b>어디서 바꾸는 게 유리할까?</b> 달러를 살 때는 <b>현찰 살 때 환율이 가장 낮은 은행</b>, 달러를 팔 때는 <b>현찰 팔 때 환율이 가장 높은 은행</b>이 유리합니다. 표에서 그 은행에 <span class="badge buy">살 때 유리</span> <span class="badge sell">팔 때 유리</span> 배지를 붙였습니다. 고시 시각이 오래된 은행은 실제 창구 환율과 차이가 클 수 있습니다.',
       'guide.faq': '자주 묻는 질문',
       'guide.brokers': '<b>증권사 기준환율은?</b> 미니 PC에서 도는 메리츠·한국투자·키움·하나증권 Open API에서 달러(USD) 기준환율만 5분마다 받아 은행 표 아래에 보여 줍니다. 증권사마다 부르는 기준이 달라 구분을 함께 적었습니다.',
+      'guide.toss': '<b>토스·카뱅 카드는?</b> 텔레그램 공개 채널 <b>@toss_and_kakaobank</b>에 새로 올라온 토스뱅크·카카오뱅크 달러 환율을 5초마다 확인해 보여 줍니다. 🟡는 토스가, 🔵는 카뱅이 더 싼 쪽이고, 초록색 <b>더 쌈</b> 배지가 붙은 쪽이 그 시점에 유리합니다. 하나은행 매매기준율과의 차이도 함께 계산합니다(음수 = 하나보다 낮아 더 싸게 삼).',
       'guide.q1': '<b>은행 기준환율은 언제 바뀌나요?</b> 은행마다 하루 여러 차례 고시를 갱신합니다. 주말·공휴일에는 금요일 마지막 고시가 유지됩니다.',
       'guide.q2': '<b>시장 환율은 어디서 오나요?</b> Yahoo Finance의 원달러·엔원·유로원 시세를 사용합니다. 증권·은행 앱의 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.',
       'guide.q3': '<b>은행 고시는 어디서 오나요?</b> 마이뱅크의 은행별 고시(현찰 살 때·팔 때)를 모아 기준환율을 계산하며, 몇 분 간격으로 자동 갱신됩니다.',
       'guide.q4': '<b>엔화는 왜 100엔 기준인가요?</b> 1엔 가치가 작아 국내 은행이 100엔 단위로 고시하기 때문입니다. 이 화면의 엔화 표와 계산기도 100엔 기준입니다.',
       'guide.note': '<b>면책 고지</b> 이 사이트의 환율은 공개 정보를 자동 수집한 참고값입니다. 실제 거래 환율은 은행·증권사 고시, 우대율, 수수료, 거래 시각에 따라 달라지며, 투자·환전 판단의 최종 책임은 이용자에게 있습니다. 수집 지연이나 외부 사이트 변경으로 표시값이 실제와 다를 수 있습니다.',
-      'foot.brand': 'Max Drive · 실시간 환율 · 은행 GAP',
+      'foot.brand': 'Max Drive · 환율 대시보드 (개인용)',
+      'foot.lock': '🔒 잠금',
       'foot.ipo': '📈 공모주 청약 계산기',
       'foot.exam': '⚡ 전기기사·기술사 암기장',
       'foot.tools': '🗂 도구 모음',
@@ -148,10 +166,33 @@
       'js.br.error': '조회 실패',
       'js.br.unsupported': '미지원',
       'js.br.pending': '연동 대기',
-      'js.br.foot': '증권사 기준환율은 <b>미니 PC</b>가 메리츠·한국투자·키움·하나증권 Open API에서 달러(USD)만 읽어 5분마다 올립니다. GAP = 시장 환율 − 증권사 환율. 증권사마다 기준(매매기준율·증거금 기준환율·일별 환율 등)이 달라 <b>구분</b> 칸을 함께 보세요. API 키는 공개 저장소에 저장하지 않으며, 실제 환전·환전 우대율은 증권사 앱에서 확인하세요.'
+      'js.br.foot': '증권사 기준환율은 <b>미니 PC</b>가 메리츠·한국투자·키움·하나증권 Open API에서 달러(USD)만 읽어 5분마다 올립니다. GAP = 시장 환율 − 증권사 환율. 증권사마다 기준(매매기준율·증거금 기준환율·일별 환율 등)이 달라 <b>구분</b> 칸을 함께 보세요. API 키는 공개 저장소에 저장하지 않으며, 실제 환전·환전 우대율은 증권사 앱에서 확인하세요.',
+      'js.tk.title': '토스 · 카카오뱅크 달러 환율',
+      'js.tk.posted': '게시',
+      'js.tk.toss': '토스',
+      'js.tk.kakao': '카뱅',
+      'js.tk.best': '더 쌈',
+      'js.tk.cheaperToss': '🟡 토스가 {gap}원 더 쌈',
+      'js.tk.cheaperKakao': '🔵 카뱅이 {gap}원 더 쌈',
+      'js.tk.same': '토스 · 카뱅 같은 환율',
+      'js.tk.hana': '하나은행 매매기준율 <b>{hana}</b> ({when} 고시) 대비 — 토스 <b class="{tcls}">{tdiff}</b> · 카뱅 <b class="{kcls}">{kdiff}</b>',
+      'js.tk.hanaNote': '(음수 = 하나 기준환율보다 낮아 더 싸게 삼)',
+      'js.tk.history': '최근 이력',
+      'js.tk.th.time': '게시 시각',
+      'js.tk.th.toss': '토스',
+      'js.tk.th.kakao': '카뱅',
+      'js.tk.th.gap': '갭',
+      'js.tk.th.dir': '더 싼 곳',
+      'js.tk.dir.toss': '🟡 토스',
+      'js.tk.dir.kakao': '🔵 카뱅',
+      'js.tk.dir.same': '같음',
+      'js.tk.loading': '토스·카뱅 환율을 불러오는 중…',
+      'js.tk.none': '토스·카뱅 환율을 아직 받지 못했습니다.',
+      'js.tk.foot': '출처: 텔레그램 공개 채널 <a href="{url}" target="_blank" rel="noopener">@toss_and_kakaobank</a> · 게시 {posted} · 확인 {checked} · 5초마다 자동 확인{suspect}',
+      'js.tk.suspect': ' · 이상치 {n}건 제외'
     },
     en: {
-      'seo.title': 'Live KRW Exchange Rate · 8 Korean Banks GAP',
+      'seo.title': 'FX Dashboard · Private',
       'seo.desc': 'Compare the live USD, JPY (per 100) and EUR market rates with the base rates of 8 Korean banks — KEB Hana, KB Kookmin, IBK, Woori, Shinhan, NH Nonghyup, BNK Busan and SC First — including each bank GAP, rate date and time, and a discount-rate exchange calculator. Free.',
       'seo.ogTitle': 'Live KRW Exchange Rate · 8 Korean Banks GAP',
       'seo.ogDesc': 'See how far each of 8 Korean bank base rates sits from the live market rate (GAP) on one screen. USD, JPY (per 100) and EUR, plus a discount-rate calculator.',
@@ -161,8 +202,19 @@
       'lang.aria': 'Language',
       'refresh': 'Refresh',
       'refresh.title': 'Refresh now',
-      'auto': 'Auto 30s',
-      'auto.title': 'Refresh automatically every 30 seconds',
+      'auto': 'Auto 5s',
+      'auto.title': 'Refresh automatically every 5 seconds',
+      'pause': 'Pause',
+      'resume': 'Resume',
+      'pause.title': 'Pause / resume auto refresh',
+      'js.paused': 'Paused',
+      'js.backoff': '{n} failed · backoff {s}s',
+      'lock.title': 'Private page',
+      'lock.sub': 'Enter your access key.',
+      'lock.placeholder': 'Access key',
+      'lock.btn': 'Open',
+      'lock.err': 'That key is not right.',
+      'lock.note': 'A personal screen that is kept out of search.',
       'tabs.aria': 'Select currency',
       'tab.all': 'All',
       'tab.usd': 'USD',
@@ -187,12 +239,14 @@
       'guide.p2': '<b>Where is it cheapest to exchange?</b> When you buy foreign currency, the bank with the <b>lowest cash buy rate</b> wins; when you sell, the bank with the <b>highest cash sell rate</b>. Those banks carry a <span class="badge buy">Best Buy</span> <span class="badge sell">Best Sell</span> badge in the table. A bank whose published rate is old may differ from its actual counter rate.',
       'guide.faq': 'Frequently asked questions',
       'guide.brokers': '<b>What are the broker base rates?</b> A mini PC reads only the USD/KRW base rate from the Meritz, Korea Investment (KIS), Kiwoom and Hana Open APIs every 5 minutes and shows them under the bank table. Each broker defines its rate slightly differently, so the type is shown alongside.',
+      'guide.toss': '<b>Toss · Kakaobank card</b> checks the public Telegram channel <b>@toss_and_kakaobank</b> every 5 seconds for the latest Toss Bank and KakaoBank USD rate. 🟡 means Toss is cheaper, 🔵 means KakaoBank is cheaper, and the green <b>cheaper</b> badge marks the better one at that moment. The difference against KEB Hana\u2019s base rate is shown too (negative = lower, cheaper to buy).',
       'guide.q1': '<b>When do bank base rates change?</b> Each bank republishes several times a day. At weekends and on holidays the last Friday publication stays in place.',
       'guide.q2': '<b>Where does the market rate come from?</b> We use Yahoo Finance quotes for USD/KRW, JPY/KRW and EUR/KRW. Securities and banking apps can differ by a few decimal places because of their reference close.',
       'guide.q3': '<b>Where do the bank rates come from?</b> We collect each bank\u2019s published cash buy and sell rates from Mibank and derive the base rate, refreshed every few minutes.',
       'guide.q4': '<b>Why is JPY quoted per 100?</b> One yen is small, so Korean banks publish yen per 100. The JPY table and calculator here use 100 yen too.',
       'guide.note': '<b>Disclaimer</b> The rates on this site are reference values collected automatically from public sources. Actual transaction rates depend on the bank or broker quote, the discount rate, fees and the time of the trade; the final responsibility for investment or exchange decisions rests with you. Displayed values may differ from reality because of collection delays or changes to external sites.',
-      'foot.brand': 'Max Drive · Live KRW Exchange Rate · Bank GAP',
+      'foot.brand': 'Max Drive · FX Dashboard (private)',
+      'foot.lock': '🔒 Lock',
       'foot.ipo': '📈 IPO Subscription Calculator',
       'foot.exam': '⚡ Electrician Exam Flashcards',
       'foot.tools': '🗂 All tools',
@@ -262,7 +316,30 @@
       'js.br.error': 'Failed',
       'js.br.unsupported': 'Not supported',
       'js.br.pending': 'Pending',
-      'js.br.foot': 'Broker base rates are published by a <b>mini PC</b> that reads only the USD/KRW rate from the Meritz, Korea Investment (KIS), Kiwoom and Hana Open APIs every 5 minutes. GAP = market rate − broker rate. Each broker defines its rate a little differently (deal base rate, margin base rate, daily rate) so see the <b>Type</b> column. API keys are never stored in this public repository — confirm actual exchange rates and discounts in your broker app.'
+      'js.br.foot': 'Broker base rates are published by a <b>mini PC</b> that reads only the USD/KRW rate from the Meritz, Korea Investment (KIS), Kiwoom and Hana Open APIs every 5 minutes. GAP = market rate − broker rate. Each broker defines its rate a little differently (deal base rate, margin base rate, daily rate) so see the <b>Type</b> column. API keys are never stored in this public repository — confirm actual exchange rates and discounts in your broker app.',
+      'js.tk.title': 'Toss · KakaoBank USD rate',
+      'js.tk.posted': 'Posted',
+      'js.tk.toss': 'Toss',
+      'js.tk.kakao': 'KakaoBank',
+      'js.tk.best': 'Cheaper',
+      'js.tk.cheaperToss': '🟡 Toss is {gap} KRW cheaper',
+      'js.tk.cheaperKakao': '🔵 KakaoBank is {gap} KRW cheaper',
+      'js.tk.same': 'Toss and KakaoBank are the same',
+      'js.tk.hana': 'vs KEB Hana base rate <b>{hana}</b> (quoted {when}) — Toss <b class="{tcls}">{tdiff}</b> · KakaoBank <b class="{kcls}">{kdiff}</b>',
+      'js.tk.hanaNote': '(negative = lower than Hana, cheaper to buy)',
+      'js.tk.history': 'Recent history',
+      'js.tk.th.time': 'Posted',
+      'js.tk.th.toss': 'Toss',
+      'js.tk.th.kakao': 'KakaoBank',
+      'js.tk.th.gap': 'Gap',
+      'js.tk.th.dir': 'Cheaper',
+      'js.tk.dir.toss': '🟡 Toss',
+      'js.tk.dir.kakao': '🔵 KakaoBank',
+      'js.tk.dir.same': 'Same',
+      'js.tk.loading': 'Loading Toss · KakaoBank rates…',
+      'js.tk.none': 'No Toss · KakaoBank rates received yet.',
+      'js.tk.foot': 'Source: public Telegram channel <a href="{url}" target="_blank" rel="noopener">@toss_and_kakaobank</a> · posted {posted} · checked {checked} · auto-checked every 5s{suspect}',
+      'js.tk.suspect': ' · {n} outlier(s) excluded'
     }
   };
 
@@ -309,6 +386,7 @@
     each('[data-i18n-html]', function (n) { var v = t(n.getAttribute('data-i18n-html')); if (v) n.innerHTML = v; });
     each('[data-i18n-title]', function (n) { n.setAttribute('title', t(n.getAttribute('data-i18n-title'))); });
     each('[data-i18n-aria]', function (n) { n.setAttribute('aria-label', t(n.getAttribute('data-i18n-aria'))); });
+    each('[data-i18n-placeholder]', function (n) { n.setAttribute('placeholder', t(n.getAttribute('data-i18n-placeholder'))); });
   }
 
   function each(sel, fn) {
@@ -343,18 +421,88 @@
     return (LANG === 'en' && BANK_EN[b.code]) ? BANK_EN[b.code] : b.name;
   }
 
+  /* ── 개인용 잠금 게이트 (정적 페이지 프런트 잠금) ─────────────
+     키 자체는 저장하지 않고 SHA-256 해시만 비교한다.
+     ?k=<키> 로 열거나 잠금 화면에 키를 넣으면 localStorage 에 해제 표시를 남긴다. */
+  function sha256Hex(ascii) {
+    function rr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    var K = [1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993, 2453635748, 2870763221,
+      3624381080, 310598401, 607225278, 1426881987, 1925078388, 2162078206, 2614888103, 3248222580,
+      3835390401, 4022224774, 264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986,
+      2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711, 113926993, 338241895,
+      666307205, 773529912, 1294757372, 1396182291, 1695183700, 1986661051, 2177026350, 2456956037,
+      2730485921, 2820302411, 3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344,
+      430227734, 506948616, 659060556, 883997877, 958139571, 1322822218, 1537002063, 1747873779,
+      1955562222, 2024104815, 2227730452, 2361852424, 2428436474, 2756734187, 3204031479, 3329325298];
+    var H = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];
+    var s = unescape(encodeURIComponent(String(ascii)));
+    var bytes = [];
+    for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i));
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    for (var sh = 56; sh >= 0; sh -= 8) bytes.push(Math.floor(bitLen / Math.pow(2, sh)) & 0xff);
+    var w = new Array(64);
+    for (var off = 0; off < bytes.length; off += 64) {
+      for (var j = 0; j < 16; j++) w[j] = (bytes[off + j * 4] << 24) | (bytes[off + j * 4 + 1] << 16) | (bytes[off + j * 4 + 2] << 8) | bytes[off + j * 4 + 3];
+      for (var j2 = 16; j2 < 64; j2++) {
+        var s0 = rr(w[j2 - 15], 7) ^ rr(w[j2 - 15], 18) ^ (w[j2 - 15] >>> 3);
+        var s1 = rr(w[j2 - 2], 17) ^ rr(w[j2 - 2], 19) ^ (w[j2 - 2] >>> 10);
+        w[j2] = (w[j2 - 16] + s0 + w[j2 - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (var k = 0; k < 64; k++) {
+        var S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[k] + w[k]) | 0;
+        var S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var hex = '';
+    for (var n = 0; n < 8; n++) hex += ('00000000' + (H[n] >>> 0).toString(16)).slice(-8);
+    return hex;
+  }
+  function isUnlocked() {
+    try { return localStorage.getItem(LOCK_KEY) === LOCK_HASH; } catch (e) { return false; }
+  }
+  function persistUnlock() {
+    try { localStorage.setItem(LOCK_KEY, LOCK_HASH); } catch (e) {}
+  }
+  function tryKey(key) {
+    var k = String(key || '').trim();
+    if (!k) return false;
+    return sha256Hex(k) === LOCK_HASH;
+  }
+
   var state = {
     data: null,
     brokers: null,
     brokerDigest: '',
     cur: 'ALL',
-    auto: true,
+    paused: false,
+    inflight: false,
+    livePending: false,
+    liveFailStreak: 0,
+    liveSkipUntil: 0,
+    liveOkAt: 0,
+    lastSnapAt: 0,
+    toss: null,
+    marketEpoch: 0,
+    bankEpoch: 0,
+    banksAt: 0,
+    unlocked: false,
     calcCur: 'USD',
     calcMode: 'buy',
     calcAmount: { USD: 1000, JPY: 100000, EUR: 1000 },
     discount: 50,
     nextAt: null,
     failCount: 0,
+    failStreak: 0,
     lastOkAt: null
   };
 
@@ -382,6 +530,12 @@
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '–';
     return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function hhmmss(iso) {
+    if (!iso) return '–';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '–';
+    return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(iso) {
@@ -460,7 +614,8 @@
         return fetchJSON(BROKER_SNAPSHOT_LOCAL + '?t=' + Date.now(), 5000)
           .then(function (b) { return applyBrokers(b, 'local'); })
           .catch(function () { return false; });
-      });
+      })
+      .finally(function () { state.lastBrokerAt = Date.now(); });
   }
 
   function brokerList() {
@@ -564,18 +719,75 @@
     return block;
   }
 
+  /* 부분 페이로드(시장만·은행만·토스만)도 받아 상태에 합친다.
+     opts.force: 최초 로컬 스냅샷·브라우저 직접 수집을 강제 적용 */
   function apply(data, opts) {
-    if (!data || !data.market || !data.bank_list) return false;
-    if (!newer(data, state.data) && !(opts && opts.force)) return false;
-    if (opts && opts.source) state.source = opts.source;
-    state.data = data;
+    opts = opts || {};
+    if (!data || typeof data !== 'object' || data.error) return false;
+    var hasMarket = !!(data.market && data.market.USD);
+    var hasBanks = !!(data.bank_list && data.bank_list.length);
+    var hasToss = !!(data.toss_kakao && data.toss_kakao.latest);
+    if (!hasMarket && !hasBanks && !hasToss) return false;
+    var epoch = Number(data.generated_epoch) || 0;
+    var d = state.data;
+    if (!d) {
+      d = state.data = {
+        schema: data.schema || 2,
+        currencies: data.currencies || ['USD', 'JPY', 'EUR'],
+        market: null,
+        bank_list: [],
+        generated_at: null,
+        generated_epoch: 0
+      };
+    }
+    var changed = false;
+    if (hasMarket && (!d.market || opts.force || epoch >= (state.marketEpoch || 0))) {
+      var m = data.market;
+      if (d.market) {
+        Object.keys(d.market).forEach(function (cur) {
+          var prev = d.market[cur] || {}, next = m[cur] || {};
+          if (next.day_high === undefined || next.day_high === null) next.day_high = prev.day_high;
+          if (next.day_low === undefined || next.day_low === null) next.day_low = prev.day_low;
+        });
+      }
+      if (JSON.stringify(m) !== JSON.stringify(d.market)) { d.market = m; changed = true; }
+      state.marketEpoch = Math.max(state.marketEpoch || 0, epoch);
+      if (data.market_source) d.market_source = data.market_source;
+    }
+    if (hasBanks && (opts.force || !d.bank_list.length || epoch >= (state.bankEpoch || 0))) {
+      if (JSON.stringify(data.bank_list) !== JSON.stringify(d.bank_list)) {
+        d.bank_list = data.bank_list;
+        if (data.bank_source) d.bank_source = data.bank_source;
+        state.banksAt = Math.max(state.banksAt || 0, epoch ? epoch * 1000 : Date.now());
+        changed = true;
+      }
+      state.bankEpoch = Math.max(state.bankEpoch || 0, epoch);
+      if (opts.source === 'direct' && data.bank_source) {
+        d.bank_source = data.bank_source;
+        state.banksAt = Date.now();
+        changed = true;
+      }
+    }
+    if (hasToss && (!state.toss || opts.force || (data.toss_kakao.fetched_epoch || 0) >= (state.toss.fetched_epoch || 0))) {
+      var digest = JSON.stringify(data.toss_kakao);
+      var prevDigest = state.tossDigest || '';
+      if (digest !== prevDigest) { state.toss = data.toss_kakao; state.tossDigest = digest; changed = true; }
+    }
+    if (hasMarket && epoch > (d.generated_epoch || 0)) {
+      d.generated_at = data.generated_at || new Date(epoch * 1000).toISOString();
+      d.generated_epoch = epoch;
+    }
+    if (opts.source && (changed || opts.source === 'live' || !state.source)) state.source = opts.source;
     state.lastOkAt = new Date();
     state.failCount = 0;
-    render();
+    state.failStreak = 0;
+    if (changed && state.unlocked) render();
     return true;
   }
 
   function load(initial) {
+    if (state.inflight) return Promise.resolve(null);
+    state.inflight = true;
     setBusy(true);
     var chain;
     if (initial) {
@@ -587,7 +799,14 @@
     } else {
       chain = fetchLive();
     }
-    return chain;
+    return chain.catch(function () {
+      state.failCount++;
+      state.failStreak++;
+    }).finally(function () {
+      state.inflight = false;
+      if (state.failStreak > 0) state.nextAt = Date.now() + currentInterval();
+      setBusy(false);
+    });
   }
 
   /* 스냅샷이 오래됐을 때 브라우저가 마이뱅크 은행 고시를 직접 받아온다 (CORS 허용 확인됨) */
@@ -640,57 +859,82 @@
     return item;
   }
 
+  function noteLiveFail() {
+    state.liveFailStreak = (state.liveFailStreak || 0) + 1;
+    state.liveSkipUntil = Date.now() + Math.min(TICK_MS * Math.pow(2, state.liveFailStreak), MAX_BACKOFF_MS);
+  }
+
   function fetchLive() {
-    /* Apps Script 응답은 4~20초로 들쭉날쭉하다. 프록시는 넉넉히 기다리되,
-       스냅샷은 2.5초 뒤에 따로 시작해 먼저 도착하는 쪽으로 화면을 갱신한다.
-       늦게 온 프록시 값이 더 새 값이면 apply()의 newer() 검사로 그대로 반영된다. */
+    /* light=1: Apps Script가 시장 3통화(spark 1회) + 토스·카뱅(t.me 1회)만 내려준다.
+       5초마다 프록시를 사는 구조라 응답이 1~4초면 바로 반영된다.
+       프록시가 살아 있으면 스냅샷은 60초에 한 번만 읽고, 프록시가 실패하면 스냅샷으로 내려간다.
+       프록시 연속 실패·전체 실패는 지수 백오프(5→10→20→40→60초)로 간격을 늘린다. */
+    var now = Date.now();
     var live = null;
-    if (LIVE_JSONP) {
-      live = jsonp(LIVE_JSONP + '?t=' + Date.now(), 15000).then(function (payload) {
-        return (payload && apply(payload, { source: 'live' })) ? 'live' : null;
-      }).catch(function () { return null; });
+    if (LIVE_JSONP && !state.livePending && now >= (state.liveSkipUntil || 0)) {
+      state.livePending = true;
+      live = jsonp(LIVE_JSONP + '?light=1&t=' + now, LIVE_TIMEOUT_MS).then(function (payload) {
+        if (payload && !payload.error && apply(payload, { source: 'live' })) {
+          state.liveFailStreak = 0;
+          state.liveSkipUntil = 0;
+          state.liveOkAt = Date.now();
+          return 'live';
+        }
+        noteLiveFail();
+        return null;
+      }).catch(function () {
+        noteLiveFail();
+        return null;
+      }).finally(function () { state.livePending = false; });
     }
-    var snap = new Promise(function (resolve) { setTimeout(resolve, LIVE_JSONP ? 2500 : 0); })
-      .then(function () {
-        return fetchJSON(SNAPSHOT_LIVE + '?t=' + Date.now(), 8000)
-          .then(function (d) { return apply(d, { source: 'snapshot' }) ? 'snapshot' : 'same'; })
-          .catch(function () {
-            return fetchJSON(SNAPSHOT_LOCAL + '?t=' + Date.now(), 6000)
-              .then(function (d) { return apply(d, { source: 'local' }) ? 'local' : 'same'; });
-          });
-      });
-    return (live ? Promise.race([live, snap]) : snap).then(function (src) {
+    var liveHealthy = LIVE_JSONP && state.liveOkAt && (now - state.liveOkAt < 20000) && now >= (state.liveSkipUntil || 0);
+    var needSnap = !liveHealthy || (now - (state.lastSnapAt || 0) > SNAP_EVERY_MS);
+    var snap = null;
+    if (needSnap) {
+      snap = new Promise(function (resolve) { setTimeout(resolve, live ? 1000 : 0); })
+        .then(function () {
+          return fetchJSON(SNAPSHOT_LIVE + '?t=' + Date.now(), 8000)
+            .then(function (d) { state.lastSnapAt = Date.now(); return apply(d, { source: 'snapshot' }) ? 'snapshot' : null; })
+            .catch(function () {
+              return fetchJSON(SNAPSHOT_LOCAL + '?t=' + Date.now(), 6000)
+                .then(function (d) { return apply(d, { source: 'local' }) ? 'local' : null; })
+                .catch(function () { return null; });
+            });
+        });
+    }
+    var race;
+    if (live && snap) race = Promise.race([live, snap]);
+    else if (live) race = live;
+    else if (snap) race = snap;
+    else race = Promise.resolve(null);
+    return race.then(function (src) {
+      if (src) { state.failCount = 0; state.failStreak = 0; }
+      else { state.failCount++; state.failStreak++; }
       maybeFetchDirect();
       drawStatus();
       return src;
-    }).catch(function () {
-      state.failCount++;
-      drawStatus();
-    }).finally(function () { setBusy(false); });
+    });
   }
 
   function maybeFetchDirect() {
-    if (!state.data) return;
+    if (!state.data || !state.data.market) return;
     var forced = !!state.clientForce;
     state.clientForce = false;
-    if (!forced && ageMinutes(state.data.generated_at) < STALE_MIN) return;
+    var banksAgeMin = state.banksAt ? (Date.now() - state.banksAt) / 60000 : Infinity;
+    if (!forced && banksAgeMin < STALE_MIN) return;
     if (state.clientBusy) return;
     var guard = forced ? 60000 : CLIENT_EVERY_MS;
     if (state.lastClientAt && (Date.now() - state.lastClientAt) < guard) return;
     state.clientBusy = true;
     fetchBankRatesDirect().then(function (rows) {
       if (!rows) return;
-      var merged = {
-        schema: state.data.schema || 1,
+      apply({
+        schema: 2,
         generated_at: new Date().toISOString(),
         generated_epoch: Math.floor(Date.now() / 1000),
-        market_source: state.data.market_source,
         bank_source: '마이뱅크 은행 고시(브라우저 직접)',
-        currencies: state.data.currencies,
-        market: state.data.market,
         bank_list: rows
-      };
-      apply(merged, { force: true, source: 'direct' });
+      }, { force: true, source: 'direct' });
     }).finally(function () { state.clientBusy = false; });
   }
 
@@ -740,12 +984,23 @@
     return md + ' ' + best.time;
   }
 
+  function currentInterval() {
+    if (!state.failStreak) return TICK_MS;
+    return Math.min(TICK_MS * Math.pow(2, state.failStreak), MAX_BACKOFF_MS);
+  }
+
   function tickCountdown() {
     var net = $('statusNet');
     if (!net) return;
-    if (!state.auto || !state.nextAt) { net.textContent = ''; return; }
-    var s = Math.max(0, Math.round((state.nextAt - Date.now()) / 1000));
-    net.textContent = t('js.next') + s + t('js.sec');
+    var out = '';
+    if (state.failStreak > 0) out += t('js.backoff', { n: state.failStreak, s: Math.round(currentInterval() / 1000) });
+    if (state.paused) {
+      net.textContent = (out ? out + ' · ' : '') + t('js.paused');
+      return;
+    }
+    if (!state.nextAt) { net.textContent = out; return; }
+    var s = Math.max(0, Math.ceil((state.nextAt - Date.now()) / 1000));
+    net.textContent = (out ? out + ' · ' : '') + t('js.next') + s + t('js.sec');
   }
 
   /* ── 화면 렌더 ───────────────────────── */
@@ -754,13 +1009,115 @@
     if (!d) return;
     var host = $('sections');
     host.innerHTML = '';
-    ORDER.forEach(function (cur) {
+    host.className = 'grid' + (state.cur === 'ALL' ? '' : ' single');
+    if (state.cur === 'ALL' || state.cur === 'USD') host.appendChild(buildTossBlock());
+    if (d.market) ORDER.forEach(function (cur) {
       if (state.cur !== 'ALL' && state.cur !== cur) return;
       host.appendChild(buildSection(d, cur));
-      if (cur === 'USD' && state.cur === 'ALL') { /* 순서 유지 */ }
     });
     drawStatus();
     renderCalc();
+  }
+
+  function hanaInfo() {
+    var list = (state.data && state.data.bank_list) || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].code === '005' && list[i].USD && typeof list[i].USD.base === 'number') {
+        var b = list[i];
+        var when = b.date ? (((b.date + ' ' + (b.time || '')).trim())) : '';
+        if (when) {
+          var mm = when.slice(5).replace('-', '.');
+          when = mm;
+        }
+        return { base: b.USD.base, when: when || '–' };
+      }
+    }
+    return null;
+  }
+
+  /* ── 토스 · 카카오뱅크 (텔레그램 @toss_and_kakaobank) ───────── */
+  function buildTossBlock() {
+    var tk = state.toss;
+    var sec = el('section', 'sec toss');
+    sec.id = 'tossKakao';
+    sec.setAttribute('aria-labelledby', 'tossTitle');
+    var head = el('div', 'sec-head');
+    var h = el('h2', 'sec-title', t('js.tk.title'));
+    h.id = 'tossTitle';
+    head.appendChild(h);
+    var latest = tk && tk.latest;
+    if (latest) head.appendChild(el('span', 'stamp', t('js.tk.posted') + ' ' + stampText(latest.posted_at)));
+    sec.appendChild(head);
+
+    if (!latest) {
+      sec.appendChild(el('div', 'tk-empty', t('js.tk.loading')));
+      return sec;
+    }
+    var toss = Number(latest.toss), kakao = Number(latest.kakao), gap = Number(latest.gap);
+    var cheaper = latest.cheaper || 'same';
+
+    var rates = el('div', 'tk-rates');
+    [['toss', t('js.tk.toss'), toss], ['kakao', t('js.tk.kakao'), kakao]].forEach(function (row) {
+      var key = row[0];
+      var box = el('div', 'tk-bank' + (cheaper === key ? ' win' : ''));
+      var top = el('div', 'tk-bank-top');
+      top.appendChild(el('span', 'tk-name', row[1]));
+      if (cheaper === key) top.appendChild(el('span', 'tk-win-badge', t('js.tk.best')));
+      box.appendChild(top);
+      box.appendChild(el('div', 'tk-val', fmt(row[2], 2)));
+      rates.appendChild(box);
+    });
+    sec.appendChild(rates);
+
+    var dir = el('div', 'tk-gap ' + (cheaper === 'toss' ? 'toss' : (cheaper === 'kakao' ? 'kakao' : 'same')));
+    if (cheaper === 'same') dir.textContent = t('js.tk.same');
+    else dir.textContent = t(cheaper === 'toss' ? 'js.tk.cheaperToss' : 'js.tk.cheaperKakao', { gap: fmt(gap, 2) });
+    sec.appendChild(dir);
+
+    /* 하나은행 매매기준율 대비 차이 */
+    var hana = hanaInfo();
+    if (hana !== null) {
+      var dt = Math.round((toss - hana.base) * 100) / 100;
+      var dk = Math.round((kakao - hana.base) * 100) / 100;
+      var hrow = el('div', 'tk-hana');
+      hrow.innerHTML = t('js.tk.hana', { hana: fmt(hana.base, 2), when: hana.when, tdiff: signed(dt, 2), kdiff: signed(dk, 2), tcls: cls(dt), kcls: cls(dk) }) +
+        ' <span class="tk-hana-note">' + t('js.tk.hanaNote') + '</span>';
+      sec.appendChild(hrow);
+    }
+
+    /* 최근 이력 (최신이 맨 위) */
+    var hist = tk.history || [];
+    if (hist.length > 1) {
+      var hw = el('div', 'tbl-wrap');
+      var tbl = el('table', 'banks tk-hist');
+      tbl.innerHTML = '<caption>' + t('js.tk.history') + '</caption><thead><tr>' +
+        '<th scope="col">' + t('js.tk.th.time') + '</th><th scope="col">' + t('js.tk.th.toss') + '</th><th scope="col">' + t('js.tk.th.kakao') + '</th>' +
+        '<th scope="col">' + t('js.tk.th.gap') + '</th><th scope="col">' + t('js.tk.th.dir') + '</th></tr></thead>';
+      var tb = el('tbody');
+      hist.slice(0, 10).forEach(function (r) {
+        var tr = el('tr');
+        tr.appendChild(el('td', 'time', stampText(r.posted_at)));
+        tr.appendChild(el('td', 'base' + (r.cheaper === 'toss' ? ' tk-min' : ''), fmt(r.toss, 2)));
+        tr.appendChild(el('td', 'base' + (r.cheaper === 'kakao' ? ' tk-min' : ''), fmt(r.kakao, 2)));
+        tr.appendChild(el('td', 'gap flat', fmt(r.gap, 2)));
+        tr.appendChild(el('td', 'tk-dir', t(r.cheaper === 'toss' ? 'js.tk.dir.toss' : (r.cheaper === 'kakao' ? 'js.tk.dir.kakao' : 'js.tk.dir.same'))));
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb);
+      hw.appendChild(tbl);
+      sec.appendChild(hw);
+    }
+
+    var foot = el('div', 'tbl-foot');
+    var suspect = (tk.suspects_excluded > 0) ? t('js.tk.suspect', { n: tk.suspects_excluded }) : '';
+    foot.innerHTML = t('js.tk.foot', {
+      url: tk.channel_url || 'https://t.me/toss_and_kakaobank',
+      posted: stampText(latest.posted_at),
+      checked: hhmmss(tk.fetched_at),
+      suspect: suspect
+    });
+    sec.appendChild(foot);
+    return sec;
   }
 
   function buildSection(d, cur) {
@@ -929,16 +1286,19 @@
       state.nextAt = Date.now() + TICK_MS;
       state.lastClientAt = 0;
       state.clientForce = true;
+      state.liveSkipUntil = 0;
+      state.liveFailStreak = 0;
       load(false);
       loadBrokers();
     });
 
-    var auto = $('autoToggle');
-    if (auto) auto.addEventListener('change', function () {
-      state.auto = auto.checked;
-      auto.closest('.auto').setAttribute('data-on', state.auto ? '1' : '0');
-      if (state.auto) { state.nextAt = Date.now() + TICK_MS; tickCountdown(); }
-      else { state.nextAt = null; tickCountdown(); }
+    var pauseBtn = $('btnPause');
+    if (pauseBtn) pauseBtn.addEventListener('click', function () { setPaused(!state.paused); });
+
+    var lockBtn = $('btnLock');
+    if (lockBtn) lockBtn.addEventListener('click', function () {
+      try { localStorage.removeItem(LOCK_KEY); } catch (e) {}
+      location.reload();
     });
 
     document.querySelectorAll('.tab').forEach(function (tab) {
@@ -987,26 +1347,46 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && state.auto) { state.nextAt = Date.now() + TICK_MS; load(false); loadBrokers(); }
+      if (!document.hidden && !state.paused) { state.nextAt = Date.now() + TICK_MS; load(false); loadBrokers(); }
     });
+  }
+
+  function setPaused(paused) {
+    state.paused = !!paused;
+    var b = $('btnPause');
+    if (b) b.setAttribute('aria-pressed', String(state.paused));
+    var ic = $('pauseIco'), lb = $('pauseLbl');
+    if (ic) ic.textContent = state.paused ? '▶' : '⏸';
+    if (lb) { lb.setAttribute('data-i18n', state.paused ? 'resume' : 'pause'); lb.textContent = t(state.paused ? 'resume' : 'pause'); }
+    if (state.paused) {
+      state.nextAt = null;
+    } else {
+      state.nextAt = Date.now() + TICK_MS;
+      load(false);
+    }
+    tickCountdown();
   }
 
   /* ── 타이머 ─────────────────────────── */
   function startLoop() {
     state.nextAt = Date.now() + TICK_MS;
     setInterval(function () {
-      if (!state.auto || document.hidden) return;
+      if (state.paused || document.hidden) return;
+      if (state.inflight) return;
       if (Date.now() >= state.nextAt) {
-        state.nextAt = Date.now() + TICK_MS;
+        state.nextAt = Date.now() + currentInterval();
         load(false);
-        loadBrokers();
+        if (Date.now() - (state.lastBrokerAt || 0) > 60000) loadBrokers();
       }
-    }, 1000);
-    setInterval(tickCountdown, 1000);
+    }, 500);
+    setInterval(tickCountdown, 500);
   }
 
   /* ── 시작 ───────────────────────────── */
-  function init() {
+  function showApp() {
+    state.unlocked = true;
+    var lock = $('lockScreen'); if (lock) lock.hidden = true;
+    var root = $('appRoot'); if (root) root.hidden = false;
     LANG = readLang();
     applyStatic();
     paintLangSwitch();
@@ -1021,6 +1401,43 @@
     startLoop();
     load(true);
     loadBrokers();
+  }
+
+  function init() {
+    var params = null;
+    try { params = new URLSearchParams(location.search); } catch (e) {}
+    var k = params ? params.get('k') : null;
+    var keyOk = k ? tryKey(k) : false;
+    if (keyOk) persistUnlock();
+    if (k) {
+      try {
+        params.delete('k');
+        var qs = params.toString();
+        history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+      } catch (e) {}
+    }
+    LANG = readLang();
+    if (keyOk || isUnlocked()) { showApp(); return; }
+
+    /* 잠금 화면만 표시 — 이 상태에서는 환율을 불러오지 않는다 */
+    var lock = $('lockScreen'), root = $('appRoot');
+    if (lock) lock.hidden = false;
+    if (root) root.hidden = true;
+    applyStatic();
+    paintLangSwitch();
+    var form = $('lockForm'), input = $('lockKey'), err = $('lockErr');
+    if (k && !keyOk && err) err.hidden = false;
+    if (form) form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (tryKey(input.value)) {
+        persistUnlock();
+        if (err) err.hidden = true;
+        showApp();
+      } else {
+        if (err) err.hidden = false;
+        try { input.select(); } catch (e) {}
+      }
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

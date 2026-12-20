@@ -290,8 +290,10 @@ table.calc-table tr.best td:first-child{font-weight:800}
   .wrap,.topbar-inner,.tabs{max-width:1000px}
   .price{font-size:30px}
   #sections{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  #sections.single{grid-template-columns:1fr}
   #sections > .sec{margin-top:12px}
-  #sections > .sec:nth-child(3){grid-column:1 / -1}
+  #sections > .sec.toss{grid-column:1 / -1}
+  #sections > .sec[data-cur="EUR"]{grid-column:1 / -1}
   #sections > .sec:only-child{grid-column:1 / -1}
   #sections > .sec .tbl-foot{min-height:44px}
 }
@@ -302,6 +304,8 @@ table.calc-table tr.best td:first-child{font-weight:800}
   .btn-refresh{padding:9px 10px}
   .auto .lbl{display:none}
   .auto{padding:7px 9px}
+  .auto-btn .lbl{display:none}
+  .auto-btn{padding:9px 10px}
   .tabs{padding-bottom:8px}
   .top-actions{gap:5px}
   .lang{padding:1px}
@@ -319,6 +323,68 @@ table.calc-table tr.best td:first-child{font-weight:800}
   table.banks td:last-child,table.banks th:last-child{padding-right:12px}
   .brand-text small{display:none}
 }
+/* ── 일시정지 버튼 · 푸터 잠금 ── */
+.auto-btn{
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none;
+  background:var(--card);border:1px solid var(--line);color:var(--text);
+  font:inherit;font-size:12.5px;font-weight:700;padding:8px 11px;border-radius:10px;cursor:pointer;
+}
+.auto-btn:hover{border-color:var(--blue)}
+.auto-btn .ico{display:inline-block;font-size:12px;line-height:1}
+.auto-btn[aria-pressed="true"]{background:var(--chip-on-bg);border-color:var(--chip-on-line);color:var(--chip-on-fg)}
+.foot-btn{
+  display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;
+  padding:7px 10px;background:var(--card-2);font:inherit;font-size:12px;font-weight:700;color:var(--text-dim);cursor:pointer;
+}
+.foot-btn:hover{border-color:var(--blue);color:var(--text)}
+
+/* ── 개인용 잠금 화면 ── */
+#appRoot[hidden],.lock[hidden],.lock-err[hidden]{display:none!important}
+.lock{
+  position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:22px;
+  background:radial-gradient(700px 420px at 50% -80px, rgba(77,139,255,.18), rgba(77,139,255,0) 70%), var(--bg);
+}
+.lock-card{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:28px 22px 22px;text-align:center}
+.lock-ico{font-size:30px;line-height:1;margin-bottom:10px}
+.lock-card h1{font-size:18px;font-weight:800;margin:0 0 6px;letter-spacing:-.02em}
+.lock-sub{font-size:13px;color:var(--muted);margin:0 0 16px;font-weight:600}
+.lock-card input{width:100%;background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:inherit;font-size:16px;color:var(--text);text-align:center;outline:none;letter-spacing:.02em}
+.lock-card input:focus{border-color:var(--blue)}
+.lock-card button[type="submit"]{width:100%;margin-top:10px;background:var(--blue);border:none;border-radius:10px;padding:12px 14px;font:inherit;font-size:15px;font-weight:800;color:#fff;cursor:pointer}
+.lock-card button[type="submit"]:hover{filter:brightness(1.08)}
+.lock-err{color:var(--up);font-size:12.5px;font-weight:700;margin:10px 0 0}
+.lock-note{color:var(--muted);font-size:11.5px;margin:14px 0 0}
+
+/* ── 토스 · 카카오뱅크 카드 ── */
+.sec.toss .sec-head{flex-wrap:wrap}
+.tk-empty{padding:18px 15px;font-size:13px;color:var(--muted);font-weight:600}
+.tk-rates{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 15px 4px}
+.tk-bank{background:var(--card-2);border:1px solid var(--line-soft);border-radius:12px;padding:10px 12px}
+.tk-bank.win{border-color:rgba(46,230,168,.5);background:rgba(46,230,168,.07)}
+.tk-bank-top{display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.tk-name{font-size:12px;font-weight:800;color:var(--text-dim)}
+.tk-win-badge{margin-left:auto;font-size:10px;font-weight:800;color:var(--green);background:rgba(46,230,168,.12);border:1px solid rgba(46,230,168,.4);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.tk-val{font-size:26px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.15}
+.tk-bank.win .tk-val{color:var(--green)}
+.tk-gap{margin:8px 15px 0;padding:9px 12px;border-radius:10px;font-size:14px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;border:1px solid var(--line)}
+.tk-gap.toss{color:#2a2410;background:#ffd95a;border-color:#e6bd2e}
+.tk-gap.kakao{color:#fff;background:#2f6bff;border-color:#2f6bff}
+.tk-gap.same{color:var(--muted);background:var(--card-2)}
+.tk-hana{padding:10px 15px 0;font-size:12.5px;color:var(--text-dim);font-weight:600;line-height:1.6;font-variant-numeric:tabular-nums}
+.tk-hana b{color:var(--text);font-weight:800}
+.tk-hana b.pos{color:var(--up)}
+.tk-hana b.neg{color:var(--down)}
+.tk-hana-note{display:block;font-size:11px;color:var(--muted);font-weight:600}
+table.tk-hist{margin-top:8px}
+table.tk-hist td.tk-min{color:var(--green)}
+table.tk-hist td.tk-dir{font-size:12.5px;color:var(--text-dim);font-weight:700}
+@media (max-width:430px){
+  .tk-val{font-size:22px}
+  .tk-rates{padding:10px 12px 2px;gap:8px}
+  .tk-gap{margin:8px 12px 0}
+  .tk-hana{padding:10px 12px 0}
+}
+
 @media (prefers-reduced-motion: reduce){
   *{animation:none!important;transition:none!important}
 }
