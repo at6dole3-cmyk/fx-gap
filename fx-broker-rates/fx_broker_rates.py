@@ -12,6 +12,10 @@
     규칙마다 "schedule"(요일·시간대, KST)을 넣으면 그 시간에만 알리고, 없으면 24시간 동작한다.
   · 알림 규칙은 GitHub at6dole3-cmyk/fx-gap branch broker-data 의 data/telegram_rules.json 을
     30초마다 ETag(If-None-Match)로 확인해 자동 반영한다 → 미니 PC 재설치 없이 조건 변경 가능.
+  · 텔레그램 봇 방에 답장(아무 메시지: 확인 · ㅇ · /stop 등)을 보내면, 현재 활성/마지막 알림 규칙의
+    현재 환율 시그니처를 acked 로 저장해 환율이 0.01원이라도 바뀌기 전까지 repeat_sec 반복 알림을
+    멈춘다(getUpdates timeout=0 짧은 폴링 · update_id+1 을 상태에 저장 · 과거 메시지는 무시).
+    환율이 조금이라도 변동하면 acked 가 자동 해제되고 즉시 다시 알린다.
   · 코드 자동 업데이트: --loop 실행 중 30초마다 broker-data 의 fx-broker-rates/fx_broker_rates.py 를
     ETag(If-None-Match, 변경 없으면 304)로 확인한다. 바뀌면 임시 파일에 받아 ast.parse +
     py_compile 로 검증한 뒤 os.replace 로 이 파일만 교체하고 os.execv 로 새 코드로 재시작한다.
@@ -102,6 +106,11 @@ DEFAULT_UPDATE_INTERVAL = 30.0         # 원격 fx_broker_rates.py 자동 업데
 UPDATE_REQUIRED_MARKERS = ("def main(", 'if __name__ == "__main__":')
 DEFAULT_TELEGRAM_COOLDOWN = 60.0
 DEFAULT_TELEGRAM_CHAT_ID = "5708349511"
+DEFAULT_TG_POLL_INTERVAL = 3.0         # 텔레그램 getUpdates(답장 확인) 폴링 간격(초)
+TG_ACK_REPLY_TEXT = "✅ 확인됨 — 환율 변동 전까지 반복 알림을 멈춥니다."
+TG_ACK_NONE_REPLY_TEXT = "✅ 확인됨 — 지금 반복 중인 알림은 없습니다. 조건에 맞으면 다시 알려드립니다."
+TG_HELP_REPLY_TEXT = ("🤖 fx-gap 환율 알림 봇입니다.\n"
+                      "아무 메시지나 보내면(예: 확인) 환율이 0.01원이라도 바뀌기 전까지 반복 알림을 멈춥니다.")
 DEFAULT_KIS_TOKEN_BACKOFF = 65.0       # 한투 토큰 발급 제한(1분 1회) 시 대기(초)
 DEFAULT_HTTP_TIMEOUT = 10.0
 
@@ -1888,6 +1897,60 @@ def _rates_changed(prev: Any, cur: Mapping[str, float]) -> bool:
     return False
 
 
+def rule_rate_signature(payload: Mapping[str, Any]) -> dict[str, float]:
+    """규칙 payload 의 관여 환율을 소수점 둘째 자리로 반올림한 시그니처(acked 비교용)."""
+    out: dict[str, float] = {}
+    for k, v in _rate_snapshot(payload).items():
+        out[k] = round(float(v), 2)
+    return out
+
+
+def signature_changed(acked: Any, current: Mapping[str, float]) -> bool:
+    """답장(확인) 때의 acked 시그니처와 현재 관여 환율이 달라졌는지.
+
+    허용 오차 없음 — 어느 쪽이든 0.01원이라도 바뀌면 True(즉시 재알림).
+    """
+    if not isinstance(acked, Mapping) or not acked or not current:
+        return True
+    if set(acked.keys()) != set(current.keys()):
+        return True
+    for k, v in current.items():
+        a = _to_float(acked.get(k))
+        if a is None or round(a, 2) != round(float(v), 2):
+            return True
+    return False
+
+
+def ack_active_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
+                     rule_state: dict[str, dict[str, Any]]) -> list[str]:
+    """텔레그램 답장(확인) 시: 현재 활성(active) 이거나 마지막 알림이 간 조건형 규칙의
+    현재 환율 시그니처를 acked 로 기록한다. 환율이 0.01원이라도 바뀌면 evaluate_rules 가
+    acked 를 해제하고 즉시 다시 알린다."""
+    acked: list[str] = []
+    if not isinstance(rule_state, dict) or not values:
+        return acked
+    for spec in normalize_rules(rules):
+        if spec["type"] == "jump_won":
+            continue                    # 순간 급변동은 1회성이라 반복 알림이 없다
+        rid = spec["id"]
+        st = rule_state.get(rid)
+        if not isinstance(st, dict):
+            continue
+        if not (st.get("active") or _to_float(st.get("last_sent"))):
+            continue
+        cond, payload = _check_condition(spec, values)
+        if not cond or payload is None:
+            continue
+        sig = rule_rate_signature(payload)
+        if not sig:
+            continue
+        nst = dict(st)
+        nst["acked"] = sig
+        rule_state[rid] = nst
+        acked.append(rid)
+    return acked
+
+
 def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
                    prev_rates: Mapping[str, float] | None,
                    rule_state: dict[str, dict[str, Any]], now_epoch: float) -> list[dict[str, Any]]:
@@ -1898,6 +1961,10 @@ def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
     "notify_on_change": true 옵션이 붙은 조건형 규칙은 조건이 유지되는 동안에도
       · 환율 숫자(last_values: left_rate · right_rate · rate 등)가 바뀌면 쿨다운 경과 후 즉시 다시 알리고,
       · 바뀐 것이 없으면 repeat_sec(예: 28800초 = 8시간) 경과 시 다시 알린다.
+    텔레그램 답장(확인)으로 rule_state[rid]["acked"] 에 현재 환율 시그니처가 저장된 규칙은,
+      관여 환율(left_rate · right_rate · rate 등)이 소수점 둘째 자리까지 그대로인 동안
+      repeat_sec 반복 알림을 보내지 않는다. 환율이 0.01원이라도 바뀌면 acked 를 해제하고
+      즉시 1회 다시 알린 뒤 새 기준으로 반복을 재개한다.
     jump_won 은 직전 값 대비 순간 변동 이벤트라 변동이 생긴 순간 쿨다운 안에서만 한 번 알린다.
     """
     events: list[dict[str, Any]] = []
@@ -1915,9 +1982,10 @@ def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
             # 다음 시간대가 열렸을 때 조건이 참이면 다시 알린다.
             if kind != "jump_won":
                 st = rule_state.get(rid)
-                if isinstance(st, dict) and st.get("active"):
+                if isinstance(st, dict) and (st.get("active") or st.get("acked")):
                     st = dict(st)
                     st["active"] = False
+                    st.pop("acked", None)
                     rule_state[rid] = st
             continue
         if kind == "jump_won":
@@ -1946,15 +2014,33 @@ def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
         cond, payload = _check_condition(spec, values)
         st = rule_state.get(rid) or {"active": False, "last_sent": 0.0}
         if not cond or payload is None:
-            if st.get("active"):
+            if st.get("active") or st.get("acked"):
                 st = dict(st)
                 st["active"] = False
+                st.pop("acked", None)          # 조건이 꺼지면 확인(acked)도 해제
                 rule_state[rid] = st
             continue
         last_sent = float(st.get("last_sent") or 0.0)
         notify_change = bool(spec.get("notify_on_change"))
         snap = _rate_snapshot(payload) if notify_change else {}
         if st.get("active"):
+            acked = st.get("acked")
+            if isinstance(acked, Mapping) and acked:
+                # 텔레그램 답장(확인) 이후: 관여 환율이 0.01원이라도 바뀌어야 다시 알린다.
+                # 그대로면 repeat_sec 반복 알림을 보내지 않는다.
+                if not signature_changed(acked, rule_rate_signature(payload)):
+                    continue
+                # 환율이 조금이라도 변동 → acked 해제 후 즉시 1회 재알림(새 기준으로 반복 재개)
+                ev = _make_event(spec, payload, now_epoch)
+                ev["state_key"] = rid
+                ev["prev_state"] = copy.deepcopy(st)
+                ev["acked_released"] = True
+                events.append(ev)
+                new_st: dict[str, Any] = {"active": True, "last_sent": now_epoch}
+                if notify_change and snap:
+                    new_st["last_values"] = snap
+                rule_state[rid] = new_st
+                continue
             repeat = float(spec.get("repeat_sec") or 0.0)
             changed = notify_change and _rates_changed(st.get("last_values"), snap)
             due_change = changed and (now_epoch - last_sent) >= cd
@@ -2023,6 +2109,159 @@ def send_telegram(text: str, token: str, chat_id: str = DEFAULT_TELEGRAM_CHAT_ID
     if not desc:
         desc = r.text[:120] if r.status else "네트워크 오류"
     return False, f"HTTP {r.status} {desc}".strip()
+
+
+# ---------------------------------------------------------------------------
+# 텔레그램 답장(확인) 수신 — getUpdates 짧은 폴링 · 답장 시 반복 알림 중지
+# ---------------------------------------------------------------------------
+def get_telegram_updates(token: str, offset: int = 0, transport: Transport = http,
+                         timeout: float = 10.0) -> dict[str, Any]:
+    """텔레그램 Bot API getUpdates (timeout=0 짧은 폴링).
+
+    offset 이 0 이면 offset=-1 로 보내 최신 업데이트 1건만 받는다 → 처음 켤 때 예전 미처리
+    메시지가 한꺼번에 처리되지 않는다. 돌려주는 값: updates · error · status · retry_after.
+    """
+    token = (token or "").strip()
+    out: dict[str, Any] = {"updates": [], "error": "", "status": 0, "retry_after": 0.0}
+    if not token:
+        out["error"] = "TELEGRAM_BOT_TOKEN 없음"
+        return out
+    url = f"https://api.telegram.org/bot{token}/getUpdates"
+    params: dict[str, Any] = {
+        "timeout": 0, "limit": 20, "allowed_updates": json.dumps(["message"]),
+        "offset": int(offset) if offset else -1,
+    }
+    try:
+        r = transport("GET", url, params=params, timeout=timeout)
+    except Exception as exc:  # noqa: BLE001 - 답장 확인 실패가 환율 감시를 막지 않는다
+        out["error"] = f"{type(exc).__name__}: {exc}"[:160]
+        return out
+    out["status"] = int(r.status or 0)
+    data = r.json_or_none()
+    if r.status == 200 and isinstance(data, dict) and data.get("ok") is not False:
+        result = data.get("result")
+        out["updates"] = result if isinstance(result, list) else []
+        return out
+    desc = ""
+    if isinstance(data, dict):
+        desc = str(data.get("description") or "")
+        params_obj = data.get("parameters")
+        if isinstance(params_obj, Mapping):
+            ra = _to_float(params_obj.get("retry_after"))
+            if ra is not None:
+                out["retry_after"] = ra
+    if not desc:
+        desc = (r.text or "")[:120] if r.status else "네트워크 오류"
+    out["error"] = f"HTTP {r.status} {desc}".strip()
+    return out
+
+
+def poll_telegram_acks(runtime: "FxRuntime", cfg: Mapping[str, str], values: Mapping[str, float],
+                       token: str, chat_id: str, now_epoch: float,
+                       log_path: Path | None = None) -> dict[str, Any]:
+    """--loop 한 회차에서 텔레그램 답장을 확인한다.
+
+    · TELEGRAM_CHAT_ID 와 같은 방에서 온 새 메시지는 종류를 가리지 않고 확인(ack)으로 본다.
+      (/start · /help 만 안내 답장만 하고 ack 하지 않는다)
+    · ack 을 받으면 현재 활성/마지막 알림 규칙들의 현재 환율 시그니처를 rule_state.acked 로
+      저장하고, 확인 답장을 1회 보낸다. 환율이 0.01원이라도 바뀌면 evaluate_rules 가 즉시 재알림.
+    · update_id + 1 을 state.tg_offset 에 저장해 같은 메시지를 다시 처리하지 않는다.
+    · 409/429/네트워크 오류는 백오프만 걸고 예외를 밖으로 내보내지 않는다.
+    """
+    out: dict[str, Any] = {"polled": False, "messages": 0, "acked": [], "replied": 0, "error": ""}
+    if not token:
+        return out
+    if not getattr(runtime, "tg_poll_enabled", True):
+        return out
+    poll_interval = float(getattr(runtime, "tg_poll_interval", DEFAULT_TG_POLL_INTERVAL)
+                          or DEFAULT_TG_POLL_INTERVAL)
+    if runtime.tg_last_poll and (now_epoch - runtime.tg_last_poll) < poll_interval:
+        return out
+    if now_epoch < runtime.tg_poll_backoff_until:
+        return out
+    runtime.tg_last_poll = now_epoch
+    out["polled"] = True
+    state = runtime.state
+    if not state.get("tg_start_epoch"):
+        state["tg_start_epoch"] = now_epoch
+    start_epoch = float(state.get("tg_start_epoch") or 0.0)
+    try:
+        offset = int(state.get("tg_offset") or 0)
+    except (TypeError, ValueError):
+        offset = 0
+    res = get_telegram_updates(token, offset, transport=runtime.http)
+    if res["error"]:
+        out["error"] = str(res["error"])
+        status = int(res.get("status") or 0)
+        if status == 429:
+            backoff = float(res.get("retry_after") or 0.0) or 5.0
+        elif status == 409:
+            backoff = 30.0
+        elif status == 0:
+            backoff = 5.0
+        else:
+            backoff = 30.0
+        runtime.tg_poll_backoff_until = now_epoch + backoff
+        err = out["error"]
+        if err != runtime.tg_poll_error_log and now_epoch - runtime.tg_poll_error_at >= 300.0:
+            runtime.tg_poll_error_log = err
+            runtime.tg_poll_error_at = now_epoch
+            log_line(f"! 텔레그램 답장 확인 실패: {err[:140]} ({backoff:.0f}초 후 재시도) — 환율 감시는 계속",
+                     log_path)
+        return out
+    runtime.tg_poll_error_log = ""
+    updates = res["updates"]
+    max_id: int | None = None
+    ack_messages = 0
+    need_help = False
+    rule_state = state.setdefault("rule_state", {})
+    if not isinstance(rule_state, dict):
+        rule_state = state["rule_state"] = {}
+    for upd in updates:
+        if not isinstance(upd, Mapping):
+            continue
+        uid = upd.get("update_id")
+        if isinstance(uid, int) and not isinstance(uid, bool):
+            max_id = uid if max_id is None else max(max_id, uid)
+        msg = upd.get("message")
+        if not isinstance(msg, Mapping):
+            continue
+        chat = msg.get("chat") if isinstance(msg.get("chat"), Mapping) else {}
+        if str(chat.get("id") or "") != str(chat_id):
+            continue                    # 다른 사람/방 메시지는 무시
+        try:
+            msg_date = float(msg.get("date") or 0)
+        except (TypeError, ValueError):
+            msg_date = 0.0
+        if msg_date and msg_date < start_epoch:
+            continue                    # 루프 시작 전에 쌓여 있던 예전 메시지 무시
+        text = str(msg.get("text") or msg.get("caption") or "").strip()
+        cmd = text.split()[0].split("@")[0].lower() if text.startswith("/") else ""
+        if cmd in ("/start", "/help"):
+            need_help = True
+            continue
+        # 어떤 메시지든(텍스트·스티커·/stop 등) 확인(ack)으로 처리
+        ack_messages += 1
+        acked = ack_active_rules(runtime.rules_manager.rules, values, rule_state)
+        out["acked"] = sorted(set(out["acked"]) | set(acked))
+    if max_id is not None:
+        state["tg_offset"] = max_id + 1
+    out["messages"] = ack_messages + (1 if need_help else 0)
+    if ack_messages:
+        reply = TG_ACK_REPLY_TEXT if out["acked"] else TG_ACK_NONE_REPLY_TEXT
+        ok, msg = send_telegram(reply, token, chat_id, transport=runtime.http)
+        if ok:
+            out["replied"] += 1
+            log_line(f"텔레그램 답장 수신 — 반복 알림 중지({', '.join(out['acked']) or '활성 규칙 없음'})", log_path)
+        else:
+            log_line(f"! 텔레그램 확인 답장 전송 실패: {msg[:120]}", log_path)
+    if need_help:
+        ok, msg = send_telegram(TG_HELP_REPLY_TEXT, token, chat_id, transport=runtime.http)
+        if ok:
+            out["replied"] += 1
+        else:
+            log_line(f"! 텔레그램 도움말 답장 실패: {msg[:120]}", log_path)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -2507,12 +2746,19 @@ def load_state(path) -> dict[str, Any]:
     defaults: dict[str, Any] = {
         "fingerprint": "", "last_push_epoch": 0.0, "push_backoff_until": 0.0,
         "push_fail_count": 0, "last_rates": {}, "rule_state": {}, "rules": {},
+        "tg_offset": 0, "tg_start_epoch": 0.0,
     }
     for k, v in defaults.items():
         data.setdefault(k, v)
     for k in ("last_rates", "rule_state", "rules"):
         if not isinstance(data.get(k), dict):
             data[k] = {}
+    if not isinstance(data.get("tg_offset"), int) or isinstance(data.get("tg_offset"), bool):
+        data["tg_offset"] = 0
+    try:
+        data["tg_start_epoch"] = float(data.get("tg_start_epoch") or 0.0)
+    except (TypeError, ValueError):
+        data["tg_start_epoch"] = 0.0
     return data
 
 
@@ -2608,6 +2854,15 @@ class FxRuntime:
         )
         self.last_update_error_log = ""
         self.last_update_error_at = 0.0
+        # 텔레그램 답장(확인) 수신 — getUpdates 짧은 폴링
+        self.tg_last_poll = 0.0
+        self.tg_poll_backoff_until = 0.0
+        self.tg_poll_error_log = ""
+        self.tg_poll_error_at = 0.0
+        self.tg_poll_interval = float(getattr(args, "tg_poll_interval", DEFAULT_TG_POLL_INTERVAL)
+                                     or DEFAULT_TG_POLL_INTERVAL)
+        self.tg_poll_enabled = not bool(getattr(args, "no_telegram_poll", False))
+        self.last_values: dict[str, float] = {}
 
 
 def run_cycle(runtime: FxRuntime, cfg: Mapping[str, str], args: argparse.Namespace, *,
@@ -2619,7 +2874,7 @@ def run_cycle(runtime: FxRuntime, cfg: Mapping[str, str], args: argparse.Namespa
     state_before = json.dumps(runtime.state, ensure_ascii=False, sort_keys=True, default=str)
     result: dict[str, Any] = {
         "doc": None, "changed": False, "pushed": False, "push_msg": "",
-        "events": [], "telegram": [], "rules_changed": False,
+        "events": [], "telegram": [], "rules_changed": False, "telegram_acks": {},
     }
 
     # 1) 원격 알림 규칙 동기화 (30초 주기 · ETag)
@@ -2659,8 +2914,20 @@ def run_cycle(runtime: FxRuntime, cfg: Mapping[str, str], args: argparse.Namespa
 
     toss_kakao = runtime.toss.get(force=(mode == "once"))
     values = build_value_map(doc, toss_kakao)
+    runtime.last_values = dict(values)
     prev_rates = state.get("last_rates") or {}
     rule_state = state.setdefault("rule_state", {})
+    tg_token = (cfg.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    tg_chat = telegram_chat_id(cfg)
+    # 2.5) 텔레그램 답장(확인) 수신 — 답장이 오면 현재 환율 시그니처를 acked 로 저장해
+    #      환율이 0.01원이라도 바뀌기 전까지 반복 알림을 멈춘다(실패해도 환율 감시는 계속)
+    if tg_token and not getattr(args, "no_telegram", False):
+        try:
+            result["telegram_acks"] = poll_telegram_acks(
+                runtime, cfg, values, tg_token, tg_chat, now_epoch, log_path)
+        except Exception as exc:  # noqa: BLE001
+            result["telegram_acks"] = {"error": f"{type(exc).__name__}: {exc}"[:160]}
+            log_line(f"! 텔레그램 답장 확인 오류: {type(exc).__name__}: {exc}", log_path)
     events = evaluate_rules(runtime.rules_manager.rules, values, prev_rates, rule_state, now_epoch)
     result["events"] = events
     # jump_won 비교용 직전 성공 환율(증권사)
@@ -2671,8 +2938,6 @@ def run_cycle(runtime: FxRuntime, cfg: Mapping[str, str], args: argparse.Namespa
     state["last_rates"] = new_prev
 
     # 3) 텔레그램 즉시 푸시
-    tg_token = (cfg.get("TELEGRAM_BOT_TOKEN") or "").strip()
-    tg_chat = telegram_chat_id(cfg)
     if events:
         if getattr(args, "no_telegram", False):
             for ev in events:
@@ -2842,6 +3107,10 @@ def status_lines(cfg: Mapping[str, str], root: Path | None = None) -> list[str]:
             if lp:
                 lines.append(f"  마지막 웹앱 푸시 {dt.datetime.fromtimestamp(lp, KST).strftime('%Y-%m-%d %H:%M:%S')}"
                              f" (지문 {str(st.get('fingerprint') or '')[:10]})")
+            acked = [k for k, v in (st.get("rule_state") or {}).items()
+                     if isinstance(v, dict) and isinstance(v.get("acked"), dict) and v.get("acked")]
+            if acked:
+                lines.append(f"  텔레그램 답장(확인)으로 반복 중지 중: {', '.join(acked)} — 환율이 0.01원이라도 바뀌면 다시 알림")
         except Exception:  # noqa: BLE001
             pass
     try:
@@ -2968,6 +3237,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="자동 업데이트 대상 파일 경로(기본 이 스크립트 자신)")
     p.add_argument("--test-telegram", action="store_true", help="텔레그램 연결 테스트 메시지 발송")
     p.add_argument("--no-telegram", action="store_true", help="텔레그램 알림 발송을 끈다")
+    p.add_argument("--tg-poll-interval", type=float, default=DEFAULT_TG_POLL_INTERVAL,
+                   help=f"텔레그램 답장(getUpdates) 확인 주기(초, 기본 {DEFAULT_TG_POLL_INTERVAL:g})")
+    p.add_argument("--no-telegram-poll", action="store_true",
+                   help="텔레그램 답장(확인) 수신을 끈다(기본 켜짐)")
     p.add_argument("--dry-run", action="store_true", help="수집만 하고 출력(푸시·텔레그램 안 함)")
     p.add_argument("--no-push", action="store_true", help="--dry-run 과 같음")
     p.add_argument("--local-out", default="", help="로컬 JSON 저장 경로(기본 fx_broker_rates_last.json)")

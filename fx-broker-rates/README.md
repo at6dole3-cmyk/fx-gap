@@ -150,6 +150,16 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
 - 값은 `number` 하나만 적어도 된다(예: `"target_below": 1320`). 이름 별칭(`한투`→kis, `카뱅`→kakaobank, `토스`→toss 등) 지원.
 - 텔레그램 전송: `POST https://api.telegram.org/bot<token>/sendMessage`(`chat_id`, 평문 `text`, `disable_web_page_preview`).
   전송 실패 시 규칙 상태를 되돌리고 30초 뒤 재시도(토큰·오류 문자열은 로그에 남기지 않음).
+- **텔레그램 답장(확인) 시 반복 알림 멈춤**: `--loop` 이 `GET .../getUpdates`(`timeout=0`, 기본 3초 간격)로 봇 방의 새 메시지를 확인한다.
+  `TELEGRAM_CHAT_ID` 와 같은 방에서 온 메시지는 내용을 가리지 않고 확인(ack)으로 보고(`/start`·`/help` 만 안내 답장만),
+  현재 활성/마지막 알림 규칙의 현재 환율 시그니처(`left_rate`·`right_rate`·`rate` 등)를 `rule_state[규칙 id].acked` 에 저장한 뒤
+  `✅ 확인됨 — 환율 변동 전까지 반복 알림을 멈춥니다.` 답장을 1회 보낸다.
+  `acked` 가 있는 동안에는 환율이 그대로인 한 `repeat_sec` 반복 알림을 보내지 않는다.
+  관여 환율이 **0.01원이라도 바뀌면**(허용 오차 없음, 소수점 둘째 자리 비교) `acked` 를 해제하고 즉시 다시 알린 뒤 새 기준으로 반복을 재개한다.
+  (조건이 꺼지면 `acked` 도 해제.) 처리한 `update_id + 1` 은 상태 파일 `tg_offset` 에 저장해 중복 처리하지 않으며,
+  처음 켤 때는 `offset=-1` 로 최신 1건만 조회하고 `tg_start_epoch` 이전 `date` 의 과거 메시지는 무시한다.
+  409(다른 getUpdates 충돌)·429(`retry_after`)·네트워크 오류는 백오프만 걸고 환율 감시 루프는 계속 돈다.
+  끄려면 `--no-telegram-poll`, 확인 주기는 `--tg-poll-interval 초`(기본 3).
 
 ## 올라가는 JSON (`broker-data/data/broker_rates.json`)
 
