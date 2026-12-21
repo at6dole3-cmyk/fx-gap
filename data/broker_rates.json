@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-21T22:58:12+09:00",
- "generated_epoch": 1797861492,
+ "generated_at": "2026-12-21T22:58:22+09:00",
+ "generated_epoch": 1797861502,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,31 +11,31 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1335.25,
+   "rate": 1335.31,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-21",
-   "quote_time": "22:58:11",
-   "quoted_at": "2026-12-21T22:58:11+09:00",
+   "quote_time": "22:58:22",
+   "quoted_at": "2026-12-21T22:58:22+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,340.90 · 적용 매수 1,335.25"
+   "message": "매매기준율 1,340.90 · 적용 매수 1,335.31"
   },
   {
    "id": "kis",
    "name": "한국투자증권",
    "name_en": "Korea Investment (KIS)",
    "supported": true,
-   "status": "ok",
-   "rate": 1334.6,
-   "rate_kind": "quote",
-   "rate_label": "원/달러 시세",
-   "rate_label_en": "USD-KRW quote",
+   "status": "error",
+   "rate": null,
+   "rate_kind": null,
+   "rate_label": null,
+   "rate_label_en": null,
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
-   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 일별 환율 시세"
+   "api": "",
+   "message": "미국 기준환율 행 없음 / 대체 시세도 실패: 한투 FHKST03030100 오류 EGW00201: 초당 거래건수를 초과하였습니다."
   },
   {
    "id": "kiwoom",
