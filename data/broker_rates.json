@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-21T09:02:34+09:00",
- "generated_epoch": 1797811354,
+ "generated_at": "2026-12-21T09:02:44+09:00",
+ "generated_epoch": 1797811364,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,10 +16,10 @@
    "rate_label": "매매기준율",
    "rate_label_en": "Base rate",
    "quote_date": "2026-12-21",
-   "quote_time": "09:02:34",
-   "quoted_at": "2026-12-21T09:02:34+09:00",
+   "quote_time": "09:02:44",
+   "quoted_at": "2026-12-21T09:02:44+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "전신환 적용 매도 1,343.20 · 매수 1,343.20"
+   "message": "전신환 적용 매도 1,342.70 · 매수 1,342.70"
   },
   {
    "id": "kis",
