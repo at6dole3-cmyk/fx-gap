@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-22T08:49:02+09:00",
- "generated_epoch": 1797896942,
+ "generated_at": "2026-12-22T08:50:07+09:00",
+ "generated_epoch": 1797897007,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -27,7 +27,7 @@
    "name_en": "Korea Investment (KIS)",
    "supported": true,
    "status": "ok",
-   "rate": 1334.5,
+   "rate": 1334.0,
    "rate_kind": "quote",
    "rate_label": "원/달러 시세",
    "rate_label_en": "USD-KRW quote",
