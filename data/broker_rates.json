@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-21T09:45:32+09:00",
- "generated_epoch": 1797813932,
+ "generated_at": "2026-12-21T09:45:43+09:00",
+ "generated_epoch": 1797813943,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1339.3,
+   "rate": 1339.1,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-21",
-   "quote_time": "09:45:31",
-   "quoted_at": "2026-12-21T09:45:31+09:00",
+   "quote_time": "09:45:43",
+   "quoted_at": "2026-12-21T09:45:43+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,340.90 · 적용 매수 1,339.30"
+   "message": "매매기준율 1,340.90 · 적용 매수 1,339.10"
   },
   {
    "id": "kis",
@@ -35,7 +35,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
-   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 일별 환율 시세"
+   "message": "증거금 기준환율 조회 실패(한투 TTTC2101R 오류 EGW00300: Gateway 라우팅 오류가 발생했습니다.) → 일별 환율 시세"
   },
   {
    "id": "kiwoom",
@@ -43,7 +43,7 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1341.25,
+   "rate": 1341.24,
    "rate_kind": "applied",
    "rate_label": "97% 우대 적용환율",
    "rate_label_en": "Applied rate (97% pref.)",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,340.90 · 우대전 1,352.40 · 97% 우대 계산"
+   "message": "기준 1,340.90 · 우대전 1,352.30 · 97% 우대 계산"
   },
   {
    "id": "hana",
