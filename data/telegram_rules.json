@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-20T23:30:00+09:00",
+  "updated_at": "2026-12-21T10:58:00+09:00",
   "enabled": true,
   "cooldown_sec": 60,
   "note": "fx-gap 미니 PC 텔레그램 알림 규칙. GitHub at6dole3-cmyk/fx-gap · broker-data 브랜치 · data/telegram_rules.json 을 고치면 미니 PC가 30초 안에 자동 반영합니다. target_below/target_above/jump_won/broker_gap_won 은 enabled:true 로 바꾸고 숫자를 채우면 켜집니다. 규칙마다 schedule(요일·시간대, KST)을 넣으면 그 시간에만 알립니다.",
@@ -60,7 +60,7 @@
     },
     {
       "id": "kis_vs_kakaobank_2won_weekend",
-      "enabled": true,
+      "enabled": false,
       "left": "kis",
       "right": "kakaobank",
       "min_abs_diff_won": 2.0,
@@ -100,7 +100,7 @@
     },
     {
       "id": "kis_vs_kakaobank_2won_other",
-      "enabled": true,
+      "enabled": false,
       "left": "kis",
       "right": "kakaobank",
       "min_abs_diff_won": 2.0,
@@ -136,7 +136,7 @@
     },
     {
       "id": "toss_vs_kakaobank_2won",
-      "enabled": true,
+      "enabled": false,
       "left": "toss",
       "right": "kakaobank",
       "min_abs_diff_won": 2.0,
@@ -147,7 +147,7 @@
     },
     {
       "id": "meritz_vs_kakaobank_3won",
-      "enabled": true,
+      "enabled": false,
       "left": "meritz",
       "right": "kakaobank",
       "min_abs_diff_won": 3.0,
