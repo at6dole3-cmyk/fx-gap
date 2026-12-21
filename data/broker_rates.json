@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-22T08:52:27+09:00",
- "generated_epoch": 1797897147,
+ "generated_at": "2026-12-22T08:52:38+09:00",
+ "generated_epoch": 1797897158,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-22",
-   "quote_time": "08:52:27",
-   "quoted_at": "2026-12-22T08:52:27+09:00",
+   "quote_time": "08:52:37",
+   "quoted_at": "2026-12-22T08:52:37+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,337.20 · 적용 매수 1,333.50"
   },
@@ -35,7 +35,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
-   "message": "증거금 기준환율 조회 실패(한투 TTTC2101R 오류 EGW00300: Gateway 라우팅 오류가 발생했습니다.) → 일별 환율 시세"
+   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 일별 환율 시세"
   },
   {
    "id": "kiwoom",
