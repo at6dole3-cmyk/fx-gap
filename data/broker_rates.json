@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-21T09:15:14+09:00",
- "generated_epoch": 1797812114,
+ "generated_at": "2026-12-21T09:15:27+09:00",
+ "generated_epoch": 1797812127,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1340.9,
-   "rate_kind": "base",
-   "rate_label": "매매기준율",
-   "rate_label_en": "Base rate",
+   "rate": 1343.85,
+   "rate_kind": "applied",
+   "rate_label": "적용환율(매도)",
+   "rate_label_en": "Applied rate",
    "quote_date": "2026-12-21",
-   "quote_time": "09:15:13",
-   "quoted_at": "2026-12-21T09:15:13+09:00",
+   "quote_time": "09:15:26",
+   "quoted_at": "2026-12-21T09:15:26+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "전신환 적용 매도 1,344.20 · 매수 1,344.20"
+   "message": "매매기준율 1,340.90 · 적용 매수 1,343.85"
   },
   {
    "id": "kis",
@@ -43,15 +43,15 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1340.9,
-   "rate_kind": "base",
-   "rate_label": "기준환율",
-   "rate_label_en": "Base rate",
+   "rate": 1356.8,
+   "rate_kind": "applied",
+   "rate_label": "환전 적용환율(달러 살 때)",
+   "rate_label_en": "FX applied rate (buy USD)",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "ust21120 · /api/us/acnt (exrt_tp=0)",
-   "message": ""
+   "api": "ust31301 · /api/us/exchange (exch_tp=1)",
+   "message": "고시환율"
   },
   {
    "id": "hana",
