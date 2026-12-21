@@ -36,8 +36,10 @@
   한국투자    GET  /uapi/overseas-stock/v1/trading/foreign-margin  (TTTC2101R) → bass_exrt (기준환율)
               실패 시 GET /uapi/overseas-price/v1/quotations/inquire-daily-chartprice
               (FHKST03030100, FID_COND_MRKT_DIV_CODE=X, FID_INPUT_ISCD=FX@KRWKFTC) → 원/달러 시세
-  키움증권    POST /api/us/exchange (api-id ust31301, exch_tp=1 환율 조회) → aplc_exrt (환전 적용환율·달러 살 때)
-              실패 시 POST /api/us/acnt   (api-id ust21120, exrt_tp=0 기준환율) → result_list[].crnc_rt
+  키움증권    POST /api/us/exchange (api-id ust31301, exch_tp=1 환율 조회) → spcl_bf_exrt(우대 전 고시환율, 없으면 aplc_exrt)
+              + POST /api/us/acnt (api-id ust21120, exrt_tp=0 기준환율) → result_list[].crnc_rt
+              → 97% 우대 계산: 기준환율 + (우대전 - 기준환율) × 0.03 (스프레드의 3%만 부담)
+              한쪽 실패 시: 기준환율 실패 → ust31301 값, 환율 조회 실패 → ust21120 기준환율
   하나증권    POST /v1/overseas/markets/candles/daily (symbol_type=FX, symbol=USDKRWSMBS)
               → candles[].close_price (일별 종가)
               실패 시 POST /v1/domestic/markets/fx-rates/daily → fx_rates[].exchange_rate
@@ -188,6 +190,10 @@ KIS_REAL_BASE = "https://openapi.koreainvestment.com:9443"
 KIS_PAPER_BASE = "https://openapivts.koreainvestment.com:29443"
 KIWOOM_REAL_BASE = "https://api.kiwoom.com"
 KIWOOM_PAPER_BASE = "https://mockapi.kiwoom.com"
+KIWOOM_PREF_PCT = 97.0                 # 키움 환율 우대 97% — 스프레드의 3%만 부담
+KIWOOM_PREF_BEAR_RATIO = (100.0 - KIWOOM_PREF_PCT) / 100.0   # 0.03
+# ust31301 응답에 기준환율 필드가 함께 오면 그 값을 쓴다(공식 명세에는 없어 보통은 ust21120 호출)
+KIWOOM_EXCH_BASE_FIELDS = ("crnc_rt", "stnd_exrt", "deal_stnd_exrt", "bass_exrt", "base_exrt", "base_rate")
 HANA_DEFAULT_BASE = "https://openapi.hanaw.com:18443"
 
 MERITZ_OK_CODES = {"0000", "0001", "5620", "5762", "5766", "5820", "5822"}
@@ -1040,6 +1046,17 @@ class BrokerFetcher:
             return data
         raise FetchError(f"키움 {api_id} 토큰 재시도 실패")
 
+    @staticmethod
+    def _kiwoom_exchange_base_rate(data: Mapping[str, Any] | None) -> float:
+        """ust31301 응답에 기준환율 필드가 함께 있으면 뽑는다(없으면 0 → ust21120 조회)."""
+        if not isinstance(data, Mapping):
+            return 0.0
+        for key in KIWOOM_EXCH_BASE_FIELDS:
+            rate = _num(data.get(key))
+            if rate > 0:
+                return rate
+        return 0.0
+
     def kiwoom(self) -> dict[str, Any]:
         bid = "kiwoom"
         key = self.cfg.get("KIWOOM_APP_KEY", "")
@@ -1047,49 +1064,92 @@ class BrokerFetcher:
         if not (key and secret):
             return _base_entry(bid, "no_key", message=".env 에 KIWOOM_APP_KEY / KIWOOM_APP_SECRET 없음")
         base = self._kiwoom_base()
-        applied_err = ""
-        # 1순위: 환율 조회(ust31301) · 환전 적용환율(달러 살 때, exch_tp=1 원화→달러)
-        # aplc_exrt = 실제 환전에 적용되는 환율(우대 반영), 없으면 buy_aplc_exrt → spcl_bf_exrt(우대 전)
+        exch_err = ""
+        exch: dict[str, Any] | None = None
+        # 1) 환율 조회(ust31301) · exch_tp=1 원화→달러(달러 살 때)
+        #    spcl_bf_exrt = 우대율 적용 전 고시환율, aplc_exrt = 실제 적용환율(우대 반영)
         try:
             data = self._kiwoom_post(base, "/api/us/exchange", "ust31301", {"exch_tp": "1"})
-            rate = (_num(data.get("aplc_exrt")) or _num(data.get("buy_aplc_exrt"))
-                    or _num(data.get("spcl_bf_exrt")))
-            if rate > 0:
-                kind_nm = str(data.get("exrt_tp_nm") or "").strip()
-                before = _num(data.get("spcl_bf_exrt"))
-                msg_parts = []
-                if kind_nm:
-                    msg_parts.append(kind_nm)
-                if before > 0 and abs(before - rate) > 1e-9:
-                    msg_parts.append(f"우대 전 {before:,.2f}")
-                return _base_entry(
-                    bid, "ok", rate=round(rate, 4), rate_kind="applied",
-                    rate_label="환전 적용환율(달러 살 때)", rate_label_en="FX applied rate (buy USD)",
-                    api="ust31301 · /api/us/exchange (exch_tp=1)",
-                    message=" · ".join(msg_parts),
-                )
-            raise FetchError("환율 조회 0")
+            before_rate = (_num(data.get("spcl_bf_exrt"))
+                           or _num(data.get("aplc_exrt")) or _num(data.get("buy_aplc_exrt")))
+            applied_rate = (_num(data.get("aplc_exrt")) or _num(data.get("buy_aplc_exrt"))
+                            or _num(data.get("spcl_bf_exrt")))
+            if before_rate > 0 and applied_rate > 0:
+                exch = data
+            else:
+                exch_err = "환율 조회 0"
         except FetchError as exc:
-            applied_err = str(exc)
+            exch_err = str(exc)
 
-        # 2순위: 통화별 예수금 및 증권 평가금현황(ust21120) · exrt_tp=0 기준환율 → crnc_rt
-        try:
-            data = self._kiwoom_post(base, "/api/us/acnt", "ust21120",
-                                     {"cmsn_incl_tp": "0", "exrt_tp": "0"})
-            rows = data.get("result_list") if isinstance(data.get("result_list"), list) else []
-            row = next((x for x in rows if isinstance(x, dict)
-                        and str(x.get("crnc_code") or "").upper() == "USD"), None)
-            rate = _num(row.get("crnc_rt")) if row else 0.0
-            if rate > 0:
-                return _base_entry(
-                    bid, "ok", rate=round(rate, 4), rate_kind="base",
-                    rate_label="기준환율", rate_label_en="Base rate",
-                    api="ust21120 · /api/us/acnt (exrt_tp=0)",
-                    message=f"환전 적용환율 조회 실패 → 기준환율 사용: {applied_err[:90]}"[:200],
-                )
-            raise FetchError("USD 기준환율 없음")
-        except FetchError as exc:
-            raise FetchError(f"환전 적용환율 조회 실패: {applied_err[:90]} / 기준환율도 실패: {exc}"[:200])
+        # 2) 기준환율: ust31301 응답에 기준환율 필드가 있으면 그 값, 없으면 ust21120 → USD crnc_rt
+        base_rate = self._kiwoom_exchange_base_rate(exch)
+        base_from_exch = base_rate > 0
+        base_err = ""
+        if not base_from_exch:
+            try:
+                data = self._kiwoom_post(base, "/api/us/acnt", "ust21120",
+                                         {"cmsn_incl_tp": "0", "exrt_tp": "0"})
+                rows = data.get("result_list") if isinstance(data.get("result_list"), list) else []
+                row = next((x for x in rows if isinstance(x, dict)
+                            and str(x.get("crnc_code") or "").upper() == "USD"), None)
+                base_rate = _num(row.get("crnc_rt")) if row else 0.0
+                if base_rate <= 0:
+                    base_err = "USD 기준환율 없음"
+            except FetchError as exc:
+                base_err = str(exc)
+
+        # 둘 다 실패 → 오류
+        if exch is None and base_rate <= 0:
+            raise FetchError(
+                f"환전 적용환율 조회 실패: {exch_err[:90]} / 기준환율도 실패: {base_err[:120]}"[:200])
+
+        # 환율 조회(ust31301) 실패 → 기준환율(ust21120)로 폴백
+        if exch is None:
+            return _base_entry(
+                bid, "ok", rate=round(base_rate, 4), rate_kind="base",
+                rate_label="기준환율", rate_label_en="Base rate",
+                api="ust21120 · /api/us/acnt (exrt_tp=0)",
+                message=f"환전 적용환율 조회 실패 → 기준환율 사용: {exch_err[:90]}"[:200],
+            )
+
+        kind_nm = str(exch.get("exrt_tp_nm") or "").strip()
+        kind_suffix = f" ({kind_nm})" if kind_nm and kind_nm != "고시환율" else ""
+        before_rate = (_num(exch.get("spcl_bf_exrt"))
+                       or _num(exch.get("aplc_exrt")) or _num(exch.get("buy_aplc_exrt")))
+        applied_rate = (_num(exch.get("aplc_exrt")) or _num(exch.get("buy_aplc_exrt"))
+                        or _num(exch.get("spcl_bf_exrt")))
+        api_used = ("ust31301 · /api/us/exchange (exch_tp=1)" if base_from_exch else
+                    "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)")
+
+        # 기준환율 조회 실패 → 가용한 ust31301 값을 그대로 쓴다
+        if base_rate <= 0:
+            return _base_entry(
+                bid, "ok", rate=round(applied_rate, 4), rate_kind="applied",
+                rate_label="환전 적용환율(달러 살 때)", rate_label_en="FX applied rate (buy USD)",
+                api="ust31301 · /api/us/exchange (exch_tp=1)",
+                message=f"기준환율 조회 실패 → 환전 적용환율 사용: {base_err[:90]}{kind_suffix}"[:200],
+            )
+
+        # 97% 우대 = 스프레드(우대전 - 기준)의 3%만 부담: 기준 + (우대전 - 기준) × 0.03
+        if before_rate > base_rate:
+            spread = before_rate - base_rate
+            rate = round(base_rate + spread * KIWOOM_PREF_BEAR_RATIO, 2)
+            return _base_entry(
+                bid, "ok", rate=round(rate, 4), rate_kind="applied",
+                rate_label="97% 우대 적용환율", rate_label_en="Applied rate (97% pref.)",
+                api=api_used,
+                message=(f"기준 {base_rate:,.2f} · 우대전 {before_rate:,.2f} · "
+                         f"97% 우대 계산{kind_suffix}"),
+            )
+
+        # 우대 전 환율이 기준환율 이하(스프레드 없음) → 97% 계산을 적용하지 않고 값을 그대로 쓴다
+        return _base_entry(
+            bid, "ok", rate=round(applied_rate, 4), rate_kind="applied",
+            rate_label="환전 적용환율(달러 살 때)", rate_label_en="FX applied rate (buy USD)",
+            api=api_used,
+            message=(f"기준 {base_rate:,.2f} · 우대전 {before_rate:,.2f} · "
+                     f"스프레드 없음 → 97% 계산 미적용{kind_suffix}"),
+        )
 
     # -- 하나증권 ---------------------------------------------------------------
     def _hana_base(self) -> str:
