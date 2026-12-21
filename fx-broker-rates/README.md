@@ -34,9 +34,9 @@
 
 | 증권사 | 1순위 (기준환율) | 실패 시 대체 | 환경변수 |
 |---|---|---|---|
-| 메리츠증권 | `GET /forex/v1/rates?stnd_date=YYYYMMDD&crcd=USD` → `deal_stnd_exrt` (매매기준율). 자료 없음(5820)이면 최대 8일 전까지 | — | `MERITZ_APP_KEY` `MERITZ_APP_SECRET` (`MERITZ_MAC_ADDRESS` 선택) |
+| 메리츠증권 | `GET /forex/v1/rates?stnd_date=YYYYMMDD&crcd=USD` → `tltr_aply_slrt` (전신환 적용 매도 = 실제 적용환율). 없으면 `tltr_aply_byrt` (적용 매수), 그것도 없으면 `deal_stnd_exrt` (매매기준율). 자료 없음(5820)이면 최대 8일 전까지 | — (`message` 에 매매기준율·적용 매수 병기) | `MERITZ_APP_KEY` `MERITZ_APP_SECRET` (`MERITZ_MAC_ADDRESS` 선택) |
 | 한국투자증권 | `GET /uapi/overseas-stock/v1/trading/foreign-margin` (TTTC2101R) → 미국 행 `bass_exrt` (기준환율) | `GET /uapi/overseas-price/v1/quotations/inquire-daily-chartprice` (FHKST03030100, `FID_COND_MRKT_DIV_CODE=X`, `FX@KRWKFTC`) → `ovrs_nmix_prpr` (원/달러 시세) | `KIS_APP_KEY` `KIS_APP_SECRET` `KIS_CANO` (`KIS_ACNT_PRDT_CD`, 기본 01) |
-| 키움증권 | `POST /api/us/acnt` api-id `ust21120` (`exrt_tp=0` 기준환율) → `result_list[].crnc_rt` | `POST /api/us/exchange` api-id `ust31301` (`exch_tp=1` 환율 조회) → `spcl_bf_exrt`/`aplc_exrt` (환전 적용환율 · 달러 살 때) | `KIWOOM_APP_KEY` `KIWOOM_APP_SECRET` |
+| 키움증권 | `POST /api/us/exchange` api-id `ust31301` (`exch_tp=1` 환율 조회) → `aplc_exrt` (환전 적용환율 · 달러 살 때, 없으면 `buy_aplc_exrt` → `spcl_bf_exrt`) | `POST /api/us/acnt` api-id `ust21120` (`exrt_tp=0` 기준환율) → `result_list[].crnc_rt` | `KIWOOM_APP_KEY` `KIWOOM_APP_SECRET` |
 | 하나증권 | `POST /v1/overseas/markets/candles/daily` (`symbol_type=FX`, `symbol=USDKRWSMBS`) → 최신 `close_price` (원/달러 일별 종가) | `POST /v1/domestic/markets/fx-rates/daily` → `fx_rates[0].exchange_rate` | `HANA_APP_KEY` `HANA_APP_SECRET` (또는 `HANA_CLIENT_ID` `HANA_CLIENT_SECRET`) |
 | 카카오뱅크·토스 | `GET https://t.me/s/toss_and_kakaobank` 최신 글 파싱 (`토스 …`, `카뱅 …`), 갭 20원 초과 글은 제외 | 12초 캐시 유지 | — |
 
@@ -200,10 +200,11 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
  "currency": "USD",
  "brokers": [
   {"id": "meritz", "name": "메리츠증권", "name_en": "Meritz Securities", "supported": true,
-   "status": "ok", "rate": 1349.9, "rate_kind": "base",
-   "rate_label": "매매기준율", "rate_label_en": "Base rate",
-   "quote_date": "2026-12-19", "quote_time": "07:41:00",
-   "quoted_at": "2026-12-19T07:41:00+09:00", "api": "GET /forex/v1/rates", "message": ""}
+   "status": "ok", "rate": 1342.3, "rate_kind": "applied",
+   "rate_label": "적용환율(매도)", "rate_label_en": "Applied rate",
+   "quote_date": "2026-12-21", "quote_time": "09:03:00",
+   "quoted_at": "2026-12-21T09:03:00+09:00", "api": "GET /forex/v1/rates",
+   "message": "매매기준율 1,340.90 · 적용 매수 1,342.30"}
  ]
 }
 ```

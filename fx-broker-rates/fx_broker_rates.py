@@ -32,12 +32,12 @@
   · 표준 라이브러리만 쓴다(pip install 불필요). Windows / macOS / Linux 공용.
 
 증권사별로 읽는 공식 API
-  메리츠증권  GET  /forex/v1/rates?stnd_date=YYYYMMDD&crcd=USD   → deal_stnd_exrt (매매기준율)
+  메리츠증권  GET  /forex/v1/rates?stnd_date=YYYYMMDD&crcd=USD   → tltr_aply_slrt (전신환 적용 매도, 없으면 tltr_aply_byrt → deal_stnd_exrt 매매기준율)
   한국투자    GET  /uapi/overseas-stock/v1/trading/foreign-margin  (TTTC2101R) → bass_exrt (기준환율)
               실패 시 GET /uapi/overseas-price/v1/quotations/inquire-daily-chartprice
               (FHKST03030100, FID_COND_MRKT_DIV_CODE=X, FID_INPUT_ISCD=FX@KRWKFTC) → 원/달러 시세
-  키움증권    POST /api/us/acnt   (api-id ust21120, exrt_tp=0 기준환율) → result_list[].crnc_rt
-              실패 시 POST /api/us/exchange (api-id ust31301, 환율 조회) → 환전 적용환율
+  키움증권    POST /api/us/exchange (api-id ust31301, exch_tp=1 환율 조회) → aplc_exrt (환전 적용환율·달러 살 때)
+              실패 시 POST /api/us/acnt   (api-id ust21120, exrt_tp=0 기준환율) → result_list[].crnc_rt
   하나증권    POST /v1/overseas/markets/candles/daily (symbol_type=FX, symbol=USDKRWSMBS)
               → candles[].close_price (일별 종가)
               실패 시 POST /v1/domestic/markets/fx-rates/daily → fx_rates[].exchange_rate
@@ -834,18 +834,36 @@ class BrokerFetcher:
                         and str(x.get("crcd") or "").upper() == "USD"), None)
             if not row:
                 continue                       # 5820(자료 없음) · 휴장일 → 전날로
-            rate = _num(row.get("deal_stnd_exrt")) or _num(row.get("stnd_exrt"))
+            base_rate = _num(row.get("deal_stnd_exrt")) or _num(row.get("stnd_exrt"))
+            # 대표 환율 = 실제 전신환 적용 환율(매도 우선 → 매수 → 매매기준율 폴백).
+            # 메리츠 고시환율 API 필드: tltr_aply_slrt(전신환적용매도율)·tltr_aply_byrt(전신환적용매입율),
+            # tt_sell_exrt/tt_buy_exrt 는 같은 값의 다른 표기(문서/버전에 따라)라 함께 받아 둔다.
+            sell = _num(row.get("tt_sell_exrt")) or _num(row.get("tltr_aply_slrt"))
+            buy = _num(row.get("tt_buy_exrt")) or _num(row.get("tltr_aply_byrt"))
+            rate = sell or buy or base_rate
             if rate <= 0:
                 continue
             date_s = _date_dash(row.get("tr_date")) or _date_dash(day)
             time_s = _hhmmss(row.get("pros_hour"))
-            lo, hi = _num(row.get("tltr_aply_slrt")), _num(row.get("tltr_aply_byrt"))
+            msg_parts = []
+            if base_rate > 0:
+                msg_parts.append(f"매매기준율 {base_rate:,.2f}")
+            if buy > 0:
+                msg_parts.append(f"적용 매수 {buy:,.2f}")
+            if sell > 0:
+                kind, label, label_en = "applied", "적용환율(매도)", "Applied rate"
+            elif buy > 0:
+                kind, label, label_en = "applied", "적용환율(매수)", "Applied rate"
+                msg_parts.append("적용 매도 없음 → 적용 매수 사용")
+            else:
+                kind, label, label_en = "base", "매매기준율", "Base rate"
+                msg_parts.append("전신환 적용환율 없음 → 매매기준율")
             return _base_entry(
-                bid, "ok", rate=round(rate, 4), rate_kind="base",
-                rate_label="매매기준율", rate_label_en="Base rate",
+                bid, "ok", rate=round(rate, 4), rate_kind=kind,
+                rate_label=label, rate_label_en=label_en,
                 quote_date=date_s, quote_time=time_s, quoted_at=_iso(date_s, time_s),
                 api="GET /forex/v1/rates",
-                message=(f"전신환 적용 매도 {lo:,.2f} · 매수 {hi:,.2f}" if lo and hi else ""),
+                message=" · ".join(msg_parts),
             )
         raise FetchError("메리츠 고시환율 없음(최근 8일)")
 
@@ -1029,8 +1047,32 @@ class BrokerFetcher:
         if not (key and secret):
             return _base_entry(bid, "no_key", message=".env 에 KIWOOM_APP_KEY / KIWOOM_APP_SECRET 없음")
         base = self._kiwoom_base()
-        first_err = ""
-        # 1순위: 통화별 예수금 및 증권 평가금현황(ust21120) · exrt_tp=0 기준환율 → crnc_rt
+        applied_err = ""
+        # 1순위: 환율 조회(ust31301) · 환전 적용환율(달러 살 때, exch_tp=1 원화→달러)
+        # aplc_exrt = 실제 환전에 적용되는 환율(우대 반영), 없으면 buy_aplc_exrt → spcl_bf_exrt(우대 전)
+        try:
+            data = self._kiwoom_post(base, "/api/us/exchange", "ust31301", {"exch_tp": "1"})
+            rate = (_num(data.get("aplc_exrt")) or _num(data.get("buy_aplc_exrt"))
+                    or _num(data.get("spcl_bf_exrt")))
+            if rate > 0:
+                kind_nm = str(data.get("exrt_tp_nm") or "").strip()
+                before = _num(data.get("spcl_bf_exrt"))
+                msg_parts = []
+                if kind_nm:
+                    msg_parts.append(kind_nm)
+                if before > 0 and abs(before - rate) > 1e-9:
+                    msg_parts.append(f"우대 전 {before:,.2f}")
+                return _base_entry(
+                    bid, "ok", rate=round(rate, 4), rate_kind="applied",
+                    rate_label="환전 적용환율(달러 살 때)", rate_label_en="FX applied rate (buy USD)",
+                    api="ust31301 · /api/us/exchange (exch_tp=1)",
+                    message=" · ".join(msg_parts),
+                )
+            raise FetchError("환율 조회 0")
+        except FetchError as exc:
+            applied_err = str(exc)
+
+        # 2순위: 통화별 예수금 및 증권 평가금현황(ust21120) · exrt_tp=0 기준환율 → crnc_rt
         try:
             data = self._kiwoom_post(base, "/api/us/acnt", "ust21120",
                                      {"cmsn_incl_tp": "0", "exrt_tp": "0"})
@@ -1043,28 +1085,11 @@ class BrokerFetcher:
                     bid, "ok", rate=round(rate, 4), rate_kind="base",
                     rate_label="기준환율", rate_label_en="Base rate",
                     api="ust21120 · /api/us/acnt (exrt_tp=0)",
-                    message="",
+                    message=f"환전 적용환율 조회 실패 → 기준환율 사용: {applied_err[:90]}"[:200],
                 )
-            first_err = "USD 기준환율 없음"
+            raise FetchError("USD 기준환율 없음")
         except FetchError as exc:
-            first_err = str(exc)
-
-        # 2순위: 환율 조회(ust31301) · 환전 적용환율(달러 살 때)
-        try:
-            data = self._kiwoom_post(base, "/api/us/exchange", "ust31301", {"exch_tp": "1"})
-            rate = (_num(data.get("spcl_bf_exrt")) or _num(data.get("aplc_exrt"))
-                    or _num(data.get("buy_aplc_exrt")))
-            if rate > 0:
-                kind_nm = str(data.get("exrt_tp_nm") or "").strip()
-                return _base_entry(
-                    bid, "ok", rate=round(rate, 4), rate_kind="applied",
-                    rate_label="환전 적용환율(달러 살 때)", rate_label_en="FX applied rate (buy USD)",
-                    api="ust31301 · /api/us/exchange (exch_tp=1)",
-                    message=f"기준환율 조회 실패 → 환율 조회 사용" + (f" · {kind_nm}" if kind_nm else ""),
-                )
-            raise FetchError("환율 조회 0")
-        except FetchError as exc:
-            raise FetchError(f"{first_err[:90]} / 대체 환율 조회도 실패: {exc}"[:200])
+            raise FetchError(f"환전 적용환율 조회 실패: {applied_err[:90]} / 기준환율도 실패: {exc}"[:200])
 
     # -- 하나증권 ---------------------------------------------------------------
     def _hana_base(self) -> str:
