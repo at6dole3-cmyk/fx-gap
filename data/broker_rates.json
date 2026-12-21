@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-22T08:53:15+09:00",
- "generated_epoch": 1797897195,
+ "generated_at": "2026-12-22T08:53:31+09:00",
+ "generated_epoch": 1797897211,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-22",
-   "quote_time": "08:53:14",
-   "quoted_at": "2026-12-22T08:53:14+09:00",
+   "quote_time": "08:53:31",
+   "quoted_at": "2026-12-22T08:53:31+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,337.20 · 적용 매수 1,333.50"
   },
@@ -43,7 +43,7 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1337.47,
+   "rate": 1337.46,
    "rate_kind": "applied",
    "rate_label": "97% 우대 적용환율",
    "rate_label_en": "Applied rate (97% pref.)",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,337.20 · 우대전 1,346.20 · 97% 우대 계산"
+   "message": "기준 1,337.20 · 우대전 1,346.00 · 97% 우대 계산"
   },
   {
    "id": "hana",
