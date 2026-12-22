@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-22T17:26:37+09:00",
- "generated_epoch": 1797927997,
+ "generated_at": "2026-12-22T17:26:50+09:00",
+ "generated_epoch": 1797928010,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1340.8,
+   "rate": 1340.75,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-22",
-   "quote_time": "17:26:37",
-   "quoted_at": "2026-12-22T17:26:37+09:00",
+   "quote_time": "17:26:49",
+   "quoted_at": "2026-12-22T17:26:49+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,337.20 · 적용 매수 1,340.80"
+   "message": "매매기준율 1,337.20 · 적용 매수 1,340.75"
   },
   {
    "id": "kis",
