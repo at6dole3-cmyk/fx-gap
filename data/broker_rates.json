@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-22T19:04:51+09:00",
- "generated_epoch": 1797933891,
+ "generated_at": "2026-12-22T19:05:05+09:00",
+ "generated_epoch": 1797933905,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-22",
-   "quote_time": "19:04:51",
-   "quoted_at": "2026-12-22T19:04:51+09:00",
+   "quote_time": "19:05:05",
+   "quoted_at": "2026-12-22T19:05:05+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,337.20 · 적용 매수 1,340.06"
   },
@@ -27,7 +27,7 @@
    "name_en": "Korea Investment (KIS)",
    "supported": true,
    "status": "ok",
-   "rate": 1339.0,
+   "rate": 1339.2,
    "rate_kind": "quote",
    "rate_label": "원/달러 시세",
    "rate_label_en": "USD-KRW quote",
@@ -43,15 +43,15 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1337.66,
-   "rate_kind": "applied",
-   "rate_label": "97% 우대 적용환율",
-   "rate_label_en": "Applied rate (97% pref.)",
+   "rate": 1337.2,
+   "rate_kind": "base",
+   "rate_label": "기준환율",
+   "rate_label_en": "Base rate",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,337.20 · 우대전 1,352.50 · 97% 우대 계산"
+   "api": "ust21120 · /api/us/acnt (exrt_tp=0)",
+   "message": "환전 적용환율 조회 실패 → 기준환율 사용: 키움 응답 해석 실패(ust31301, HTTP 0)"
   },
   {
    "id": "hana",
