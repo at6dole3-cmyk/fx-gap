@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-22T15:38:38+09:00",
- "generated_epoch": 1797921518,
+ "generated_at": "2026-12-22T15:38:52+09:00",
+ "generated_epoch": 1797921532,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1341.2,
+   "rate": 1341.1,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-22",
-   "quote_time": "15:38:38",
-   "quoted_at": "2026-12-22T15:38:38+09:00",
+   "quote_time": "15:38:54",
+   "quoted_at": "2026-12-22T15:38:54+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,337.20 · 적용 매수 1,341.20"
+   "message": "매매기준율 1,337.20 · 적용 매수 1,341.10"
   },
   {
    "id": "kis",
@@ -27,7 +27,7 @@
    "name_en": "Korea Investment (KIS)",
    "supported": true,
    "status": "ok",
-   "rate": 1340.8,
+   "rate": 1340.7,
    "rate_kind": "quote",
    "rate_label": "원/달러 시세",
    "rate_label_en": "USD-KRW quote",
