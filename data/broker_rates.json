@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-22T09:46:49+09:00",
- "generated_epoch": 1797900409,
+ "generated_at": "2026-12-22T09:47:01+09:00",
+ "generated_epoch": 1797900421,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -10,16 +10,16 @@
    "name": "메리츠증권",
    "name_en": "Meritz Securities",
    "supported": true,
-   "status": "ok",
-   "rate": 1334.4,
-   "rate_kind": "applied",
-   "rate_label": "적용환율(매도)",
-   "rate_label_en": "Applied rate",
-   "quote_date": "2026-12-22",
-   "quote_time": "09:46:55",
-   "quoted_at": "2026-12-22T09:46:55+09:00",
-   "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,337.20 · 적용 매수 1,334.40"
+   "status": "error",
+   "rate": null,
+   "rate_kind": null,
+   "rate_label": null,
+   "rate_label_en": null,
+   "quote_date": null,
+   "quote_time": null,
+   "quoted_at": null,
+   "api": "",
+   "message": "메리츠 고시환율 오류 EGW00123 기간이 만료된 token 입니다."
   },
   {
    "id": "kis",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,337.20 · 우대전 1,346.80 · 97% 우대 계산"
+   "message": "기준 1,337.20 · 우대전 1,347.00 · 97% 우대 계산"
   },
   {
    "id": "hana",
