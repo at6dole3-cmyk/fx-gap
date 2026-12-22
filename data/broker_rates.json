@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-22T11:09:56+09:00",
- "generated_epoch": 1797905396,
+ "generated_at": "2026-12-22T11:10:10+09:00",
+ "generated_epoch": 1797905410,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -27,7 +27,7 @@
    "name_en": "Korea Investment (KIS)",
    "supported": true,
    "status": "ok",
-   "rate": 1339.3,
+   "rate": 1339.4,
    "rate_kind": "quote",
    "rate_label": "원/달러 시세",
    "rate_label_en": "USD-KRW quote",
@@ -43,7 +43,7 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1337.69,
+   "rate": 1337.7,
    "rate_kind": "applied",
    "rate_label": "97% 우대 적용환율",
    "rate_label_en": "Applied rate (97% pref.)",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,337.20 · 우대전 1,353.70 · 97% 우대 계산"
+   "message": "기준 1,337.20 · 우대전 1,353.80 · 97% 우대 계산"
   },
   {
    "id": "hana",
