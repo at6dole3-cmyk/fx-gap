@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-23T18:30:26+09:00",
- "generated_epoch": 1798018226,
+ "generated_at": "2026-12-23T18:30:39+09:00",
+ "generated_epoch": 1798018239,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1340.2,
+   "rate": 1340.05,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-23",
-   "quote_time": "18:30:26",
-   "quoted_at": "2026-12-23T18:30:26+09:00",
+   "quote_time": "18:30:38",
+   "quoted_at": "2026-12-23T18:30:38+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,337.60 · 적용 매수 1,340.20"
+   "message": "매매기준율 1,337.60 · 적용 매수 1,340.05"
   },
   {
    "id": "kis",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,337.60 · 우대전 1,353.10 · 97% 우대 계산"
+   "message": "기준 1,337.60 · 우대전 1,353.00 · 97% 우대 계산"
   },
   {
    "id": "hana",
