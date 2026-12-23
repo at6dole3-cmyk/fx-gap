@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-24T08:48:06+09:00",
- "generated_epoch": 1798069686,
+ "generated_at": "2026-12-24T08:50:03+09:00",
+ "generated_epoch": 1798069803,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1337.56,
+   "rate": 1338.4,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-24",
-   "quote_time": "07:41:00",
-   "quoted_at": "2026-12-24T07:41:00+09:00",
+   "quote_time": "08:50:02",
+   "quoted_at": "2026-12-24T08:50:02+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,338.20 · 적용 매수 1,337.56"
+   "message": "매매기준율 1,338.20 · 적용 매수 1,338.40"
   },
   {
    "id": "kis",
@@ -43,7 +43,7 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1338.59,
+   "rate": 1338.58,
    "rate_kind": "applied",
    "rate_label": "97% 우대 적용환율",
    "rate_label_en": "Applied rate (97% pref.)",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,338.20 · 우대전 1,351.20 · 97% 우대 계산"
+   "message": "기준 1,338.20 · 우대전 1,351.00 · 97% 우대 계산"
   },
   {
    "id": "hana",
