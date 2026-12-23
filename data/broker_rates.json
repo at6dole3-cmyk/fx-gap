@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-24T00:56:27+09:00",
- "generated_epoch": 1798041387,
+ "generated_at": "2026-12-24T00:56:41+09:00",
+ "generated_epoch": 1798041401,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-24",
-   "quote_time": "00:56:26",
-   "quoted_at": "2026-12-24T00:56:26+09:00",
+   "quote_time": "00:56:40",
+   "quoted_at": "2026-12-24T00:56:40+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,339.80 · 적용 매수 1,339.80"
   },
