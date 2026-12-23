@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-24T07:53:23+09:00",
- "generated_epoch": 1798066403,
+ "generated_at": "2026-12-24T07:54:05+09:00",
+ "generated_epoch": 1798066445,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -42,16 +42,16 @@
    "name": "키움증권",
    "name_en": "Kiwoom Securities",
    "supported": true,
-   "status": "error",
-   "rate": null,
-   "rate_kind": null,
-   "rate_label": null,
-   "rate_label_en": null,
+   "status": "ok",
+   "rate": 1337.6,
+   "rate_kind": "base",
+   "rate_label": "기준환율",
+   "rate_label_en": "Base rate",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "",
-   "message": "환전 적용환율 조회 실패: 키움 ust31301 오류 20: [2000](-994:fail to sendReceive:XNINGj) / 기준환율도 실패: 키움 ust21120 오류 20: [2000](-994:fail to sendReceive:XNINGj)"
+   "api": "ust21120 · /api/us/acnt (exrt_tp=0)",
+   "message": "환전 적용환율 조회 실패 → 기준환율 사용: 키움 ust31301 오류 20: [2000](-994:fail to sendReceive:XNINGj)"
   },
   {
    "id": "hana",
