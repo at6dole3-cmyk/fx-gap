@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-24T03:58:35+09:00",
- "generated_epoch": 1798052315,
+ "generated_at": "2026-12-24T03:58:47+09:00",
+ "generated_epoch": 1798052327,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-24",
-   "quote_time": "03:58:35",
-   "quoted_at": "2026-12-24T03:58:35+09:00",
+   "quote_time": "03:58:47",
+   "quoted_at": "2026-12-24T03:58:47+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,338.31 · 적용 매수 1,338.31"
   },
@@ -35,7 +35,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "",
-   "message": "한투 토큰 발급 제한(HTTP 403) — 18초 후 재시도 / 대체 시세도 실패: 한투 토큰 발급 제한(HTTP 403) — 18초 후 재시도"
+   "message": "한투 토큰 발급 제한(HTTP 403) — 6초 후 재시도 / 대체 시세도 실패: 한투 토큰 발급 제한(HTTP 403) — 6초 후 재시도"
   },
   {
    "id": "kiwoom",
