@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-23T20:25:54+09:00",
- "generated_epoch": 1798025154,
+ "generated_at": "2026-12-23T20:26:12+09:00",
+ "generated_epoch": 1798025172,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-23",
-   "quote_time": "20:25:54",
-   "quoted_at": "2026-12-23T20:25:54+09:00",
+   "quote_time": "20:26:12",
+   "quoted_at": "2026-12-23T20:26:12+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,337.60 · 적용 매수 1,338.85"
   },
@@ -35,7 +35,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
-   "message": "증거금 기준환율 조회 실패(한투 응답 해석 실패(TTTC2101R, HTTP 0)) → 일별 환율 시세"
+   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 일별 환율 시세"
   },
   {
    "id": "kiwoom",
