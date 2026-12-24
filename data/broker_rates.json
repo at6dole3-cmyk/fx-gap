@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-24T16:23:38+09:00",
- "generated_epoch": 1798097018,
+ "generated_at": "2026-12-24T16:23:51+09:00",
+ "generated_epoch": 1798097031,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1336.4,
+   "rate": 1336.31,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-24",
-   "quote_time": "16:23:38",
-   "quoted_at": "2026-12-24T16:23:38+09:00",
+   "quote_time": "16:23:51",
+   "quoted_at": "2026-12-24T16:23:51+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,338.20 · 적용 매수 1,336.40"
+   "message": "매매기준율 1,338.20 · 적용 매수 1,336.31"
   },
   {
    "id": "kis",
@@ -42,16 +42,16 @@
    "name": "키움증권",
    "name_en": "Kiwoom Securities",
    "supported": true,
-   "status": "error",
-   "rate": null,
-   "rate_kind": null,
-   "rate_label": null,
-   "rate_label_en": null,
+   "status": "ok",
+   "rate": 1338.51,
+   "rate_kind": "applied",
+   "rate_label": "97% 우대 적용환율",
+   "rate_label_en": "Applied rate (97% pref.)",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "",
-   "message": "환전 적용환율 조회 실패: 키움 응답 해석 실패(ust31301, HTTP 0) / 기준환율도 실패: 키움 응답 해석 실패(ust21120, HTTP 0)"
+   "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
+   "message": "기준 1,338.20 · 우대전 1,348.40 · 97% 우대 계산"
   },
   {
    "id": "hana",
