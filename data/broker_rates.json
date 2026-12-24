@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-25T01:12:34+09:00",
- "generated_epoch": 1798128754,
+ "generated_at": "2026-12-25T01:12:49+09:00",
+ "generated_epoch": 1798128769,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -10,16 +10,16 @@
    "name": "메리츠증권",
    "name_en": "Meritz Securities",
    "supported": true,
-   "status": "error",
-   "rate": null,
-   "rate_kind": null,
-   "rate_label": null,
-   "rate_label_en": null,
-   "quote_date": null,
-   "quote_time": null,
-   "quoted_at": null,
-   "api": "",
-   "message": "메리츠 고시환율 응답 해석 실패(HTTP 0)"
+   "status": "ok",
+   "rate": 1334.3,
+   "rate_kind": "applied",
+   "rate_label": "적용환율(매도)",
+   "rate_label_en": "Applied rate",
+   "quote_date": "2026-12-25",
+   "quote_time": "01:12:49",
+   "quoted_at": "2026-12-25T01:12:49+09:00",
+   "api": "GET /forex/v1/rates",
+   "message": "매매기준율 1,338.20 · 적용 매수 1,334.30"
   },
   {
    "id": "kis",
@@ -35,7 +35,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
-   "message": "증거금 기준환율 조회 실패(한투 응답 해석 실패(TTTC2101R, HTTP 0)) → 일별 환율 시세"
+   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 일별 환율 시세"
   },
   {
    "id": "kiwoom",
@@ -43,15 +43,15 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1338.2,
-   "rate_kind": "base",
-   "rate_label": "기준환율",
-   "rate_label_en": "Base rate",
+   "rate": 1338.46,
+   "rate_kind": "applied",
+   "rate_label": "97% 우대 적용환율",
+   "rate_label_en": "Applied rate (97% pref.)",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "ust21120 · /api/us/acnt (exrt_tp=0)",
-   "message": "환전 적용환율 조회 실패 → 기준환율 사용: 키움 응답 해석 실패(ust31301, HTTP 0)"
+   "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
+   "message": "기준 1,338.20 · 우대전 1,346.80 · 97% 우대 계산"
   },
   {
    "id": "hana",
