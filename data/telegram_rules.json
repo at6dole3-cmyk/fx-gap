@@ -32,7 +32,19 @@
     "poll_sec": 1.0,
     "min_diff_won": 0.01,
     "cooldown_sec": 1.0,
-    "note": "미니 PC 별도 스레드가 1초마다 위불 USDKRW를 확인해 min_diff_won(0.01원) 이상 변동 시 1초 내 텔레그램으로 즉시 전송합니다."
+    "schedule": {
+      "timezone": "Asia/Seoul",
+      "windows": [
+        {
+          "days": ["fri"],
+          "start": "00:00",
+          "end": "24:00"
+        }
+      ],
+      "only_dates": ["2026-12-25"],
+      "exclude_dates": []
+    },
+    "note": "오늘(2026-12-25) 밤 24:00까지 1초마다 위불 USDKRW를 확인해 0.01원 이상 모든 변동을 텔레그램으로 즉시 전송합니다. 자정이 되면 자동으로 꺼집니다."
   },
   "cross_gap_rules": [
     {
