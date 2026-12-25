@@ -1456,6 +1456,7 @@ def run_webull_alert_worker(runtime: Any, cfg_loader: Callable[[], dict[str, str
                 continue
             poll_sec = max(0.5, float(_first_num(wa.get("poll_sec"), 1.0) or 1.0))
             min_diff = max(0.01, float(_first_num(wa.get("min_diff_won"), 0.01) or 0.01))
+            big_diff = max(min_diff, float(_first_num(wa.get("big_diff_won"), 3.0) or 3.0))
             cooldown = max(0.0, float(_first_num(wa.get("cooldown_sec"), 1.0) or 1.0))
             if not schedule_is_active(wa.get("schedule"), started):
                 stop.wait(min(2.0, poll_sec))
@@ -1481,11 +1482,20 @@ def run_webull_alert_worker(runtime: Any, cfg_loader: Callable[[], dict[str, str
                 if abs(diff) + 1e-9 >= min_diff and (started - last_sent_at) >= cooldown:
                     q_at = str(q.get("quote_at") or "")
                     stamp = q_at[11:19] if len(q_at) >= 19 else dt.datetime.fromtimestamp(started, KST).strftime("%H:%M:%S")
-                    icon = "🔴" if diff > 0 else "🔵"
-                    text = (
-                        f"{icon} <b>[위불 실시간]</b> {last_price:,.2f}원 → <b>{price:,.2f}원</b> "
-                        f"(<b>{diff:+.2f}원</b>) · {stamp}"
-                    )
+                    if abs(diff) + 1e-9 >= big_diff:
+                        arrow = "급등" if diff > 0 else "급락"
+                        icon = "🚨🚨"
+                        text = (
+                            f"{icon} <b>[위불 {big_diff:g}원+ {arrow}!]</b> {last_price:,.2f}원 → <b>{price:,.2f}원</b> "
+                            f"(<b>{diff:+.2f}원</b>) · {stamp}\n"
+                            f"⚡ 순간 {abs(diff):.2f}원 변동 감지"
+                        )
+                    else:
+                        icon = "🔴" if diff > 0 else "🔵"
+                        text = (
+                            f"{icon} <b>[위불 실시간]</b> {last_price:,.2f}원 → <b>{price:,.2f}원</b> "
+                            f"(<b>{diff:+.2f}원</b>) · {stamp}"
+                        )
                     if not no_telegram and tg_token:
                         ok, msg = send_telegram(text, tg_token, tg_chat, transport=runtime.http)
                         if ok:
