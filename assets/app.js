@@ -7,6 +7,13 @@
   var SNAPSHOT_LIVE = cfg.liveSnapshot || 'https://raw.githubusercontent.com/at6dole3-cmyk/fx-gap/data/data/rates.json';
   var BROKER_SNAPSHOT_LOCAL = 'data/broker_rates.json';
   var BROKER_SNAPSHOT_LIVE = cfg.brokerSnapshot || 'https://raw.githubusercontent.com/at6dole3-cmyk/fx-gap/broker-data/data/broker_rates.json';
+  var WB = window.FXWebull || null; // assets/webull-quote.js (위불 USDKRW 파서)
+  var WEBULL_URL = (WB && WB.QUOTE_URL) ? WB.QUOTE_URL :
+    'https://quotes-gw.webullfintech.com/api/bgw/quote/realtime?ids=913344371&includeSecu=1&includeQuote=1&more=1';
+  var WEBULL_TICK_MS = 5000;          // 위불 시세 자동 갱신 간격(5초)
+  var WEBULL_MAX_BACKOFF_MS = 60000;  // 연속 실패 시 최대 대기 60초
+  var WEBULL_TIMEOUT_MS = 5000;       // 위불 API 응답 대기
+  var WEBULL_STORE = 'fxgap.webull.v1'; // 직전 정상값 보존(localStorage)
   var BROKER_DEFAULTS = [
     { id: 'meritz', name: '메리츠증권', name_en: 'Meritz Securities' },
     { id: 'kis', name: '한국투자증권', name_en: 'Korea Investment (KIS)' },
@@ -90,6 +97,7 @@
       'guide.faq': '자주 묻는 질문',
       'guide.brokers': '<b>증권사 기준환율은?</b> 미니 PC에서 도는 메리츠·한국투자·키움·하나증권 Open API에서 달러(USD) 기준환율만 5분마다 받아 은행 표 아래에 보여 줍니다. 증권사마다 부르는 기준이 달라 구분을 함께 적었습니다.',
       'guide.toss': '<b>토스·카뱅 카드는?</b> 텔레그램 공개 채널 <b>@toss_and_kakaobank</b>에 새로 올라온 토스뱅크·카카오뱅크 달러 환율(가장 최신 것만)을 5초마다 확인해 보여 줍니다. 🟡는 토스가, 🔵는 카뱅이 더 싼 쪽이고, 초록색 <b>더 쌈</b> 배지가 붙은 쪽이 그 시점에 유리합니다.',
+      'guide.webull': '<b>위불(Webull) 카드는?</b> Webull의 달러/원 공개 시세(USDKRW, Refinitiv GFX)를 브라우저가 5초마다 직접 받아 보여 줍니다. <b>Yahoo 대비</b>는 이 화면의 시장 환율(Yahoo Finance)과의 차이입니다.',
       'guide.q1': '<b>은행 기준환율은 언제 바뀌나요?</b> 은행마다 하루 여러 차례 고시를 갱신합니다. 주말·공휴일에는 금요일 마지막 고시가 유지됩니다.',
       'guide.q2': '<b>시장 환율은 어디서 오나요?</b> Yahoo Finance의 원달러·엔원·유로원 시세를 사용합니다. 증권·은행 앱의 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.',
       'guide.q3': '<b>은행 고시는 어디서 오나요?</b> 마이뱅크의 은행별 고시(현찰 살 때·팔 때)를 모아 기준환율을 계산하며, 몇 분 간격으로 자동 갱신됩니다.',
@@ -102,7 +110,7 @@
       'foot.tools': '🗂 도구 모음',
       'foot.gaja': '🇰🇷 Gaja Korea (여행 키트)',
       'foot.privacy': '개인정보처리방침',
-      'foot.line1': '시장 시세: Yahoo Finance · 은행 고시: 마이뱅크 · 토스·카뱅: 텔레그램 공개 채널 · 자동 갱신: 5초',
+      'foot.line1': '시장 시세: Yahoo Finance · 위불(Webull) · 은행 고시: 마이뱅크 · 토스·카뱅: 텔레그램 공개 채널 · 자동 갱신: 5초',
       'foot.line2': '본 사이트는 정보 제공 목적이며 투자 권유가 아닙니다. 환율·환전 결과의 최종 확인은 거래 은행에서 하세요.',
       'foot.copy': '© 2026 Max Drive',
       'noscript': '이 화면은 자바스크립트로 환율을 표시합니다. 스크립트를 켜거나 <a href="data/rates.json">data/rates.json</a>에서 최신 고시값을 확인하세요.',
@@ -178,7 +186,17 @@
       'js.tk.loading': '토스·카뱅 환율을 불러오는 중…',
       'js.tk.none': '토스·카뱅 환율을 아직 받지 못했습니다.',
       'js.tk.foot': '출처: 텔레그램 공개 채널 <a href="{url}" target="_blank" rel="noopener">@toss_and_kakaobank</a> · 게시 {posted} · 확인 {checked} · 5초마다 자동 확인{suspect}',
-      'js.tk.suspect': ' · 이상치 {n}건 제외'
+      'js.tk.suspect': ' · 이상치 {n}건 제외',
+      'js.wb.title': '위불(Webull) 달러 환율',
+      'js.wb.stamp': '시세 {t}',
+      'js.wb.loading': '불러오는 중…',
+      'js.wb.unavailable': '조회 불가',
+      'js.wb.empty': '위불 환율을 불러오지 못했습니다. 자동으로 다시 시도합니다.',
+      'js.wb.failKeep': '조회 불가 · 직전 정상값({t} 시세)을 표시 중입니다.',
+      'js.wb.open': '시가',
+      'js.wb.vs': 'Yahoo 대비 {v}',
+      'js.wb.src': '출처: Webull',
+      'js.wb.foot': 'Webull 공개 시세 API의 달러/원(USDKRW, Refinitiv GFX)을 브라우저가 <b>5초마다</b> 직접 받아옵니다. 받지 못하면 직전 정상값과 시각을 그대로 두고 <b>조회 불가</b>로 표시하며 5→10→20→40→60초 간격으로 다시 시도합니다. <b>Yahoo 대비</b>는 이 화면의 시장 환율(Yahoo Finance)과의 차이입니다. Webull 앱 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.'
     },
     en: {
       'seo.title': 'FX Dashboard · Private',
@@ -229,6 +247,7 @@
       'guide.faq': 'Frequently asked questions',
       'guide.brokers': '<b>What are the broker base rates?</b> A mini PC reads only the USD/KRW base rate from the Meritz, Korea Investment (KIS), Kiwoom and Hana Open APIs every 5 minutes and shows them under the bank table. Each broker defines its rate slightly differently, so the type is shown alongside.',
       'guide.toss': '<b>Toss · Kakaobank card</b> checks the public Telegram channel <b>@toss_and_kakaobank</b> every 5 seconds for the latest Toss Bank and KakaoBank USD rate (latest only). 🟡 means Toss is cheaper, 🔵 means KakaoBank is cheaper, and the green <b>cheaper</b> badge marks the better one at that moment.',
+      'guide.webull': '<b>Webull card</b>: the public Webull USD/KRW quote (USDKRW, Refinitiv GFX), read directly by the browser every 5 seconds. vs Yahoo is the difference from the market rate on this page (Yahoo Finance).',
       'guide.q1': '<b>When do bank base rates change?</b> Each bank republishes several times a day. At weekends and on holidays the last Friday publication stays in place.',
       'guide.q2': '<b>Where does the market rate come from?</b> We use Yahoo Finance quotes for USD/KRW, JPY/KRW and EUR/KRW. Securities and banking apps can differ by a few decimal places because of their reference close.',
       'guide.q3': '<b>Where do the bank rates come from?</b> We collect each bank\u2019s published cash buy and sell rates from Mibank and derive the base rate, refreshed every few minutes.',
@@ -241,7 +260,7 @@
       'foot.tools': '🗂 All tools',
       'foot.gaja': '🇰🇷 Gaja Korea (travel kit)',
       'foot.privacy': 'Privacy Policy',
-      'foot.line1': 'Market quotes: Yahoo Finance · Bank rates: Mibank · Toss·KakaoBank: public Telegram channel · Auto update: every 5s',
+      'foot.line1': 'Market quotes: Yahoo Finance · Webull · Bank rates: Mibank · Toss·KakaoBank: public Telegram channel · Auto update: every 5s',
       'foot.line2': 'This site is for information only and is not investment advice. Always confirm rates and exchange results with your bank.',
       'foot.copy': '© 2026 Max Drive',
       'noscript': 'This page shows exchange rates with JavaScript. Enable scripts, or check the latest published rates in <a href="data/rates.json">data/rates.json</a>.',
@@ -317,7 +336,17 @@
       'js.tk.loading': 'Loading Toss · KakaoBank rates…',
       'js.tk.none': 'No Toss · KakaoBank rates received yet.',
       'js.tk.foot': 'Source: public Telegram channel <a href="{url}" target="_blank" rel="noopener">@toss_and_kakaobank</a> · posted {posted} · checked {checked} · auto-checked every 5s{suspect}',
-      'js.tk.suspect': ' · {n} outlier(s) excluded'
+      'js.tk.suspect': ' · {n} outlier(s) excluded',
+      'js.wb.title': 'Webull USD rate',
+      'js.wb.stamp': 'Quote {t}',
+      'js.wb.loading': 'Loading…',
+      'js.wb.unavailable': 'Unavailable',
+      'js.wb.empty': 'Could not load the Webull rate. Retrying automatically.',
+      'js.wb.failKeep': 'Unavailable · showing the last good quote ({t}).',
+      'js.wb.open': 'Open',
+      'js.wb.vs': 'vs Yahoo {v}',
+      'js.wb.src': 'Source: Webull',
+      'js.wb.foot': 'The browser reads the public Webull quote API for USD/KRW (USDKRW, Refinitiv GFX) directly every 5 seconds. If it fails, the last good value and time stay on screen with an Unavailable note, retrying at 5→10→20→40→60s. vs Yahoo compares it with the market rate on this page (Yahoo Finance). Decimals can differ from the Webull app because of the reference close.'
     }
   };
 
@@ -470,6 +499,13 @@
     liveOkAt: 0,
     lastSnapAt: 0,
     toss: null,
+    webull: null,
+    webullStatus: 'idle',
+    webullPending: false,
+    webullFailStreak: 0,
+    webullNextAt: 0,
+    webullOkAt: 0,
+    webullDigest: '',
     marketEpoch: 0,
     bankEpoch: 0,
     banksAt: 0,
@@ -995,12 +1031,142 @@
     host.innerHTML = '';
     host.className = 'grid' + (state.cur === 'ALL' ? '' : ' single');
     if (state.cur === 'ALL' || state.cur === 'USD') host.appendChild(buildTossBlock());
+    if (state.cur === 'ALL' || state.cur === 'USD') host.appendChild(buildWebullBlock());
     if (d.market) ORDER.forEach(function (cur) {
       if (state.cur !== 'ALL' && state.cur !== cur) return;
       host.appendChild(buildSection(d, cur));
     });
     drawStatus();
     renderCalc();
+  }
+
+  /* ── 위불(Webull) USDKRW — 브라우저가 5초마다 직접 받는 실시간 시세 ──
+     Webull 공개 API가 access-control-allow-origin: * 라서 CORS 프록시 없이 읽는다.
+     실패해도 직전 정상값·시각을 보존하고 '조회 불가'로 표시하며, 5→10→20→40→60초 백오프한다. */
+  function stampSec(iso) {
+    if (!iso) return '–';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '–';
+    var now = new Date();
+    var sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    return (sameDay ? '' : pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ') + hhmmss(iso);
+  }
+
+  function readStoredWebull() {
+    try {
+      var raw = localStorage.getItem(WEBULL_STORE);
+      if (!raw) return null;
+      var q = JSON.parse(raw);
+      if (!WB || !WB.isValidQuote(q)) return null;
+      return q;
+    } catch (e) { return null; }
+  }
+
+  function storeWebull(q) {
+    try { localStorage.setItem(WEBULL_STORE, JSON.stringify(q)); } catch (e) {}
+  }
+
+  function webullFailed() {
+    state.webullFailStreak = (state.webullFailStreak || 0) + 1;
+    state.webullStatus = 'error';
+    var wait = Math.min(WEBULL_TICK_MS * Math.pow(2, state.webullFailStreak - 1), WEBULL_MAX_BACKOFF_MS);
+    state.webullNextAt = Date.now() + wait;
+    var digest = 'err|' + (state.webull && state.webull.quote_at ? state.webull.quote_at : '');
+    if (digest !== state.webullDigest) {
+      state.webullDigest = digest;
+      if (state.unlocked && state.data) render();
+    }
+  }
+
+  function fetchWebull() {
+    if (state.webullPending) return;
+    state.webullPending = true;
+    if (!state.webull) state.webullStatus = 'loading';
+    fetchJSON(WEBULL_URL, WEBULL_TIMEOUT_MS)
+      .then(function (payload) {
+        var q = (WB && WB.parseQuote) ? WB.parseQuote(payload) : null;
+        if (!q) throw new Error('webull parse');
+        state.webull = q;
+        state.webullStatus = 'ok';
+        state.webullFailStreak = 0;
+        state.webullOkAt = Date.now();
+        state.webullNextAt = Date.now() + WEBULL_TICK_MS;
+        storeWebull(q);
+        var digest = [q.price, q.change, q.pct, q.quote_at, state.webullStatus].join('|');
+        if (digest !== state.webullDigest) {
+          state.webullDigest = digest;
+          if (state.unlocked && state.data) render();
+        }
+      })
+      .catch(function () { webullFailed(); })
+      .finally(function () { state.webullPending = false; });
+  }
+
+  function maybeFetchWebull(force) {
+    if (state.webullPending) return;
+    if (!force && Date.now() < (state.webullNextAt || 0)) return;
+    fetchWebull();
+  }
+
+  function buildWebullBlock() {
+    var w = state.webull;
+    var sec = el('section', 'sec webull');
+    sec.id = 'webull';
+    sec.setAttribute('aria-labelledby', 'webullTitle');
+
+    var head = el('div', 'sec-head');
+    var h = el('h2', 'sec-title', t('js.wb.title'));
+    h.id = 'webullTitle';
+    head.appendChild(h);
+    if (state.webullStatus === 'error') head.appendChild(el('span', 'wb-status error', t('js.wb.unavailable')));
+    else if (!w) head.appendChild(el('span', 'wb-status loading', t('js.wb.loading')));
+    head.appendChild(el('span', 'stamp', (w && w.quote_at) ? t('js.wb.stamp', { t: stampSec(w.quote_at) }) : '–'));
+    sec.appendChild(head);
+
+    if (!w) {
+      sec.appendChild(el('div', 'wb-empty', state.webullStatus === 'error' ? t('js.wb.empty') : t('js.wb.loading')));
+      var foot0 = el('div', 'tbl-foot');
+      foot0.innerHTML = t('js.wb.foot');
+      sec.appendChild(foot0);
+      return sec;
+    }
+
+    var change = (w.change !== null && w.change !== undefined) ? Number(w.change)
+      : ((w.prev !== null && w.prev !== undefined) ? (Number(w.price) - Number(w.prev)) : 0);
+    var pct = (w.pct !== null && w.pct !== undefined) ? Number(w.pct)
+      : ((w.prev ? change / Number(w.prev) * 100 : 0));
+
+    var row = el('div', 'price-row');
+    var p = el('div', 'price ' + cls(change), fmt(w.price, 2));
+    p.setAttribute('aria-label', t('js.priceAria', { cur: t('cur.name.USD'), price: fmt(w.price, 2) }));
+    row.appendChild(p);
+    var chg = el('div', 'chg');
+    chg.appendChild(el('span', 'v ' + cls(change), signed(change, 2)));
+    chg.appendChild(el('span', 'p', signed(pct, 2) + '%'));
+    row.appendChild(chg);
+    var yh = (state.data && state.data.market && state.data.market.USD) ? state.data.market.USD.price : null;
+    if (yh !== null && yh !== undefined && isFinite(yh)) {
+      var diff = Number(w.price) - Number(yh);
+      row.appendChild(el('div', 'wb-vs ' + cls(diff), t('js.wb.vs', { v: signed(diff, 2) })));
+    }
+    sec.appendChild(row);
+
+    var hl = el('div', 'hl');
+    if (w.high !== null && w.high !== undefined) hl.innerHTML += t('js.high') + ' <b>' + fmt(w.high, 2) + '</b>';
+    if (w.low !== null && w.low !== undefined) hl.innerHTML += t('js.low') + ' <b>' + fmt(w.low, 2) + '</b>';
+    if (w.prev !== null && w.prev !== undefined) hl.innerHTML += t('js.prev') + ' <b>' + fmt(w.prev, 2) + '</b>';
+    if (w.open !== null && w.open !== undefined) hl.innerHTML += t('js.wb.open') + ' <b>' + fmt(w.open, 2) + '</b>';
+    hl.appendChild(el('span', 'src', t('js.wb.src') + (w.maker ? ' (' + w.maker + ')' : '')));
+    sec.appendChild(hl);
+
+    if (state.webullStatus === 'error') {
+      sec.appendChild(el('div', 'wb-warn', t('js.wb.failKeep', { t: w.quote_at ? stampSec(w.quote_at) : '–' })));
+    }
+
+    var foot = el('div', 'tbl-foot');
+    foot.innerHTML = t('js.wb.foot');
+    sec.appendChild(foot);
+    return sec;
   }
 
   /* ── 토스 · 카카오뱅크 (텔레그램 @toss_and_kakaobank) ───────── */
@@ -1222,8 +1388,11 @@
       state.clientForce = true;
       state.liveSkipUntil = 0;
       state.liveFailStreak = 0;
+      state.webullNextAt = 0;
+      state.webullFailStreak = 0;
       load(false);
       loadBrokers();
+      if (state.cur === 'ALL' || state.cur === 'USD') maybeFetchWebull(true);
     });
 
     var pauseBtn = $('btnPause');
@@ -1242,6 +1411,7 @@
         state.cur = tab.getAttribute('data-cur');
         render();
         syncUrl();
+        maybeFetchWebull(false);
       });
     });
 
@@ -1281,7 +1451,7 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && !state.paused) { state.nextAt = Date.now() + TICK_MS; load(false); loadBrokers(); }
+      if (!document.hidden && !state.paused) { state.nextAt = Date.now() + TICK_MS; load(false); loadBrokers(); maybeFetchWebull(false); }
     });
   }
 
@@ -1297,6 +1467,7 @@
     } else {
       state.nextAt = Date.now() + TICK_MS;
       load(false);
+      maybeFetchWebull(false);
     }
     tickCountdown();
   }
@@ -1306,6 +1477,7 @@
     state.nextAt = Date.now() + TICK_MS;
     setInterval(function () {
       if (state.paused || document.hidden) return;
+      if (state.cur === 'ALL' || state.cur === 'USD') maybeFetchWebull(false);
       if (state.inflight) return;
       if (Date.now() >= state.nextAt) {
         state.nextAt = Date.now() + currentInterval();
@@ -1331,10 +1503,13 @@
         t.setAttribute('aria-selected', String(t.getAttribute('data-cur') === q));
       });
     }
+    var wbStored = readStoredWebull();
+    if (wbStored) { state.webull = wbStored; state.webullStatus = 'idle'; }
     bind();
     startLoop();
     load(true);
     loadBrokers();
+    if (state.cur === 'ALL' || state.cur === 'USD') maybeFetchWebull(true);
   }
 
   function init() {
