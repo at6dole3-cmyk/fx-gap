@@ -7,12 +7,13 @@
   var SNAPSHOT_LIVE = cfg.liveSnapshot || 'https://raw.githubusercontent.com/at6dole3-cmyk/fx-gap/data/data/rates.json';
   var BROKER_SNAPSHOT_LOCAL = 'data/broker_rates.json';
   var BROKER_SNAPSHOT_LIVE = cfg.brokerSnapshot || 'https://raw.githubusercontent.com/at6dole3-cmyk/fx-gap/broker-data/data/broker_rates.json';
-  var WB = window.FXWebull || null; // assets/webull-quote.js (위불 USDKRW 파서)
-  var WEBULL_URL = (WB && WB.QUOTE_URL) ? WB.QUOTE_URL :
-    'https://quotes-gw.webullfintech.com/api/bgw/quote/realtime?ids=913344371&includeSecu=1&includeQuote=1&more=1';
-  var WEBULL_TICK_MS = 5000;          // 위불 시세 자동 갱신 간격(5초)
+  /* 위불(Webull) USDKRW 시세는 broker-data 브랜치 data/broker_rates.json 의 webull 필드로 온다.
+     (미니 PC가 3초마다 Webull 공개 API를 대신 읽어 싣는다 — 브라우저가 직접 부르면 Chrome의
+      Priority 요청 헤더 때문에 Webull CDN이 access-control-allow-origin을 빼 CORS로 막힘, 2026-12-25 실측) */
+  var WEBULL_SNAPSHOT_LIVE = cfg.webullSnapshot || BROKER_SNAPSHOT_LIVE;
+  var WEBULL_TICK_MS = 5000;          // 위불 시세 확인 간격(5초)
   var WEBULL_MAX_BACKOFF_MS = 60000;  // 연속 실패 시 최대 대기 60초
-  var WEBULL_TIMEOUT_MS = 5000;       // 위불 API 응답 대기
+  var WEBULL_TIMEOUT_MS = 8000;       // 스냅샷 응답 대기
   var WEBULL_STORE = 'fxgap.webull.v1'; // 직전 정상값 보존(localStorage)
   var BROKER_DEFAULTS = [
     { id: 'meritz', name: '메리츠증권', name_en: 'Meritz Securities' },
@@ -97,7 +98,7 @@
       'guide.faq': '자주 묻는 질문',
       'guide.brokers': '<b>증권사 기준환율은?</b> 미니 PC에서 도는 메리츠·한국투자·키움·하나증권 Open API에서 달러(USD) 기준환율만 5분마다 받아 은행 표 아래에 보여 줍니다. 증권사마다 부르는 기준이 달라 구분을 함께 적었습니다.',
       'guide.toss': '<b>토스·카뱅 카드는?</b> 텔레그램 공개 채널 <b>@toss_and_kakaobank</b>에 새로 올라온 토스뱅크·카카오뱅크 달러 환율(가장 최신 것만)을 5초마다 확인해 보여 줍니다. 🟡는 토스가, 🔵는 카뱅이 더 싼 쪽이고, 초록색 <b>더 쌈</b> 배지가 붙은 쪽이 그 시점에 유리합니다.',
-      'guide.webull': '<b>위불(Webull) 카드는?</b> Webull의 달러/원 공개 시세(USDKRW, Refinitiv GFX)를 브라우저가 5초마다 직접 받아 보여 줍니다. <b>Yahoo 대비</b>는 이 화면의 시장 환율(Yahoo Finance)과의 차이입니다.',
+      'guide.webull': '<b>위불(Webull) 카드는?</b> Webull의 달러/원 공개 시세(USDKRW, Refinitiv GFX)를 미니 PC가 3초마다 읽어 울리고 화면은 5초마다 확인합니다. <b>Yahoo 대비</b>는 이 화면의 시장 환율(Yahoo Finance)과의 차이입니다.',
       'guide.q1': '<b>은행 기준환율은 언제 바뀌나요?</b> 은행마다 하루 여러 차례 고시를 갱신합니다. 주말·공휴일에는 금요일 마지막 고시가 유지됩니다.',
       'guide.q2': '<b>시장 환율은 어디서 오나요?</b> Yahoo Finance의 원달러·엔원·유로원 시세를 사용합니다. 증권·은행 앱의 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.',
       'guide.q3': '<b>은행 고시는 어디서 오나요?</b> 마이뱅크의 은행별 고시(현찰 살 때·팔 때)를 모아 기준환율을 계산하며, 몇 분 간격으로 자동 갱신됩니다.',
@@ -196,7 +197,7 @@
       'js.wb.open': '시가',
       'js.wb.vs': 'Yahoo 대비 {v}',
       'js.wb.src': '출처: Webull',
-      'js.wb.foot': 'Webull 공개 시세 API의 달러/원(USDKRW, Refinitiv GFX)을 브라우저가 <b>5초마다</b> 직접 받아옵니다. 받지 못하면 직전 정상값과 시각을 그대로 두고 <b>조회 불가</b>로 표시하며 5→10→20→40→60초 간격으로 다시 시도합니다. <b>Yahoo 대비</b>는 이 화면의 시장 환율(Yahoo Finance)과의 차이입니다. Webull 앱 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.'
+      'js.wb.foot': 'Webull 공개 시세(USD/KRW, Refinitiv GFX)를 <b>미니 PC</b>가 3초마다 대신 읽어 broker-data에 올리고, 이 화면은 <b>5초마다</b> 그 값을 확인합니다. 받지 못하거나 위불 조회가 실패하면 직전 정상값과 시각을 그대로 두고 <b>조회 불가</b>로 표시하며 5→10→20→40→60초 간격으로 다시 시도합니다. <b>Yahoo 대비</b>는 이 화면의 시장 환율(Yahoo Finance)과의 차이입니다. Webull 앱 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.'
     },
     en: {
       'seo.title': 'FX Dashboard · Private',
@@ -247,7 +248,7 @@
       'guide.faq': 'Frequently asked questions',
       'guide.brokers': '<b>What are the broker base rates?</b> A mini PC reads only the USD/KRW base rate from the Meritz, Korea Investment (KIS), Kiwoom and Hana Open APIs every 5 minutes and shows them under the bank table. Each broker defines its rate slightly differently, so the type is shown alongside.',
       'guide.toss': '<b>Toss · Kakaobank card</b> checks the public Telegram channel <b>@toss_and_kakaobank</b> every 5 seconds for the latest Toss Bank and KakaoBank USD rate (latest only). 🟡 means Toss is cheaper, 🔵 means KakaoBank is cheaper, and the green <b>cheaper</b> badge marks the better one at that moment.',
-      'guide.webull': '<b>Webull card</b>: the public Webull USD/KRW quote (USDKRW, Refinitiv GFX), read directly by the browser every 5 seconds. vs Yahoo is the difference from the market rate on this page (Yahoo Finance).',
+      'guide.webull': '<b>Webull card</b>: the public Webull USD/KRW quote (USDKRW, Refinitiv GFX), read by the mini PC every 3 seconds and checked here every 5 seconds. vs Yahoo is the difference from the market rate on this page (Yahoo Finance).',
       'guide.q1': '<b>When do bank base rates change?</b> Each bank republishes several times a day. At weekends and on holidays the last Friday publication stays in place.',
       'guide.q2': '<b>Where does the market rate come from?</b> We use Yahoo Finance quotes for USD/KRW, JPY/KRW and EUR/KRW. Securities and banking apps can differ by a few decimal places because of their reference close.',
       'guide.q3': '<b>Where do the bank rates come from?</b> We collect each bank\u2019s published cash buy and sell rates from Mibank and derive the base rate, refreshed every few minutes.',
@@ -346,7 +347,7 @@
       'js.wb.open': 'Open',
       'js.wb.vs': 'vs Yahoo {v}',
       'js.wb.src': 'Source: Webull',
-      'js.wb.foot': 'The browser reads the public Webull quote API for USD/KRW (USDKRW, Refinitiv GFX) directly every 5 seconds. If it fails, the last good value and time stay on screen with an Unavailable note, retrying at 5→10→20→40→60s. vs Yahoo compares it with the market rate on this page (Yahoo Finance). Decimals can differ from the Webull app because of the reference close.'
+      'js.wb.foot': 'The <b>mini PC</b> reads the public Webull USD/KRW quote (Refinitiv GFX) every 3 seconds and publishes it to broker-data; this page checks that value every <b>5 seconds</b>. If it is unavailable, the last good value and time stay on screen with an Unavailable note, retrying at 5→10→20→40→60s. vs Yahoo compares it with the market rate on this page (Yahoo Finance). Decimals can differ from the Webull app because of the reference close.'
     }
   };
 
@@ -1040,9 +1041,9 @@
     renderCalc();
   }
 
-  /* ── 위불(Webull) USDKRW — 브라우저가 5초마다 직접 받는 실시간 시세 ──
-     Webull 공개 API가 access-control-allow-origin: * 라서 CORS 프록시 없이 읽는다.
-     실패해도 직전 정상값·시각을 보존하고 '조회 불가'로 표시하며, 5→10→20→40→60초 백오프한다. */
+  /* ── 위불(Webull) USDKRW — broker-data 스냅샷(미니 PC가 3초마다 수집)을 5초마다 확인 ──
+     브라우저가 Webull API를 직접 부르면 Chrome의 priority 헤더 때문에 CORS로 막히므로 미니 PC가 대신 읽는다.
+     받지 못하거나 webull.status가 error면 직전 정상값·시각을 보존하고 '조회 불가'로 표시하며 5→10→20→40→60초 백오프한다. */
   function stampSec(iso) {
     if (!iso) return '–';
     var d = new Date(iso);
@@ -1052,12 +1053,36 @@
     return (sameDay ? '' : pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ') + hhmmss(iso);
   }
 
+  function isValidWebull(q) {
+    if (!q || typeof q !== 'object') return false;
+    if (q.status === 'error') return false;
+    var p = Number(q.price);
+    return isFinite(p) && p >= 500 && p <= 3000;
+  }
+
+  /* broker_rates.json 문서 → fx-gap 위불 견적. 없거나 실패 상태면 null */
+  function pickWebull(doc) {
+    var w = doc && doc.webull;
+    if (!isValidWebull(w)) return null;
+    function optNum(v) { return (v === null || v === undefined || v === '') ? null : Number(v); }
+    return {
+      symbol: w.symbol || 'USDKRW',
+      price: Number(w.price),
+      prev: optNum(w.prev), change: optNum(w.change), pct: optNum(w.pct),
+      open: optNum(w.open), high: optNum(w.high), low: optNum(w.low),
+      quote_at: w.quote_at || null,
+      quote_epoch: w.quote_epoch || null,
+      maker: w.maker || '',
+      fetched_at: w.fetched_at || null
+    };
+  }
+
   function readStoredWebull() {
     try {
       var raw = localStorage.getItem(WEBULL_STORE);
       if (!raw) return null;
       var q = JSON.parse(raw);
-      if (!WB || !WB.isValidQuote(q)) return null;
+      if (!isValidWebull(q)) return null;
       return q;
     } catch (e) { return null; }
   }
@@ -1082,10 +1107,10 @@
     if (state.webullPending) return;
     state.webullPending = true;
     if (!state.webull) state.webullStatus = 'loading';
-    fetchJSON(WEBULL_URL, WEBULL_TIMEOUT_MS)
-      .then(function (payload) {
-        var q = (WB && WB.parseQuote) ? WB.parseQuote(payload) : null;
-        if (!q) throw new Error('webull parse');
+    fetchJSON(WEBULL_SNAPSHOT_LIVE + '?t=' + Date.now(), WEBULL_TIMEOUT_MS)
+      .then(function (doc) {
+        var q = pickWebull(doc);
+        if (!q) throw new Error('webull unavailable');
         state.webull = q;
         state.webullStatus = 'ok';
         state.webullFailStreak = 0;
