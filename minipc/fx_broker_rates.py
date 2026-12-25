@@ -12,22 +12,34 @@
     규칙마다 "schedule"(요일·시간대, KST)을 넣으면 그 시간에만 알리고, 없으면 24시간 동작한다.
   · 알림 규칙은 GitHub at6dole3-cmyk/fx-gap branch broker-data 의 data/telegram_rules.json 을
     30초마다 ETag(If-None-Match)로 확인해 자동 반영한다 → 미니 PC 재설치 없이 조건 변경 가능.
+  · 텔레그램 봇 방에 답장(아무 메시지: 확인 · ㅇ · /stop 등)을 보내면, 현재 활성/마지막 알림 규칙의
+    현재 환율 시그니처를 acked 로 저장해 환율이 0.01원이라도 바뀌기 전까지 repeat_sec 반복 알림을
+    멈춘다(getUpdates timeout=0 짧은 폴링 · update_id+1 을 상태에 저장 · 과거 메시지는 무시).
+    환율이 조금이라도 변동하면 acked 가 자동 해제되고 즉시 다시 알린다.
   · 코드 자동 업데이트: --loop 실행 중 30초마다 broker-data 의 fx-broker-rates/fx_broker_rates.py 를
     ETag(If-None-Match, 변경 없으면 304)로 확인한다. 바뀌면 임시 파일에 받아 ast.parse +
     py_compile 로 검증한 뒤 os.replace 로 이 파일만 교체하고 os.execv 로 새 코드로 재시작한다.
     (.env·상태 파일·토큰 캐시는 건드리지 않는다. 검증 실패·네트워크 오류면 기존 코드로 계속 동작.)
 
+  · 은행·시장 환율 자동 갱신(2026-12-21 추가): --loop 실행 중 별도 스레드가 60초(--bank-rates-interval)마다
+    시장 3통화(Yahoo Finance) + 은행 8곳 고시(마이뱅크) + 토스·카뱅 최신 글을 모아
+    scripts/fetch_rates.py 와 같은 schema 1 문서(data/rates.json)를 만들어 fx-gap data 브랜치에 커밋한다.
+    값이 바뀌었거나 원격 파일이 오래됐을 때만 푸시하고(409 충돌 시 sha 재조회 1회 재시도),
+    3초 증권사 환율 조회·텔레그램 즉시 알림 루프와는 스레드·타임아웃·예외 격리로 완전히 분리돼 있다.
+    (GitHub Actions 5분 크론이 밀려도 fx-gap 웹앱의 하나은행·8개 은행 환율표가 1분 안에 갱신된다.)
   · API 키·시크릿·계좌번호·텔레그램 봇 토큰은 이 PC의 .env 에만 있고, 올리는 JSON·로그에 남기지 않는다.
-  · fx-gap main(페이지)에는 커밋하지 않고 broker-data 브랜치만 갱신한다.
+  · fx-gap main(페이지)에는 커밋하지 않고 broker-data·data 브랜치만 갱신한다.
   · 표준 라이브러리만 쓴다(pip install 불필요). Windows / macOS / Linux 공용.
 
 증권사별로 읽는 공식 API
-  메리츠증권  GET  /forex/v1/rates?stnd_date=YYYYMMDD&crcd=USD   → deal_stnd_exrt (매매기준율)
+  메리츠증권  GET  /forex/v1/rates?stnd_date=YYYYMMDD&crcd=USD   → tltr_aply_slrt (전신환 적용 매도, 없으면 tltr_aply_byrt → deal_stnd_exrt 매매기준율)
   한국투자    GET  /uapi/overseas-stock/v1/trading/foreign-margin  (TTTC2101R) → bass_exrt (기준환율)
               실패 시 GET /uapi/overseas-price/v1/quotations/inquire-daily-chartprice
               (FHKST03030100, FID_COND_MRKT_DIV_CODE=X, FID_INPUT_ISCD=FX@KRWKFTC) → 원/달러 시세
-  키움증권    POST /api/us/acnt   (api-id ust21120, exrt_tp=0 기준환율) → result_list[].crnc_rt
-              실패 시 POST /api/us/exchange (api-id ust31301, 환율 조회) → 환전 적용환율
+  키움증권    POST /api/us/exchange (api-id ust31301, exch_tp=1 환율 조회) → spcl_bf_exrt(우대 전 고시환율, 없으면 aplc_exrt)
+              + POST /api/us/acnt (api-id ust21120, exrt_tp=0 기준환율) → result_list[].crnc_rt
+              → 97% 우대 계산: 기준환율 + (우대전 - 기준환율) × 0.03 (스프레드의 3%만 부담)
+              한쪽 실패 시: 기준환율 실패 → ust31301 값, 환율 조회 실패 → ust21120 기준환율
   하나증권    POST /v1/overseas/markets/candles/daily (symbol_type=FX, symbol=USDKRWSMBS)
               → candles[].close_price (일별 종가)
               실패 시 POST /v1/domestic/markets/fx-rates/daily → fx_rates[].exchange_rate
@@ -41,6 +53,8 @@
   python fx_broker_rates.py --status           # 설정·알림 규칙·마지막 결과 확인 (비밀값은 가림)
   python fx_broker_rates.py --loop --update-interval-sec 30   # 자동 업데이트 확인 주기(기본 30초)
   python fx_broker_rates.py --loop --no-auto-update            # 자동 업데이트 끄기
+  python fx_broker_rates.py --loop --bank-rates-interval 60    # 은행·시장 환율 갱신 주기(기본 60초)
+  python fx_broker_rates.py --loop --no-bank-rates             # 은행·시장 환율 갱신 끄기
 """
 from __future__ import annotations
 
@@ -53,6 +67,7 @@ import functools
 import hashlib
 import html as html_lib
 import json
+import math
 import os
 import py_compile
 import re
@@ -87,6 +102,8 @@ BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 FX_REPO = "at6dole3-cmyk/fx-gap"
 FX_BRANCH = "broker-data"
 FX_PATH = "data/broker_rates.json"
+FX_RATES_BRANCH = "data"                       # fx-gap 웹앱이 은행 8곳·시장 환율을 읽는 스냅샷 브랜치
+FX_RATES_PATH = "data/rates.json"
 RULES_PATH = "data/telegram_rules.json"
 UPDATE_PATH = "fx-broker-rates/fx_broker_rates.py"     # broker-data 브랜치의 미니 PC 클라이언트 원본
 VERSION_PATH = "fx-broker-rates/version.json"         # 자동 업데이트용 버전·해시 메타
@@ -99,15 +116,52 @@ DEFAULT_MIN_PUSH_INTERVAL = 10.0       # GitHub secondary rate limit 방어 최�
 DEFAULT_TOSS_INTERVAL = 12.0           # t.me/s/toss_and_kakaobank 페이지 캐시(초)
 DEFAULT_RULES_SYNC_INTERVAL = 30.0     # 원격 telegram_rules.json 확인 주기(초)
 DEFAULT_UPDATE_INTERVAL = 30.0         # 원격 fx_broker_rates.py 자동 업데이트 확인 주기(초)
+DEFAULT_BANK_RATES_INTERVAL = 60.0     # 은행 8곳·시장 3통화(fx-gap data/rates.json) 갱신 주기(초)
+MIN_BANK_RATES_INTERVAL = 15.0         # 너무 자주 GitHub·마이뱅크를 두드리지 않게 하는 하한(초)
+BANK_RATES_STALE_SEC = 120.0           # 원격 rates.json 이 이보다 오래됐으면 값이 같아도 다시 푸시
+DEFAULT_BANK_RATES_OUT = "fx_bank_rates_last.json"   # 마지막으로 올린 rates.json 로컬 사본(확인용)
 UPDATE_REQUIRED_MARKERS = ("def main(", 'if __name__ == "__main__":')
 DEFAULT_TELEGRAM_COOLDOWN = 60.0
 DEFAULT_TELEGRAM_CHAT_ID = "5708349511"
+DEFAULT_TG_POLL_INTERVAL = 3.0         # 텔레그램 getUpdates(답장 확인) 폴링 간격(초)
+TG_ACK_REPLY_TEXT = "✅ 확인됨 — 환율 변동 전까지 반복 알림을 멈춥니다."
+TG_ACK_NONE_REPLY_TEXT = "✅ 확인됨 — 지금 반복 중인 알림은 없습니다. 조건에 맞으면 다시 알려드립니다."
+TG_HELP_REPLY_TEXT = ("🤖 fx-gap 환율 알림 봇입니다.\n"
+                      "아무 메시지나 보내면(예: 확인) 환율이 0.01원이라도 바뀌기 전까지 반복 알림을 멈춥니다.")
 DEFAULT_KIS_TOKEN_BACKOFF = 65.0       # 한투 토큰 발급 제한(1분 1회) 시 대기(초)
 DEFAULT_HTTP_TIMEOUT = 10.0
 
 TOSS_PAGE = "https://t.me/s/toss_and_kakaobank"
 TOSS_CHANNEL_URL = "https://t.me/toss_and_kakaobank"
 TOSS_SUSPECT_GAP = 20.0                # 정상 갭은 0.3~4원대. 20원 넘으면 글 오류로 제외
+TOSS_SOURCE_RATES = "텔레그램 공개 채널 @toss_and_kakaobank (토스/카뱅)"   # scripts/fetch_rates.py 와 같은 문구
+TOSS_HISTORY_MAX = 20                  # rates.json toss_kakao 에는 최신 1건만 싣는다(history 는 계산용)
+
+# 위불(Webull) USDKRW 실시간 시세 — fx-gap '위불' 카드용 (broker_rates.json 의 webull 필드)
+#  브라우저가 직접 부르면 Chrome 의 Priority 헤더(priority: u=1, i)가 붙을 때 Webull CDN 이
+#  access-control-allow-origin 을 빼서 CORS 로 막힌다(2026-12-25 실측) → 미니 PC 가 대신 읽는다.
+WEBULL_REALTIME_URL = ("https://quotes-gw.webullfintech.com/api/bgw/quote/realtime"
+                       "?ids=913344371&includeSecu=1&includeQuote=1&more=1")
+WEBULL_SYMBOL = "USDKRW"
+WEBULL_MIN_PRICE = 500.0
+WEBULL_MAX_PRICE = 3000.0
+WEBULL_HTTP_TIMEOUT = 4.0
+
+# fx-gap scripts/fetch_rates.py 가 data/rates.json 에 싣는 은행 8곳(순서 포함) · 시장 3통화
+BANK_RATE_BANKS: tuple[tuple[str, str], ...] = (
+    ("005", "KEB하나"), ("004", "국민은행"), ("003", "기업은행"), ("020", "우리은행"),
+    ("088", "신한은행"), ("011", "NH농협"), ("032", "부산은행"), ("023", "SC제일"),
+)
+BANK_RATE_SYMBOLS: tuple[tuple[str, str, int, str, str], ...] = (
+    ("USD", "KRW=X", 1, "달러", "USD"),
+    ("JPY", "JPYKRW=X", 100, "엔화", "JPY"),
+    ("EUR", "EURKRW=X", 1, "유로", "EUR"),
+)
+BANK_RATE_MARKET_SOURCE = "Yahoo Finance"
+BANK_RATE_BANK_SOURCE = "마이뱅크 은행 고시(exchange.mibank.me)"
+MIBANK_URL = "https://exchange.mibank.me/bank?bank_cd={code}"
+YAHOO_CHART_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/"
+                   "{symbol}?interval=1m&range=1d")
 
 BROKER_META: list[dict[str, str]] = [
     {"id": "meritz", "name": "메리츠증권", "name_en": "Meritz Securities"},
@@ -147,6 +201,10 @@ KIS_REAL_BASE = "https://openapi.koreainvestment.com:9443"
 KIS_PAPER_BASE = "https://openapivts.koreainvestment.com:29443"
 KIWOOM_REAL_BASE = "https://api.kiwoom.com"
 KIWOOM_PAPER_BASE = "https://mockapi.kiwoom.com"
+KIWOOM_PREF_PCT = 97.0                 # 키움 환율 우대 97% — 스프레드의 3%만 부담
+KIWOOM_PREF_BEAR_RATIO = (100.0 - KIWOOM_PREF_PCT) / 100.0   # 0.03
+# ust31301 응답에 기준환율 필드가 함께 오면 그 값을 쓴다(공식 명세에는 없어 보통은 ust21120 호출)
+KIWOOM_EXCH_BASE_FIELDS = ("crnc_rt", "stnd_exrt", "deal_stnd_exrt", "bass_exrt", "base_exrt", "base_rate")
 HANA_DEFAULT_BASE = "https://openapi.hanaw.com:18443"
 
 MERITZ_OK_CODES = {"0000", "0001", "5620", "5762", "5766", "5820", "5822"}
@@ -793,18 +851,36 @@ class BrokerFetcher:
                         and str(x.get("crcd") or "").upper() == "USD"), None)
             if not row:
                 continue                       # 5820(자료 없음) · 휴장일 → 전날로
-            rate = _num(row.get("deal_stnd_exrt")) or _num(row.get("stnd_exrt"))
+            base_rate = _num(row.get("deal_stnd_exrt")) or _num(row.get("stnd_exrt"))
+            # 대표 환율 = 실제 전신환 적용 환율(매도 우선 → 매수 → 매매기준율 폴백).
+            # 메리츠 고시환율 API 필드: tltr_aply_slrt(전신환적용매도율)·tltr_aply_byrt(전신환적용매입율),
+            # tt_sell_exrt/tt_buy_exrt 는 같은 값의 다른 표기(문서/버전에 따라)라 함께 받아 둔다.
+            sell = _num(row.get("tt_sell_exrt")) or _num(row.get("tltr_aply_slrt"))
+            buy = _num(row.get("tt_buy_exrt")) or _num(row.get("tltr_aply_byrt"))
+            rate = sell or buy or base_rate
             if rate <= 0:
                 continue
             date_s = _date_dash(row.get("tr_date")) or _date_dash(day)
             time_s = _hhmmss(row.get("pros_hour"))
-            lo, hi = _num(row.get("tltr_aply_slrt")), _num(row.get("tltr_aply_byrt"))
+            msg_parts = []
+            if base_rate > 0:
+                msg_parts.append(f"매매기준율 {base_rate:,.2f}")
+            if buy > 0:
+                msg_parts.append(f"적용 매수 {buy:,.2f}")
+            if sell > 0:
+                kind, label, label_en = "applied", "적용환율(매도)", "Applied rate"
+            elif buy > 0:
+                kind, label, label_en = "applied", "적용환율(매수)", "Applied rate"
+                msg_parts.append("적용 매도 없음 → 적용 매수 사용")
+            else:
+                kind, label, label_en = "base", "매매기준율", "Base rate"
+                msg_parts.append("전신환 적용환율 없음 → 매매기준율")
             return _base_entry(
-                bid, "ok", rate=round(rate, 4), rate_kind="base",
-                rate_label="매매기준율", rate_label_en="Base rate",
+                bid, "ok", rate=round(rate, 4), rate_kind=kind,
+                rate_label=label, rate_label_en=label_en,
                 quote_date=date_s, quote_time=time_s, quoted_at=_iso(date_s, time_s),
                 api="GET /forex/v1/rates",
-                message=(f"전신환 적용 매도 {lo:,.2f} · 매수 {hi:,.2f}" if lo and hi else ""),
+                message=" · ".join(msg_parts),
             )
         raise FetchError("메리츠 고시환율 없음(최근 8일)")
 
@@ -981,6 +1057,17 @@ class BrokerFetcher:
             return data
         raise FetchError(f"키움 {api_id} 토큰 재시도 실패")
 
+    @staticmethod
+    def _kiwoom_exchange_base_rate(data: Mapping[str, Any] | None) -> float:
+        """ust31301 응답에 기준환율 필드가 함께 있으면 뽑는다(없으면 0 → ust21120 조회)."""
+        if not isinstance(data, Mapping):
+            return 0.0
+        for key in KIWOOM_EXCH_BASE_FIELDS:
+            rate = _num(data.get(key))
+            if rate > 0:
+                return rate
+        return 0.0
+
     def kiwoom(self) -> dict[str, Any]:
         bid = "kiwoom"
         key = self.cfg.get("KIWOOM_APP_KEY", "")
@@ -988,42 +1075,92 @@ class BrokerFetcher:
         if not (key and secret):
             return _base_entry(bid, "no_key", message=".env 에 KIWOOM_APP_KEY / KIWOOM_APP_SECRET 없음")
         base = self._kiwoom_base()
-        first_err = ""
-        # 1순위: 통화별 예수금 및 증권 평가금현황(ust21120) · exrt_tp=0 기준환율 → crnc_rt
-        try:
-            data = self._kiwoom_post(base, "/api/us/acnt", "ust21120",
-                                     {"cmsn_incl_tp": "0", "exrt_tp": "0"})
-            rows = data.get("result_list") if isinstance(data.get("result_list"), list) else []
-            row = next((x for x in rows if isinstance(x, dict)
-                        and str(x.get("crnc_code") or "").upper() == "USD"), None)
-            rate = _num(row.get("crnc_rt")) if row else 0.0
-            if rate > 0:
-                return _base_entry(
-                    bid, "ok", rate=round(rate, 4), rate_kind="base",
-                    rate_label="기준환율", rate_label_en="Base rate",
-                    api="ust21120 · /api/us/acnt (exrt_tp=0)",
-                    message="",
-                )
-            first_err = "USD 기준환율 없음"
-        except FetchError as exc:
-            first_err = str(exc)
-
-        # 2순위: 환율 조회(ust31301) · 환전 적용환율(달러 살 때)
+        exch_err = ""
+        exch: dict[str, Any] | None = None
+        # 1) 환율 조회(ust31301) · exch_tp=1 원화→달러(달러 살 때)
+        #    spcl_bf_exrt = 우대율 적용 전 고시환율, aplc_exrt = 실제 적용환율(우대 반영)
         try:
             data = self._kiwoom_post(base, "/api/us/exchange", "ust31301", {"exch_tp": "1"})
-            rate = (_num(data.get("spcl_bf_exrt")) or _num(data.get("aplc_exrt"))
-                    or _num(data.get("buy_aplc_exrt")))
-            if rate > 0:
-                kind_nm = str(data.get("exrt_tp_nm") or "").strip()
-                return _base_entry(
-                    bid, "ok", rate=round(rate, 4), rate_kind="applied",
-                    rate_label="환전 적용환율(달러 살 때)", rate_label_en="FX applied rate (buy USD)",
-                    api="ust31301 · /api/us/exchange (exch_tp=1)",
-                    message=f"기준환율 조회 실패 → 환율 조회 사용" + (f" · {kind_nm}" if kind_nm else ""),
-                )
-            raise FetchError("환율 조회 0")
+            before_rate = (_num(data.get("spcl_bf_exrt"))
+                           or _num(data.get("aplc_exrt")) or _num(data.get("buy_aplc_exrt")))
+            applied_rate = (_num(data.get("aplc_exrt")) or _num(data.get("buy_aplc_exrt"))
+                            or _num(data.get("spcl_bf_exrt")))
+            if before_rate > 0 and applied_rate > 0:
+                exch = data
+            else:
+                exch_err = "환율 조회 0"
         except FetchError as exc:
-            raise FetchError(f"{first_err[:90]} / 대체 환율 조회도 실패: {exc}"[:200])
+            exch_err = str(exc)
+
+        # 2) 기준환율: ust31301 응답에 기준환율 필드가 있으면 그 값, 없으면 ust21120 → USD crnc_rt
+        base_rate = self._kiwoom_exchange_base_rate(exch)
+        base_from_exch = base_rate > 0
+        base_err = ""
+        if not base_from_exch:
+            try:
+                data = self._kiwoom_post(base, "/api/us/acnt", "ust21120",
+                                         {"cmsn_incl_tp": "0", "exrt_tp": "0"})
+                rows = data.get("result_list") if isinstance(data.get("result_list"), list) else []
+                row = next((x for x in rows if isinstance(x, dict)
+                            and str(x.get("crnc_code") or "").upper() == "USD"), None)
+                base_rate = _num(row.get("crnc_rt")) if row else 0.0
+                if base_rate <= 0:
+                    base_err = "USD 기준환율 없음"
+            except FetchError as exc:
+                base_err = str(exc)
+
+        # 둘 다 실패 → 오류
+        if exch is None and base_rate <= 0:
+            raise FetchError(
+                f"환전 적용환율 조회 실패: {exch_err[:90]} / 기준환율도 실패: {base_err[:120]}"[:200])
+
+        # 환율 조회(ust31301) 실패 → 기준환율(ust21120)로 폴백
+        if exch is None:
+            return _base_entry(
+                bid, "ok", rate=round(base_rate, 4), rate_kind="base",
+                rate_label="기준환율", rate_label_en="Base rate",
+                api="ust21120 · /api/us/acnt (exrt_tp=0)",
+                message=f"환전 적용환율 조회 실패 → 기준환율 사용: {exch_err[:90]}"[:200],
+            )
+
+        kind_nm = str(exch.get("exrt_tp_nm") or "").strip()
+        kind_suffix = f" ({kind_nm})" if kind_nm and kind_nm != "고시환율" else ""
+        before_rate = (_num(exch.get("spcl_bf_exrt"))
+                       or _num(exch.get("aplc_exrt")) or _num(exch.get("buy_aplc_exrt")))
+        applied_rate = (_num(exch.get("aplc_exrt")) or _num(exch.get("buy_aplc_exrt"))
+                        or _num(exch.get("spcl_bf_exrt")))
+        api_used = ("ust31301 · /api/us/exchange (exch_tp=1)" if base_from_exch else
+                    "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)")
+
+        # 기준환율 조회 실패 → 가용한 ust31301 값을 그대로 쓴다
+        if base_rate <= 0:
+            return _base_entry(
+                bid, "ok", rate=round(applied_rate, 4), rate_kind="applied",
+                rate_label="환전 적용환율(달러 살 때)", rate_label_en="FX applied rate (buy USD)",
+                api="ust31301 · /api/us/exchange (exch_tp=1)",
+                message=f"기준환율 조회 실패 → 환전 적용환율 사용: {base_err[:90]}{kind_suffix}"[:200],
+            )
+
+        # 97% 우대 = 스프레드(우대전 - 기준)의 3%만 부담: 기준 + (우대전 - 기준) × 0.03
+        if before_rate > base_rate:
+            spread = before_rate - base_rate
+            rate = round(base_rate + spread * KIWOOM_PREF_BEAR_RATIO, 2)
+            return _base_entry(
+                bid, "ok", rate=round(rate, 4), rate_kind="applied",
+                rate_label="97% 우대 적용환율", rate_label_en="Applied rate (97% pref.)",
+                api=api_used,
+                message=(f"기준 {base_rate:,.2f} · 우대전 {before_rate:,.2f} · "
+                         f"97% 우대 계산{kind_suffix}"),
+            )
+
+        # 우대 전 환율이 기준환율 이하(스프레드 없음) → 97% 계산을 적용하지 않고 값을 그대로 쓴다
+        return _base_entry(
+            bid, "ok", rate=round(applied_rate, 4), rate_kind="applied",
+            rate_label="환전 적용환율(달러 살 때)", rate_label_en="FX applied rate (buy USD)",
+            api=api_used,
+            message=(f"기준 {base_rate:,.2f} · 우대전 {before_rate:,.2f} · "
+                     f"스프레드 없음 → 97% 계산 미적용{kind_suffix}"),
+        )
 
     # -- 하나증권 ---------------------------------------------------------------
     def _hana_base(self) -> str:
@@ -1133,34 +1270,245 @@ def _fetch_entry_safe(bid: str, fn: Callable[[], dict[str, Any]]) -> dict[str, A
     return entry
 
 
+# ---------------------------------------------------------------------------
+# 위불(Webull) USDKRW 실시간 시세 (fx-gap 웹앱 '위불' 카드 · broker_rates.json 의 webull 필드)
+#   - Webull 공개 시세 API: quotes-gw.webullfintech.com/api/bgw/quote/realtime?ids=913344371...
+#   - 3초 루프마다 증권사 조회와 병렬로 읽고, 값·시각이 바뀌면 같은 broker_rates.json 푸시에 실린다.
+#   - 실패해도 예외 없이 status='error' 항목을 돌려주며, 웹앱은 직전 정상값을 지키고 '조회 불가'를 표시한다.
+# ---------------------------------------------------------------------------
+_WEBULL_TZ_RE = re.compile(r"([+-]\d{2})(\d{2})$")
+
+
+def _webull_num(v: Any) -> float | None:
+    if v is None or v == "":
+        return None
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        return None
+    return n if math.isfinite(n) else None
+
+
+def parse_webull_time(text: Any) -> dt.datetime | None:
+    """Webull tradeTime("2026-12-25T07:38:43.090+0000") → UTC 인식 datetime(또는 None)."""
+    if not text:
+        return None
+    s = str(text).strip()
+    s = _WEBULL_TZ_RE.sub(r"\1:\2", s)
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    try:
+        d = dt.datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=dt.timezone.utc)
+    return d
+
+
+def _round_or_none(v: float | None, digits: int = 2) -> float | None:
+    return round(v, digits) if isinstance(v, (int, float)) else None
+
+
+def _webull_error(message: str, fetched_at: str) -> dict[str, Any]:
+    return {
+        "symbol": WEBULL_SYMBOL,
+        "status": "error",
+        "price": None, "prev": None, "change": None, "pct": None,
+        "open": None, "high": None, "low": None,
+        "quote_at": None, "quote_epoch": None,
+        "maker": "", "fetched_at": fetched_at, "message": str(message)[:200],
+    }
+
+
+def parse_webull_quote(payload: Any, fetched_at: str | None = None) -> dict[str, Any] | None:
+    """Webull realtime 응답(1건 JSON 배열/객체/텍스트) → fx-gap webull 항목. 형식이 어긋나면 None.
+
+    close=현재가, preClose=전일 종가, change=전일 대비, changeRatio=등락률(0.0034 = +0.34%),
+    tradeTime=시세 시각(UTC +0000). 값이 500원 미만·3,000원 초과이면 잘못된 응답으로 본다.
+    """
+    if isinstance(payload, (str, bytes)):
+        try:
+            payload = json.loads(payload)
+        except (ValueError, TypeError):
+            return None
+    if isinstance(payload, Mapping):
+        arr: list[Any] = [payload]
+    elif isinstance(payload, list):
+        arr = payload
+    else:
+        return None
+    q: Mapping[str, Any] | None = None
+    for it in arr:
+        if isinstance(it, Mapping) and (it.get("symbol") == WEBULL_SYMBOL or it.get("disSymbol") == WEBULL_SYMBOL):
+            q = it
+            break
+    if q is None and arr and isinstance(arr[0], Mapping):
+        q = arr[0]
+    if q is None:
+        return None
+    price = _webull_num(q.get("close"))
+    if price is None or not (WEBULL_MIN_PRICE <= price <= WEBULL_MAX_PRICE):
+        return None
+    prev = _webull_num(q.get("preClose"))
+    change = _webull_num(q.get("change"))
+    if change is None and prev is not None:
+        change = price - prev
+    ratio = _webull_num(q.get("changeRatio"))
+    if ratio is not None:
+        pct: float | None = ratio * 100.0
+    elif prev:
+        pct = (price - prev) / prev * 100.0
+    else:
+        pct = None
+    when = parse_webull_time(q.get("tradeTime") or q.get("mkTradeTime"))
+    maker = " ".join(x for x in (str(q.get("quoteMaker") or "").strip(),
+                                 str(q.get("quoteMakerAddress") or "").strip()) if x)
+    stamp = fetched_at or dt.datetime.now(KST).isoformat(timespec="seconds")
+    return {
+        "symbol": str(q.get("symbol") or WEBULL_SYMBOL),
+        "status": "ok",
+        "price": round(price, 2),
+        "prev": _round_or_none(prev),
+        "change": _round_or_none(change),
+        "pct": _round_or_none(pct, 4),
+        "open": _round_or_none(_webull_num(q.get("open"))),
+        "high": _round_or_none(_webull_num(q.get("high"))),
+        "low": _round_or_none(_webull_num(q.get("low"))),
+        "quote_at": when.astimezone(KST).isoformat(timespec="seconds") if when else None,
+        "quote_epoch": int(when.timestamp()) if when else None,
+        "maker": maker,
+        "fetched_at": stamp,
+        "message": "",
+    }
+
+
+def fetch_webull_quote(transport: Transport = http, fetched_at: str | None = None) -> dict[str, Any]:
+    """Webull USDKRW 1회 조회. 어떤 실패도 예외 없이 status='error' 항목으로 돌려준다."""
+    stamp = fetched_at or dt.datetime.now(KST).isoformat(timespec="seconds")
+    try:
+        r = transport("GET", WEBULL_REALTIME_URL, headers={"Accept": "application/json"},
+                      timeout=WEBULL_HTTP_TIMEOUT)
+        status = int(getattr(r, "status", 0) or 0)
+        if status != 200:
+            return _webull_error(f"Webull HTTP {status}", stamp)
+        payload = r.json_or_none()
+        entry = parse_webull_quote(payload if payload is not None else (getattr(r, "text", "") or ""), stamp)
+        if entry is None:
+            return _webull_error("Webull 응답 해석 실패", stamp)
+        return entry
+    except Exception as exc:  # noqa: BLE001 - 위불 실패가 증권사 조회·알림을 막지 않게
+        return _webull_error(f"{type(exc).__name__}: {exc}", stamp)
+
+
 def collect(cfg: Mapping[str, str], transport: Transport = http,
             now_fn: Callable[[], dt.datetime] | None = None,
             token_store: TokenStore | None = None,
             shared_root: Path | None = None,
             parallel: bool = False) -> dict[str, Any]:
-    """증권사 4곳에서 환율을 모아 fx-gap broker_rates.json 문서를 만든다."""
+    """증권사 4곳 + 위불(Webull) USDKRW 시세를 모아 fx-gap broker_rates.json 문서를 만든다."""
     fetcher = BrokerFetcher(cfg, transport=transport, now_fn=now_fn,
                             token_store=token_store, shared_root=shared_root)
     now = fetcher.now()
+    stamp = now.isoformat(timespec="seconds")
     calls = (("meritz", fetcher.meritz), ("kis", fetcher.kis),
              ("kiwoom", fetcher.kiwoom), ("hana", fetcher.hana))
     entries: list[dict[str, Any]] = []
     if parallel:
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with ThreadPoolExecutor(max_workers=5) as pool:
             futures = [(bid, pool.submit(_fetch_entry_safe, bid, fn)) for bid, fn in calls]
+            webull_future = pool.submit(fetch_webull_quote, transport, stamp)
             for _bid, fut in futures:
                 entries.append(fut.result())
+            webull = webull_future.result()
     else:
         for bid, fn in calls:
             entries.append(_fetch_entry_safe(bid, fn))
+        webull = fetch_webull_quote(transport, stamp)
     return {
         "schema": 1,
-        "generated_at": now.isoformat(timespec="seconds"),
+        "generated_at": stamp,
         "generated_epoch": int(now.timestamp()),
         "source": "미니 PC · 증권사 Open API",
         "currency": "USD",
         "brokers": entries,
+        "webull": webull,
     }
+
+
+def run_webull_alert_worker(runtime: Any, cfg_loader: Callable[[], dict[str, str]],
+                            stop: threading.Event, log_path: Path | None = None,
+                            no_telegram: bool = False) -> None:
+    """1초마다 위불 USDKRW 실시간 시세를 읽어 작은 변동도 즉시 텔레그램으로 보낸다."""
+    last_price: float | None = None
+    last_sent_at = 0.0
+    last_err_log = ""
+    last_err_at = 0.0
+    while not stop.is_set():
+        started = time.time()
+        poll_sec = 1.0
+        try:
+            rules = runtime.rules_manager.rules if runtime and runtime.rules_manager else {}
+            wa = rules.get("webull_alert") if isinstance(rules, Mapping) else None
+            if not isinstance(wa, Mapping) or not _item_enabled(wa):
+                last_price = None
+                stop.wait(2.0)
+                continue
+            poll_sec = max(0.5, float(_first_num(wa.get("poll_sec"), 1.0) or 1.0))
+            min_diff = max(0.01, float(_first_num(wa.get("min_diff_won"), 0.01) or 0.01))
+            cooldown = max(0.0, float(_first_num(wa.get("cooldown_sec"), 1.0) or 1.0))
+            if not schedule_is_active(wa.get("schedule"), started):
+                stop.wait(min(2.0, poll_sec))
+                continue
+            cfg = cfg_loader() or {}
+            tg_token = (cfg.get("TELEGRAM_BOT_TOKEN") or "").strip()
+            tg_chat = telegram_chat_id(cfg)
+            q = fetch_webull_quote(transport=runtime.http)
+            if q.get("status") != "ok" or not isinstance(q.get("price"), (int, float)):
+                msg = str(q.get("message") or "status!=ok")
+                if msg != last_err_log or started - last_err_at >= 300:
+                    last_err_log = msg
+                    last_err_at = started
+                    log_line(f"! 위불 1초 감시 오류: {msg[:120]}", log_path)
+                stop.wait(max(2.0, poll_sec))
+                continue
+            price = float(q["price"])
+            if last_price is None:
+                last_price = price
+                log_line(f"위불 1초 감시 시작 — 기준가 {price:,.2f}원 (변동 ≥{min_diff:g}원, 쿨다운 {cooldown:g}초)", log_path)
+            else:
+                diff = price - last_price
+                if abs(diff) + 1e-9 >= min_diff and (started - last_sent_at) >= cooldown:
+                    q_at = str(q.get("quote_at") or "")
+                    stamp = q_at[11:19] if len(q_at) >= 19 else dt.datetime.fromtimestamp(started, KST).strftime("%H:%M:%S")
+                    icon = "🔴" if diff > 0 else "🔵"
+                    text = (
+                        f"{icon} <b>[위불 실시간]</b> {last_price:,.2f}원 → <b>{price:,.2f}원</b> "
+                        f"(<b>{diff:+.2f}원</b>) · {stamp}"
+                    )
+                    if not no_telegram and tg_token:
+                        ok, msg = send_telegram(text, tg_token, tg_chat, transport=runtime.http)
+                        if ok:
+                            last_price = price
+                            last_sent_at = started
+                            log_line(f"위불 1초 알림 전송: {last_price:,.2f}원 ({diff:+.2f}원)", log_path)
+                        else:
+                            if msg != last_err_log or started - last_err_at >= 60:
+                                last_err_log = msg
+                                last_err_at = started
+                                log_line(f"! 위불 1초 텔레그램 실패: {msg[:120]}", log_path)
+                    else:
+                        last_price = price
+                        last_sent_at = started
+        except Exception as exc:  # noqa: BLE001 - 워커는 절대 죽지 않는다
+            msg = f"{type(exc).__name__}: {exc}"
+            if msg != last_err_log or started - last_err_at >= 300:
+                last_err_log = msg
+                last_err_at = started
+                log_line(f"! 위불 1초 감시 예외: {msg[:120]}", log_path)
+        wait = poll_sec - (time.time() - started)
+        if wait > 0:
+            stop.wait(wait)
 
 
 def doc_fingerprint(doc: Mapping[str, Any]) -> str:
@@ -1173,6 +1521,12 @@ def doc_fingerprint(doc: Mapping[str, Any]) -> str:
             b.get("id"), b.get("status"),
             b.get("rate"), b.get("rate_kind"),
             b.get("rate_label"), b.get("quote_date"), b.get("quote_time"),
+        ])
+    w = doc.get("webull")
+    if isinstance(w, Mapping):
+        items.append([
+            "webull", w.get("status"),
+            w.get("price"), w.get("change"), w.get("quote_at"),
         ])
     blob = json.dumps(items, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha1(blob.encode("utf-8")).hexdigest()
@@ -1539,6 +1893,7 @@ def normalize_schedule(raw: Any) -> dict[str, Any] | None:
     if isinstance(raw, str):
         return None  # 문자열 약어는 지원하지 않음(제한 없음으로 처리)
     exclude: set[str] = set()
+    include: set[str] = set()
     windows_raw: list[Any] = []
     if isinstance(raw, Mapping):
         if raw.get("normalized"):
@@ -1546,6 +1901,9 @@ def normalize_schedule(raw: Any) -> dict[str, Any] | None:
         for k in ("exclude_dates", "holidays", "off_dates"):
             if k in raw:
                 exclude |= _parse_date_set(raw.get(k))
+        for k in ("only_dates", "include_dates"):
+            if k in raw:
+                include |= _parse_date_set(raw.get(k))
         w: Any = None
         for k in ("windows", "active_windows", "sessions", "ranges", "periods"):
             if k in raw:
@@ -1568,12 +1926,18 @@ def normalize_schedule(raw: Any) -> dict[str, Any] | None:
             for k in ("exclude_dates", "holidays", "off_dates"):
                 if k in item:
                     exclude |= _parse_date_set(item.get(k))
+            for k in ("only_dates", "include_dates"):
+                if k in item:
+                    include |= _parse_date_set(item.get(k))
         win = _normalize_window(item)
         if win:
             windows.append(win)
     if not windows:
         return None
-    return {"normalized": True, "windows": tuple(windows), "exclude_dates": frozenset(exclude)}
+    out: dict[str, Any] = {"normalized": True, "windows": tuple(windows), "exclude_dates": frozenset(exclude)}
+    if include:
+        out["only_dates"] = frozenset(include)
+    return out
 
 
 def schedule_is_active(schedule: Any, now_epoch: float) -> bool:
@@ -1590,6 +1954,9 @@ def schedule_is_active(schedule: Any, now_epoch: float) -> bool:
     today = now.date().isoformat()
     yday = (now.date() - dt.timedelta(days=1)).isoformat()
     excl = norm.get("exclude_dates") or frozenset()
+    only = norm.get("only_dates")
+    if only is not None and today not in only:
+        return False
     for w in norm["windows"]:
         days, start, end = w["days"], w["start"], w["end"]
         if end <= start:  # 자정을 넘김 (start == end 이면 24시간)
@@ -1888,6 +2255,60 @@ def _rates_changed(prev: Any, cur: Mapping[str, float]) -> bool:
     return False
 
 
+def rule_rate_signature(payload: Mapping[str, Any]) -> dict[str, float]:
+    """규칙 payload 의 관여 환율을 소수점 둘째 자리로 반올림한 시그니처(acked 비교용)."""
+    out: dict[str, float] = {}
+    for k, v in _rate_snapshot(payload).items():
+        out[k] = round(float(v), 2)
+    return out
+
+
+def signature_changed(acked: Any, current: Mapping[str, float]) -> bool:
+    """답장(확인) 때의 acked 시그니처와 현재 관여 환율이 달라졌는지.
+
+    허용 오차 없음 — 어느 쪽이든 0.01원이라도 바뀌면 True(즉시 재알림).
+    """
+    if not isinstance(acked, Mapping) or not acked or not current:
+        return True
+    if set(acked.keys()) != set(current.keys()):
+        return True
+    for k, v in current.items():
+        a = _to_float(acked.get(k))
+        if a is None or round(a, 2) != round(float(v), 2):
+            return True
+    return False
+
+
+def ack_active_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
+                     rule_state: dict[str, dict[str, Any]]) -> list[str]:
+    """텔레그램 답장(확인) 시: 현재 활성(active) 이거나 마지막 알림이 간 조건형 규칙의
+    현재 환율 시그니처를 acked 로 기록한다. 환율이 0.01원이라도 바뀌면 evaluate_rules 가
+    acked 를 해제하고 즉시 다시 알린다."""
+    acked: list[str] = []
+    if not isinstance(rule_state, dict) or not values:
+        return acked
+    for spec in normalize_rules(rules):
+        if spec["type"] == "jump_won":
+            continue                    # 순간 급변동은 1회성이라 반복 알림이 없다
+        rid = spec["id"]
+        st = rule_state.get(rid)
+        if not isinstance(st, dict):
+            continue
+        if not (st.get("active") or _to_float(st.get("last_sent"))):
+            continue
+        cond, payload = _check_condition(spec, values)
+        if not cond or payload is None:
+            continue
+        sig = rule_rate_signature(payload)
+        if not sig:
+            continue
+        nst = dict(st)
+        nst["acked"] = sig
+        rule_state[rid] = nst
+        acked.append(rid)
+    return acked
+
+
 def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
                    prev_rates: Mapping[str, float] | None,
                    rule_state: dict[str, dict[str, Any]], now_epoch: float) -> list[dict[str, Any]]:
@@ -1898,6 +2319,10 @@ def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
     "notify_on_change": true 옵션이 붙은 조건형 규칙은 조건이 유지되는 동안에도
       · 환율 숫자(last_values: left_rate · right_rate · rate 등)가 바뀌면 쿨다운 경과 후 즉시 다시 알리고,
       · 바뀐 것이 없으면 repeat_sec(예: 28800초 = 8시간) 경과 시 다시 알린다.
+    텔레그램 답장(확인)으로 rule_state[rid]["acked"] 에 현재 환율 시그니처가 저장된 규칙은,
+      관여 환율(left_rate · right_rate · rate 등)이 소수점 둘째 자리까지 그대로인 동안
+      repeat_sec 반복 알림을 보내지 않는다. 환율이 0.01원이라도 바뀌면 acked 를 해제하고
+      즉시 1회 다시 알린 뒤 새 기준으로 반복을 재개한다.
     jump_won 은 직전 값 대비 순간 변동 이벤트라 변동이 생긴 순간 쿨다운 안에서만 한 번 알린다.
     """
     events: list[dict[str, Any]] = []
@@ -1915,9 +2340,10 @@ def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
             # 다음 시간대가 열렸을 때 조건이 참이면 다시 알린다.
             if kind != "jump_won":
                 st = rule_state.get(rid)
-                if isinstance(st, dict) and st.get("active"):
+                if isinstance(st, dict) and (st.get("active") or st.get("acked")):
                     st = dict(st)
                     st["active"] = False
+                    st.pop("acked", None)
                     rule_state[rid] = st
             continue
         if kind == "jump_won":
@@ -1946,15 +2372,33 @@ def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
         cond, payload = _check_condition(spec, values)
         st = rule_state.get(rid) or {"active": False, "last_sent": 0.0}
         if not cond or payload is None:
-            if st.get("active"):
+            if st.get("active") or st.get("acked"):
                 st = dict(st)
                 st["active"] = False
+                st.pop("acked", None)          # 조건이 꺼지면 확인(acked)도 해제
                 rule_state[rid] = st
             continue
         last_sent = float(st.get("last_sent") or 0.0)
         notify_change = bool(spec.get("notify_on_change"))
         snap = _rate_snapshot(payload) if notify_change else {}
         if st.get("active"):
+            acked = st.get("acked")
+            if isinstance(acked, Mapping) and acked:
+                # 텔레그램 답장(확인) 이후: 관여 환율이 0.01원이라도 바뀌어야 다시 알린다.
+                # 그대로면 repeat_sec 반복 알림을 보내지 않는다.
+                if not signature_changed(acked, rule_rate_signature(payload)):
+                    continue
+                # 환율이 조금이라도 변동 → acked 해제 후 즉시 1회 재알림(새 기준으로 반복 재개)
+                ev = _make_event(spec, payload, now_epoch)
+                ev["state_key"] = rid
+                ev["prev_state"] = copy.deepcopy(st)
+                ev["acked_released"] = True
+                events.append(ev)
+                new_st: dict[str, Any] = {"active": True, "last_sent": now_epoch}
+                if notify_change and snap:
+                    new_st["last_values"] = snap
+                rule_state[rid] = new_st
+                continue
             repeat = float(spec.get("repeat_sec") or 0.0)
             changed = notify_change and _rates_changed(st.get("last_values"), snap)
             due_change = changed and (now_epoch - last_sent) >= cd
@@ -2023,6 +2467,159 @@ def send_telegram(text: str, token: str, chat_id: str = DEFAULT_TELEGRAM_CHAT_ID
     if not desc:
         desc = r.text[:120] if r.status else "네트워크 오류"
     return False, f"HTTP {r.status} {desc}".strip()
+
+
+# ---------------------------------------------------------------------------
+# 텔레그램 답장(확인) 수신 — getUpdates 짧은 폴링 · 답장 시 반복 알림 중지
+# ---------------------------------------------------------------------------
+def get_telegram_updates(token: str, offset: int = 0, transport: Transport = http,
+                         timeout: float = 10.0) -> dict[str, Any]:
+    """텔레그램 Bot API getUpdates (timeout=0 짧은 폴링).
+
+    offset 이 0 이면 offset=-1 로 보내 최신 업데이트 1건만 받는다 → 처음 켤 때 예전 미처리
+    메시지가 한꺼번에 처리되지 않는다. 돌려주는 값: updates · error · status · retry_after.
+    """
+    token = (token or "").strip()
+    out: dict[str, Any] = {"updates": [], "error": "", "status": 0, "retry_after": 0.0}
+    if not token:
+        out["error"] = "TELEGRAM_BOT_TOKEN 없음"
+        return out
+    url = f"https://api.telegram.org/bot{token}/getUpdates"
+    params: dict[str, Any] = {
+        "timeout": 0, "limit": 20, "allowed_updates": json.dumps(["message"]),
+        "offset": int(offset) if offset else -1,
+    }
+    try:
+        r = transport("GET", url, params=params, timeout=timeout)
+    except Exception as exc:  # noqa: BLE001 - 답장 확인 실패가 환율 감시를 막지 않는다
+        out["error"] = f"{type(exc).__name__}: {exc}"[:160]
+        return out
+    out["status"] = int(r.status or 0)
+    data = r.json_or_none()
+    if r.status == 200 and isinstance(data, dict) and data.get("ok") is not False:
+        result = data.get("result")
+        out["updates"] = result if isinstance(result, list) else []
+        return out
+    desc = ""
+    if isinstance(data, dict):
+        desc = str(data.get("description") or "")
+        params_obj = data.get("parameters")
+        if isinstance(params_obj, Mapping):
+            ra = _to_float(params_obj.get("retry_after"))
+            if ra is not None:
+                out["retry_after"] = ra
+    if not desc:
+        desc = (r.text or "")[:120] if r.status else "네트워크 오류"
+    out["error"] = f"HTTP {r.status} {desc}".strip()
+    return out
+
+
+def poll_telegram_acks(runtime: "FxRuntime", cfg: Mapping[str, str], values: Mapping[str, float],
+                       token: str, chat_id: str, now_epoch: float,
+                       log_path: Path | None = None) -> dict[str, Any]:
+    """--loop 한 회차에서 텔레그램 답장을 확인한다.
+
+    · TELEGRAM_CHAT_ID 와 같은 방에서 온 새 메시지는 종류를 가리지 않고 확인(ack)으로 본다.
+      (/start · /help 만 안내 답장만 하고 ack 하지 않는다)
+    · ack 을 받으면 현재 활성/마지막 알림 규칙들의 현재 환율 시그니처를 rule_state.acked 로
+      저장하고, 확인 답장을 1회 보낸다. 환율이 0.01원이라도 바뀌면 evaluate_rules 가 즉시 재알림.
+    · update_id + 1 을 state.tg_offset 에 저장해 같은 메시지를 다시 처리하지 않는다.
+    · 409/429/네트워크 오류는 백오프만 걸고 예외를 밖으로 내보내지 않는다.
+    """
+    out: dict[str, Any] = {"polled": False, "messages": 0, "acked": [], "replied": 0, "error": ""}
+    if not token:
+        return out
+    if not getattr(runtime, "tg_poll_enabled", True):
+        return out
+    poll_interval = float(getattr(runtime, "tg_poll_interval", DEFAULT_TG_POLL_INTERVAL)
+                          or DEFAULT_TG_POLL_INTERVAL)
+    if runtime.tg_last_poll and (now_epoch - runtime.tg_last_poll) < poll_interval:
+        return out
+    if now_epoch < runtime.tg_poll_backoff_until:
+        return out
+    runtime.tg_last_poll = now_epoch
+    out["polled"] = True
+    state = runtime.state
+    if not state.get("tg_start_epoch"):
+        state["tg_start_epoch"] = now_epoch
+    start_epoch = float(state.get("tg_start_epoch") or 0.0)
+    try:
+        offset = int(state.get("tg_offset") or 0)
+    except (TypeError, ValueError):
+        offset = 0
+    res = get_telegram_updates(token, offset, transport=runtime.http)
+    if res["error"]:
+        out["error"] = str(res["error"])
+        status = int(res.get("status") or 0)
+        if status == 429:
+            backoff = float(res.get("retry_after") or 0.0) or 5.0
+        elif status == 409:
+            backoff = 30.0
+        elif status == 0:
+            backoff = 5.0
+        else:
+            backoff = 30.0
+        runtime.tg_poll_backoff_until = now_epoch + backoff
+        err = out["error"]
+        if err != runtime.tg_poll_error_log and now_epoch - runtime.tg_poll_error_at >= 300.0:
+            runtime.tg_poll_error_log = err
+            runtime.tg_poll_error_at = now_epoch
+            log_line(f"! 텔레그램 답장 확인 실패: {err[:140]} ({backoff:.0f}초 후 재시도) — 환율 감시는 계속",
+                     log_path)
+        return out
+    runtime.tg_poll_error_log = ""
+    updates = res["updates"]
+    max_id: int | None = None
+    ack_messages = 0
+    need_help = False
+    rule_state = state.setdefault("rule_state", {})
+    if not isinstance(rule_state, dict):
+        rule_state = state["rule_state"] = {}
+    for upd in updates:
+        if not isinstance(upd, Mapping):
+            continue
+        uid = upd.get("update_id")
+        if isinstance(uid, int) and not isinstance(uid, bool):
+            max_id = uid if max_id is None else max(max_id, uid)
+        msg = upd.get("message")
+        if not isinstance(msg, Mapping):
+            continue
+        chat = msg.get("chat") if isinstance(msg.get("chat"), Mapping) else {}
+        if str(chat.get("id") or "") != str(chat_id):
+            continue                    # 다른 사람/방 메시지는 무시
+        try:
+            msg_date = float(msg.get("date") or 0)
+        except (TypeError, ValueError):
+            msg_date = 0.0
+        if msg_date and msg_date < start_epoch:
+            continue                    # 루프 시작 전에 쌓여 있던 예전 메시지 무시
+        text = str(msg.get("text") or msg.get("caption") or "").strip()
+        cmd = text.split()[0].split("@")[0].lower() if text.startswith("/") else ""
+        if cmd in ("/start", "/help"):
+            need_help = True
+            continue
+        # 어떤 메시지든(텍스트·스티커·/stop 등) 확인(ack)으로 처리
+        ack_messages += 1
+        acked = ack_active_rules(runtime.rules_manager.rules, values, rule_state)
+        out["acked"] = sorted(set(out["acked"]) | set(acked))
+    if max_id is not None:
+        state["tg_offset"] = max_id + 1
+    out["messages"] = ack_messages + (1 if need_help else 0)
+    if ack_messages:
+        reply = TG_ACK_REPLY_TEXT if out["acked"] else TG_ACK_NONE_REPLY_TEXT
+        ok, msg = send_telegram(reply, token, chat_id, transport=runtime.http)
+        if ok:
+            out["replied"] += 1
+            log_line(f"텔레그램 답장 수신 — 반복 알림 중지({', '.join(out['acked']) or '활성 규칙 없음'})", log_path)
+        else:
+            log_line(f"! 텔레그램 확인 답장 전송 실패: {msg[:120]}", log_path)
+    if need_help:
+        ok, msg = send_telegram(TG_HELP_REPLY_TEXT, token, chat_id, transport=runtime.http)
+        if ok:
+            out["replied"] += 1
+        else:
+            log_line(f"! 텔레그램 도움말 답장 실패: {msg[:120]}", log_path)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -2494,6 +3091,526 @@ def push_broker_rates(doc: Mapping[str, Any], token: str, transport: Transport =
 
 
 # ---------------------------------------------------------------------------
+# 은행 8곳 · 시장 환율 (fx-gap data 브랜치 data/rates.json · scripts/fetch_rates.py 와 같은 스키마)
+# ---------------------------------------------------------------------------
+_RATE_BANK_OPT_RE = re.compile(r'<option value="(USD|JPY|EUR)"(.*?)</option>', re.S)
+_RATE_BANK_ATTR_RE = re.compile(r'data-(input-unit|buy-rate|sell-rate|send-rate)="([\d.]+)"')
+_RATE_BANK_DATE_RE = re.compile(r'<span class="date">\s*([\d.\s:]+?)\s*기준')
+_RATE_BANK_DATE_FALLBACK_RE = re.compile(r'<span class="date">([^<]+)</span>')
+_RATE_BANK_STAMP_RE = re.compile(r"(\d{4})\.(\d{2})\.(\d{2})\s*(\d{2}):(\d{2})")
+
+
+def parse_mibank_page(html_text: str) -> dict[str, Any]:
+    """마이뱅크 은행 고시 HTML(은행 1곳) → 날짜·시각·통화별 환율.
+
+    scripts/fetch_rates.py 의 parse_bank 와 같은 규칙: 현찰 살 때·팔 때 중간값 = 기준환율(매매기준율).
+    """
+    html_text = html_text or ""
+    date = _RATE_BANK_DATE_RE.search(html_text) or _RATE_BANK_DATE_FALLBACK_RE.search(html_text)
+    stamp = None
+    date_s = time_s = None
+    if date:
+        m = _RATE_BANK_STAMP_RE.search(date.group(1))
+        if m:
+            date_s = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+            time_s = f"{m.group(4)}:{m.group(5)}"
+            stamp = f"{date_s}T{time_s}:00+09:00"
+        else:
+            date_s = date.group(1).strip()
+    rates: dict[str, Any] = {}
+    for m in _RATE_BANK_OPT_RE.finditer(html_text):
+        code, body = m.group(1), m.group(2)
+        a = dict(_RATE_BANK_ATTR_RE.findall(body))
+        try:
+            buy = float(a["buy-rate"])
+            sell = float(a["sell-rate"])
+        except (KeyError, ValueError):
+            continue
+        try:
+            unit = int(float(a.get("input-unit", 1)))
+        except (TypeError, ValueError):
+            unit = 1
+        rates[code] = {
+            "unit": unit,
+            "base": round((buy + sell) / 2, 2),
+            "buy": buy,
+            "sell": sell,
+            "send": float(a["send-rate"]) if "send-rate" in a else None,
+        }
+    name = re.search(r'<strong class="bank_name">([^<]+)</strong>', html_text)
+    return {
+        "display_name": name.group(1).strip() if name else None,
+        "date": date_s,
+        "time": time_s,
+        "quoted_at": stamp,
+        "rates": rates,
+    }
+
+
+def parse_toss_page_rates(html_text: str) -> dict[str, Any]:
+    """t.me/s/toss_and_kakaobank HTML → fx-gap data/rates.json 의 toss_kakao 포맷.
+
+    scripts/fetch_rates.py 와 같은 필드(토스·카뱅 숫자, cheaper 는 "toss"/"kakao"/"same", history 최신순)를 만든다.
+    알림용 parse_toss_page(키 "kakaobank")와는 따로 둔다.
+    """
+    items: list[dict[str, Any]] = []
+    for block in _TOSS_BLOCK_SPLIT.split(html_text or ""):
+        pm = _TOSS_POST_RE.search(block)
+        if not pm:
+            continue
+        tm = _TOSS_TIME_RE.search(block)
+        tx = _TOSS_TEXT_RE.search(block)
+        if not (tm and tx):
+            continue
+        text = re.sub(r"<br\s*/?>", "\n", tx.group(1))
+        text = html_lib.unescape(re.sub(r"<[^>]+>", "", text))
+        mt = _TOSS_TOSS_RE.search(text)
+        mk = _TOSS_KAKAO_RE.search(text)
+        if not (mt and mk):
+            continue
+        try:
+            toss = float(mt.group(1))
+            kakao = float(mk.group(1))
+            raw_time = tm.group(1).strip().replace("Z", "+00:00")
+            posted = dt.datetime.fromisoformat(raw_time)
+        except ValueError:
+            continue
+        if posted.tzinfo is None:
+            posted = posted.replace(tzinfo=dt.timezone.utc)
+        posted = posted.astimezone(KST)
+        gap = round(abs(toss - kakao), 2)
+        suspect = (gap >= TOSS_SUSPECT_GAP or toss < 500 or toss > 3000
+                   or kakao < 500 or kakao > 3000)
+        items.append({
+            "post_id": int(pm.group(1)),
+            "url": f"{TOSS_CHANNEL_URL}/{pm.group(1)}",
+            "posted_at": posted.isoformat(timespec="seconds"),
+            "toss": toss,
+            "kakao": kakao,
+            "gap": gap,
+            "cheaper": "toss" if toss < kakao else ("kakao" if kakao < toss else "same"),
+            "kind": "shrink" if "작아졌" in text else "gap",
+            "suspect": suspect,
+        })
+    items.sort(key=lambda x: x["post_id"])
+    sane = [x for x in items if not x["suspect"]]
+    return {"history": list(reversed(sane))[:TOSS_HISTORY_MAX],
+            "suspects_excluded": len(items) - len(sane)}
+
+
+class BankRatesPublisher:
+    """미니 PC에서 주기(기본 60초)마다 fx-gap data 브랜치 data/rates.json 전체를 만든다.
+
+    - 시장 3통화(Yahoo Finance) + 은행 8곳 고시(마이뱅크) + 토스·카뱅 최신 글 → scripts/fetch_rates.py 와 같은
+      schema 1 문서(generated_at · market · bank_list · toss_kakao · bank_changed … 빠짐없이).
+    - 시장·은행 고시·토스/카뱅 값이 바뀌었거나 원격 파일이 오래됐으면 GitHub Contents API 로 data 브랜치에 커밋한다.
+      (값이 그대로면 커밋하지 않는다. GitHub Actions 5분 크론이 밀려도 웹앱 스냅샷이 1분 안에 최신 유지)
+    - 409 충돌(동시에 Actions 가 data 브랜치를 force push 한 경우)이면 sha 를 다시 읽어 1회 재시도.
+    - 403/429 는 30초→60→…최대 600초 backoff. 어떤 실패도 예외를 밖으로 내보내지 않는다.
+    """
+
+    def __init__(self, transport: Transport = http, api: str = GITHUB_API, repo: str = FX_REPO,
+                 branch: str = FX_RATES_BRANCH, path: str = FX_RATES_PATH,
+                 interval: float = DEFAULT_BANK_RATES_INTERVAL,
+                 bank_delay: float = 0.7,
+                 local_out: Path | str | None = None,
+                 now_fn: Callable[[], float] = time.time):
+        self.transport = transport
+        self.api = api.rstrip("/")
+        self.repo = repo
+        self.branch = branch
+        self.path = path
+        try:
+            self.interval = max(MIN_BANK_RATES_INTERVAL,
+                                float(interval if interval is not None else DEFAULT_BANK_RATES_INTERVAL))
+        except (TypeError, ValueError):
+            self.interval = DEFAULT_BANK_RATES_INTERVAL
+        self.bank_delay = max(0.0, float(bank_delay or 0.0))
+        self.local_out = Path(local_out) if local_out else None
+        self.now_fn = now_fn
+        self.prev_market: dict[str, Any] = {}
+        self.last_fingerprint = ""
+        self.last_ok_epoch = 0.0
+        self.last_push_epoch = 0.0
+        self.last_status = ""               # pushed | unchanged | backoff | error
+        self.last_message = ""
+        self.last_error = ""
+        self.push_fail_count = 0
+        self.backoff_until = 0.0
+        self.rounds = 0
+        self.pushes = 0
+
+    # ── 수집 ────────────────────────────────────────────────────────────
+    def fetch_market(self) -> dict[str, Any]:
+        """Yahoo Finance chart API 3통화 → scripts/fetch_rates.py fetch_market 과 같은 필드."""
+        out: dict[str, Any] = {}
+        hdrs = {"User-Agent": BROWSER_UA, "Accept": "application/json"}
+        for key, symbol, unit, label, code in BANK_RATE_SYMBOLS:
+            url = YAHOO_CHART_URL.format(symbol=urllib.parse.quote(symbol))
+            try:
+                r = self.transport("GET", url, headers=hdrs, timeout=10.0)
+                if r.status != 200:
+                    continue
+                d = json.loads(r.text)["chart"]["result"][0]
+                m = d["meta"]
+                price = m.get("regularMarketPrice")
+                prev = m.get("previousClose") or m.get("chartPreviousClose")
+                ts = m.get("regularMarketTime")
+                if price is None:
+                    continue
+                price_u = price * unit
+                prev_u = (prev * unit) if prev else None
+                change = (price_u - prev_u) if prev_u else 0.0
+                pct = (change / prev_u * 100) if prev_u else 0.0
+                out[key] = {
+                    "code": code,
+                    "label": label,
+                    "unit": unit,
+                    "symbol": symbol,
+                    "price": round(price_u, 4),
+                    "prev": round(prev_u, 4) if prev_u else None,
+                    "change": round(change, 4),
+                    "pct": round(pct, 4),
+                    "day_high": round(m["regularMarketDayHigh"] * unit, 4)
+                    if m.get("regularMarketDayHigh") else None,
+                    "day_low": round(m["regularMarketDayLow"] * unit, 4)
+                    if m.get("regularMarketDayLow") else None,
+                    "quote_epoch": ts,
+                    "quote_time": dt.datetime.fromtimestamp(ts, KST).isoformat() if ts else None,
+                }
+            except Exception:  # noqa: BLE001 - 통화 1개 실패는 다음 통화·다음 회차로
+                continue
+        return out
+
+    def fetch_banks(self) -> dict[str, dict[str, Any]]:
+        """마이뱅크 8개 은행 고시 → scripts/fetch_rates.py build 의 bank_list 항목 모양."""
+        banks: dict[str, dict[str, Any]] = {}
+        hdrs = {"User-Agent": BROWSER_UA, "Accept-Language": "ko-KR,ko;q=0.9"}
+        for i, (code, name) in enumerate(BANK_RATE_BANKS):
+            if i and self.bank_delay:
+                time.sleep(self.bank_delay)          # 별도 스레드라 3초 증권사 루프는 기다리지 않는다
+            try:
+                r = self.transport("GET", MIBANK_URL.format(code=code), headers=hdrs, timeout=15.0)
+                if r.status != 200:
+                    continue
+                parsed = parse_mibank_page(r.text)
+            except Exception:  # noqa: BLE001
+                continue
+            if not parsed["rates"]:
+                continue
+            banks[code] = {
+                "code": code,
+                "name": name,
+                "date": parsed["date"],
+                "time": parsed["time"],
+                "quoted_at": parsed["quoted_at"],
+                "USD": parsed["rates"].get("USD"),
+                "JPY": parsed["rates"].get("JPY"),
+                "EUR": parsed["rates"].get("EUR"),
+            }
+        return banks
+
+    def fetch_toss_kakao(self, now_dt: dt.datetime) -> dict[str, Any] | None:
+        """t.me/s/toss_and_kakaobank → rates.json 의 toss_kakao 블록(최신 1건)."""
+        try:
+            r = self.transport("GET", TOSS_PAGE, headers={
+                "User-Agent": BROWSER_UA,
+                "Accept": "text/html,application/xhtml+xml",
+                "Accept-Language": "ko-KR,ko;q=0.9",
+            }, timeout=15.0)
+            if r.status != 200:
+                return None
+            parsed = parse_toss_page_rates(r.text)
+        except Exception:  # noqa: BLE001
+            return None
+        if not parsed["history"]:
+            return None
+        return {
+            "source": TOSS_SOURCE_RATES,
+            "channel_url": TOSS_CHANNEL_URL,
+            "page_url": TOSS_PAGE,
+            "fetched_at": now_dt.isoformat(timespec="seconds"),
+            "fetched_epoch": int(now_dt.timestamp()),
+            "latest": parsed["history"][0],
+            "suspects_excluded": parsed["suspects_excluded"],
+        }
+
+    def build(self, prev_doc: Mapping[str, Any] | None,
+              now_dt: dt.datetime) -> dict[str, Any] | None:
+        """시장 3통화 + 은행 8곳 + 토스/카뱅 → data/rates.json 문서.
+
+        은행·시장 일부 조회가 실패하면 직전 고시(prev_doc 또는 직전 성공값)를 그대로 유지해
+        은행이 표에서 사라지지 않게 한다. 시장 USD 와 은행 고시를 모두 못 받으면 None.
+        """
+        prev_map = prev_doc if isinstance(prev_doc, Mapping) else {}
+        market = self.fetch_market()
+        prev_market = prev_map.get("market") if isinstance(prev_map.get("market"), Mapping) else {}
+        for key, *_ in BANK_RATE_SYMBOLS:
+            if key in market:
+                continue
+            fallback = self.prev_market.get(key)
+            if not fallback:
+                fallback = prev_market.get(key)
+            if isinstance(fallback, Mapping) and fallback.get("price") is not None:
+                market[key] = dict(fallback)
+        for key, val in market.items():
+            self.prev_market[key] = val
+        if "USD" not in market:
+            return None
+        banks = self.fetch_banks()
+        prev_by_code: dict[str, Mapping[str, Any]] = {}
+        for b in prev_map.get("bank_list") or []:
+            if isinstance(b, Mapping) and b.get("code"):
+                prev_by_code[str(b["code"])] = b
+        for code, _name in BANK_RATE_BANKS:
+            if code not in banks and code in prev_by_code:
+                banks[code] = dict(prev_by_code[code])
+        if not banks:
+            return None
+        toss = self.fetch_toss_kakao(now_dt)
+        if toss is None:
+            prev_toss = prev_map.get("toss_kakao")
+            toss = dict(prev_toss) if isinstance(prev_toss, Mapping) else None
+        data: dict[str, Any] = {
+            "schema": 1,
+            "generated_at": now_dt.isoformat(timespec="seconds"),
+            "generated_epoch": int(now_dt.timestamp()),
+            "market_source": BANK_RATE_MARKET_SOURCE,
+            "bank_source": BANK_RATE_BANK_SOURCE,
+            "currencies": [k for k, *_ in BANK_RATE_SYMBOLS],
+            "market": market,
+            "bank_list": [banks[code] for code, _ in BANK_RATE_BANKS if code in banks],
+            "toss_kakao": toss,
+            "bank_changed": True,
+        }
+        if prev_map:
+            try:
+                old = {(b["code"], b["USD"]["base"] if isinstance(b.get("USD"), Mapping) else None)
+                       for b in prev_map.get("bank_list", []) if isinstance(b, Mapping)}
+                new = {(b["code"], b["USD"]["base"] if isinstance(b.get("USD"), Mapping) else None)
+                       for b in data["bank_list"]}
+                data["bank_changed"] = old != new
+            except Exception:  # noqa: BLE001
+                data["bank_changed"] = True
+        return data
+
+    @staticmethod
+    def content_fingerprint(doc: Mapping[str, Any] | None) -> str:
+        """generated_at·fetched_at 처럼 시각만 바뀐 부분을 뺀 내용 지문(값이 바뀌었는지 판단)."""
+        if not isinstance(doc, Mapping):
+            return ""
+        market = doc.get("market") if isinstance(doc.get("market"), Mapping) else {}
+        market_core: dict[str, Any] = {}
+        for k in sorted(market):
+            v = market.get(k)
+            if isinstance(v, Mapping):
+                market_core[k] = {kk: v.get(kk) for kk in (
+                    "price", "prev", "change", "pct", "day_high", "day_low", "quote_epoch")}
+        tk = doc.get("toss_kakao") if isinstance(doc.get("toss_kakao"), Mapping) else {}
+        latest = tk.get("latest") if isinstance(tk.get("latest"), Mapping) else {}
+        toss_core = {k: latest.get(k) for k in (
+            "post_id", "toss", "kakao", "posted_at", "gap", "cheaper", "kind")}
+        core = {"market": market_core, "bank_list": doc.get("bank_list"), "toss_latest": toss_core}
+        blob = json.dumps(core, ensure_ascii=False, sort_keys=True, default=str)
+        return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+    # ── GitHub data 브랜치 ──────────────────────────────────────────────
+    def _get_remote(self, token: str,
+                    transport: Transport | None = None
+                    ) -> tuple[bool, str, dict[str, Any] | None, int]:
+        """data 브랜치의 현재 data/rates.json → (ok, error, {sha, doc} | None, HTTP status)."""
+        tr = transport or self.transport
+        try:
+            r = tr("GET", f"{self.api}/repos/{self.repo}/contents/{self.path}",
+                   headers=_gh_headers(token), params={"ref": self.branch}, timeout=15.0)
+        except Exception as exc:  # noqa: BLE001
+            return False, f"원격 rates.json 조회 오류: {type(exc).__name__}: {exc}"[:160], None, 0
+        if r.status == 404:
+            return True, "", None, 404
+        if r.status != 200:
+            return False, _gh_error("rates.json 조회", r), None, r.status
+        payload = r.json_or_none()
+        if not isinstance(payload, dict):
+            return False, "원격 rates.json 응답 형식 오류", None, r.status
+        sha = str(payload.get("sha") or "")
+        doc: Any = None
+        content = payload.get("content")
+        if isinstance(content, str) and content.strip():
+            try:
+                doc = json.loads(base64.b64decode(content).decode("utf-8"))
+            except Exception:  # noqa: BLE001
+                doc = None
+        return True, "", {"sha": sha, "doc": doc if isinstance(doc, dict) else None}, 200
+
+    def _put_remote(self, doc: Mapping[str, Any], token: str, sha: str,
+                    transport: Transport | None = None) -> tuple[bool, str, int]:
+        tr = transport or self.transport
+        text = json.dumps(doc, ensure_ascii=False, indent=1) + "\n"
+        content = base64.b64encode(text.encode("utf-8")).decode("ascii")
+        stamp = dt.datetime.now(KST).strftime("%m-%d %H:%M")
+        body: dict[str, Any] = {"message": f"rates: 미니PC {stamp} KST", "content": content,
+                                "branch": self.branch}
+        if sha:
+            body["sha"] = sha
+        try:
+            r = tr("PUT", f"{self.api}/repos/{self.repo}/contents/{self.path}",
+                   headers=_gh_headers(token), json_body=body, timeout=20.0)
+        except Exception as exc:  # noqa: BLE001
+            return False, f"rates.json 커밋 오류: {type(exc).__name__}: {exc}"[:160], 0
+        if r.status in (200, 201):
+            return True, f"fx-gap {self.branch}/{self.path} 갱신 완료", r.status
+        return False, _gh_error("rates.json 커밋", r), r.status
+
+    def _fail(self, msg: str, status: int, now: float) -> None:
+        self.last_status = "error"
+        self.last_error = msg
+        self.last_message = msg
+        if status in (403, 429) or any(x in msg for x in ("HTTP 403", "HTTP 429", "한도", "rate limit")):
+            self.push_fail_count += 1
+            backoff = min(600.0, 30.0 * (2 ** (self.push_fail_count - 1)))
+            self.backoff_until = now + backoff
+
+    def _save_local(self, doc: Mapping[str, Any]) -> None:
+        if self.local_out is None:
+            return
+        try:
+            self.local_out.parent.mkdir(parents=True, exist_ok=True)
+            self.local_out.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n",
+                                      encoding="utf-8")
+        except OSError:
+            pass
+
+    def refresh_once(self, token: str) -> str:
+        """1회: 원격 rates.json 읽기 → 시장 3통화·은행 8곳·토스/카뱅 수집 → 바뀌었거나 오래됐으면 data 브랜치에 커밋."""
+        now = float(self.now_fn())
+        self.rounds += 1
+        if now < self.backoff_until:
+            self.last_status = "backoff"
+            self.last_message = f"GitHub 백오프 {self.backoff_until - now:.0f}초 남음"
+            return self.last_status
+        token = (token or "").strip()
+        if not token:
+            self.last_status = "error"
+            self.last_error = "GH_PAT 이 없어 data/rates.json 을 올리지 못했습니다(.env 에 GH_PAT 필요)"
+            self.last_message = self.last_error
+            return self.last_status
+        ok, err, remote, status = self._get_remote(token)
+        if not ok:
+            self._fail(err, status, now)
+            return self.last_status
+        prev_doc = (remote or {}).get("doc")
+        doc = self.build(prev_doc, dt.datetime.fromtimestamp(now, KST))
+        if doc is None:
+            self._fail("은행 고시·시장 환율을 하나도 받지 못해 이번 회차는 건너뜁니다", 0, now)
+            return self.last_status
+        fp = self.content_fingerprint(doc)
+        remote_fp = self.content_fingerprint(prev_doc) if prev_doc else ""
+        try:
+            remote_epoch = float((prev_doc or {}).get("generated_epoch") or 0)
+        except (TypeError, ValueError):
+            remote_epoch = 0.0
+        stale = (now - remote_epoch) >= max(BANK_RATES_STALE_SEC, self.interval * 2)
+        if prev_doc is not None and remote_fp == fp and not stale:
+            self.last_ok_epoch = now
+            self.last_fingerprint = fp
+            self.last_status = "unchanged"
+            self.last_message = "변경 없음 · 원격 최신"
+            self.last_error = ""
+            return self.last_status
+        sha = (remote or {}).get("sha") or ""
+        for attempt in (0, 1):
+            ok, msg, st = self._put_remote(doc, token, sha)
+            if ok:
+                self.pushes += 1
+                self.push_fail_count = 0
+                self.backoff_until = 0.0
+                self.last_push_epoch = now
+                self.last_ok_epoch = now
+                self.last_fingerprint = fp
+                self.last_status = "pushed"
+                self.last_message = (f"{msg} · 은행 {len(doc.get('bank_list') or [])}곳 · "
+                                     f"시장 {len(doc.get('market') or {})}통화 · "
+                                     f"토스/카뱅 {'OK' if doc.get('toss_kakao') else '없음'}")
+                self.last_error = ""
+                self._save_local(doc)
+                return self.last_status
+            if st == 409 and attempt == 0:
+                # 동시에 GitHub Actions 가 data 브랜치를 force push 한 경우 → 최신 sha 로 1회 재시도
+                ok2, _err2, remote2, _st2 = self._get_remote(token)
+                if ok2 and remote2:
+                    sha = remote2.get("sha") or ""
+                    if self.content_fingerprint(remote2.get("doc")) == fp:
+                        self.last_ok_epoch = now
+                        self.last_fingerprint = fp
+                        self.last_status = "unchanged"
+                        self.last_message = "동시 커밋으로 이미 같은 내용이 반영됨"
+                        self.last_error = ""
+                        return self.last_status
+                    continue
+            self._fail(msg, st, now)
+            return self.last_status
+        self._fail("rates.json 커밋 재시도 실패", 409, now)
+        return self.last_status
+
+
+def run_bank_rates_worker(publisher: BankRatesPublisher,
+                          cfg_loader: Callable[[], Mapping[str, str]],
+                          stop: threading.Event,
+                          log_path: Path | None = DEFAULT_LOG,
+                          log_fn: Callable[..., None] | None = None) -> None:
+    """별도 스레드에서 은행·시장 환율(data/rates.json)을 주기(기본 60초)마다 갱신한다.
+
+    3초 증권사 환율·텔레그램 루프와 완전히 분리된 스레드라, 여기서 오래 걸리거나 예외가 나도
+    본 루프는 멈추지 않는다. stop 이 세트되면 대기 중 바로 끝난다.
+    """
+    log = log_fn or log_line
+    try:
+        log(f"은행 환율 갱신 스레드 시작 — {publisher.interval:g}초마다 시장 3통화 · 은행 "
+            f"{len(BANK_RATE_BANKS)}곳 고시를 fx-gap {publisher.branch}/{publisher.path} 로 올립니다"
+            f"(증권사 3초 조회와 별도 스레드)", log_path)
+    except Exception:  # noqa: BLE001
+        pass
+    last_err_log = ""
+    last_err_at = 0.0
+    last_status = ""
+    last_heartbeat = 0.0
+    while not stop.is_set():
+        started = time.time()
+        try:
+            cfg = cfg_loader() or {}
+            token = (cfg.get("GH_PAT") or cfg.get("GITHUB_TOKEN") or "").strip()
+            status = publisher.refresh_once(token)
+            now = time.time()
+            if status == "pushed":
+                log(f"은행 환율 푸시: {publisher.last_message}", log_path)
+                last_err_log = ""
+            elif status == "error":
+                err = publisher.last_error or publisher.last_message
+                if err != last_err_log or now - last_err_at >= 300.0:
+                    last_err_log, last_err_at = err, now
+                    log(f"! 은행 환율 갱신: {err} → 다음 주기에 재시도(증권사 3초 감시는 계속)", log_path)
+            elif status == "unchanged" and last_status == "pushed":
+                log("은행 환율 변경 없음 — 원격 rates.json 최신 유지", log_path)
+            last_status = status
+            if now - last_heartbeat >= 600.0:
+                last_heartbeat = now
+                if status != "pushed":
+                    log(f"은행 환율 상태: {status} · {publisher.last_message}", log_path)
+        except Exception as exc:  # noqa: BLE001 - 무슨 일이 있어도 스레드는 계속 돈다
+            now = time.time()
+            msg = f"{type(exc).__name__}: {exc}"[:160]
+            if msg != last_err_log or now - last_err_at >= 300.0:
+                last_err_log, last_err_at = msg, now
+                log(f"! 은행 환율 갱신 오류: {msg} → 다음 주기에 재시도", log_path)
+        deadline = started + publisher.interval
+        while not stop.is_set():
+            left = deadline - time.time()
+            if left <= 0:
+                break
+            stop.wait(min(0.25, left))
+
+
+# ---------------------------------------------------------------------------
 # 상태 파일
 # ---------------------------------------------------------------------------
 def load_state(path) -> dict[str, Any]:
@@ -2507,12 +3624,19 @@ def load_state(path) -> dict[str, Any]:
     defaults: dict[str, Any] = {
         "fingerprint": "", "last_push_epoch": 0.0, "push_backoff_until": 0.0,
         "push_fail_count": 0, "last_rates": {}, "rule_state": {}, "rules": {},
+        "tg_offset": 0, "tg_start_epoch": 0.0,
     }
     for k, v in defaults.items():
         data.setdefault(k, v)
     for k in ("last_rates", "rule_state", "rules"):
         if not isinstance(data.get(k), dict):
             data[k] = {}
+    if not isinstance(data.get("tg_offset"), int) or isinstance(data.get("tg_offset"), bool):
+        data["tg_offset"] = 0
+    try:
+        data["tg_start_epoch"] = float(data.get("tg_start_epoch") or 0.0)
+    except (TypeError, ValueError):
+        data["tg_start_epoch"] = 0.0
     return data
 
 
@@ -2553,6 +3677,12 @@ def summarize(doc: Mapping[str, Any]) -> str:
             parts.append(f"{b['name']} {b['rate']:,.2f}")
         else:
             parts.append(f"{b['name']} {b.get('status')}")
+    w = doc.get("webull")
+    if isinstance(w, Mapping):
+        if w.get("status") == "ok" and w.get("price"):
+            parts.append(f"위불 {w['price']:,.2f}")
+        else:
+            parts.append(f"위불 {w.get('status') or 'error'}")
     return " · ".join(parts)
 
 
@@ -2608,6 +3738,15 @@ class FxRuntime:
         )
         self.last_update_error_log = ""
         self.last_update_error_at = 0.0
+        # 텔레그램 답장(확인) 수신 — getUpdates 짧은 폴링
+        self.tg_last_poll = 0.0
+        self.tg_poll_backoff_until = 0.0
+        self.tg_poll_error_log = ""
+        self.tg_poll_error_at = 0.0
+        self.tg_poll_interval = float(getattr(args, "tg_poll_interval", DEFAULT_TG_POLL_INTERVAL)
+                                     or DEFAULT_TG_POLL_INTERVAL)
+        self.tg_poll_enabled = not bool(getattr(args, "no_telegram_poll", False))
+        self.last_values: dict[str, float] = {}
 
 
 def run_cycle(runtime: FxRuntime, cfg: Mapping[str, str], args: argparse.Namespace, *,
@@ -2619,7 +3758,7 @@ def run_cycle(runtime: FxRuntime, cfg: Mapping[str, str], args: argparse.Namespa
     state_before = json.dumps(runtime.state, ensure_ascii=False, sort_keys=True, default=str)
     result: dict[str, Any] = {
         "doc": None, "changed": False, "pushed": False, "push_msg": "",
-        "events": [], "telegram": [], "rules_changed": False,
+        "events": [], "telegram": [], "rules_changed": False, "telegram_acks": {},
     }
 
     # 1) 원격 알림 규칙 동기화 (30초 주기 · ETag)
@@ -2659,8 +3798,20 @@ def run_cycle(runtime: FxRuntime, cfg: Mapping[str, str], args: argparse.Namespa
 
     toss_kakao = runtime.toss.get(force=(mode == "once"))
     values = build_value_map(doc, toss_kakao)
+    runtime.last_values = dict(values)
     prev_rates = state.get("last_rates") or {}
     rule_state = state.setdefault("rule_state", {})
+    tg_token = (cfg.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    tg_chat = telegram_chat_id(cfg)
+    # 2.5) 텔레그램 답장(확인) 수신 — 답장이 오면 현재 환율 시그니처를 acked 로 저장해
+    #      환율이 0.01원이라도 바뀌기 전까지 반복 알림을 멈춘다(실패해도 환율 감시는 계속)
+    if tg_token and not getattr(args, "no_telegram", False):
+        try:
+            result["telegram_acks"] = poll_telegram_acks(
+                runtime, cfg, values, tg_token, tg_chat, now_epoch, log_path)
+        except Exception as exc:  # noqa: BLE001
+            result["telegram_acks"] = {"error": f"{type(exc).__name__}: {exc}"[:160]}
+            log_line(f"! 텔레그램 답장 확인 오류: {type(exc).__name__}: {exc}", log_path)
     events = evaluate_rules(runtime.rules_manager.rules, values, prev_rates, rule_state, now_epoch)
     result["events"] = events
     # jump_won 비교용 직전 성공 환율(증권사)
@@ -2671,8 +3822,6 @@ def run_cycle(runtime: FxRuntime, cfg: Mapping[str, str], args: argparse.Namespa
     state["last_rates"] = new_prev
 
     # 3) 텔레그램 즉시 푸시
-    tg_token = (cfg.get("TELEGRAM_BOT_TOKEN") or "").strip()
-    tg_chat = telegram_chat_id(cfg)
     if events:
         if getattr(args, "no_telegram", False):
             for ev in events:
@@ -2826,7 +3975,19 @@ def status_lines(cfg: Mapping[str, str], root: Path | None = None) -> list[str]:
                  f" → {'사용 가능' if tg_token else '없음(.env 에 TELEGRAM_BOT_TOKEN 필요)'}")
     lines.append(f"  자동 업데이트  {FX_REPO} {FX_BRANCH}/{UPDATE_PATH} · "
                  f"--loop 중 {DEFAULT_UPDATE_INTERVAL:g}초마다 ETag 확인(변경 시 검증 후 재시작)")
+    lines.append(f"  은행 환율 갱신  {FX_REPO} {FX_RATES_BRANCH}/{FX_RATES_PATH} · --loop 중 "
+                 f"{DEFAULT_BANK_RATES_INTERVAL:g}초마다 시장 3통화·은행 {len(BANK_RATE_BANKS)}곳 고시 갱신"
+                 f"(바뀌었거나 오래됐을 때 푸시 · 별도 스레드)")
     base = Path(root) if root else ROOT
+    bank_last_path = base / DEFAULT_BANK_RATES_OUT
+    if bank_last_path.exists():
+        try:
+            bank_last = json.loads(bank_last_path.read_text(encoding="utf-8"))
+            lines.append(f"  마지막 은행 환율 푸시 {bank_last.get('generated_at')} · "
+                         f"은행 {len(bank_last.get('bank_list') or [])}곳 · "
+                         f"시장 {len(bank_last.get('market') or {})}통화")
+        except Exception:  # noqa: BLE001
+            pass
     last_path = base / DEFAULT_LOCAL_OUT.name
     if last_path.exists():
         try:
@@ -2842,6 +4003,10 @@ def status_lines(cfg: Mapping[str, str], root: Path | None = None) -> list[str]:
             if lp:
                 lines.append(f"  마지막 웹앱 푸시 {dt.datetime.fromtimestamp(lp, KST).strftime('%Y-%m-%d %H:%M:%S')}"
                              f" (지문 {str(st.get('fingerprint') or '')[:10]})")
+            acked = [k for k, v in (st.get("rule_state") or {}).items()
+                     if isinstance(v, dict) and isinstance(v.get("acked"), dict) and v.get("acked")]
+            if acked:
+                lines.append(f"  텔레그램 답장(확인)으로 반복 중지 중: {', '.join(acked)} — 환율이 0.01원이라도 바뀌면 다시 알림")
         except Exception:  # noqa: BLE001
             pass
     try:
@@ -2896,12 +4061,45 @@ def run_loop(args: argparse.Namespace, cfg_loader: Callable[[], dict[str, str]],
         pass
     interval = effective_interval(args.interval)
     runtime = FxRuntime(args, root=root, transport=http)
+    extra = ""
+    if not bool(getattr(args, "no_bank_rates", False)):
+        extra = (f" · 별도 스레드로 {float(getattr(args, 'bank_rates_interval', DEFAULT_BANK_RATES_INTERVAL) or DEFAULT_BANK_RATES_INTERVAL):g}"
+                 f"초마다 은행 {len(BANK_RATE_BANKS)}곳·시장 환율(fx-gap data/rates.json)도 갱신")
     log_line(f"환율 연동 시작 — {interval}초마다 메리츠·한투·키움·하나 기준환율을 조회해 "
              f"변동 시에만(최소 {float(args.min_push_interval):.0f}초 간격) fx-gap 으로 올리고, "
-             f"텔레그램 규칙({runtime.rules_manager.source})에 해당하면 즉시 알립니다. "
+             f"텔레그램 규칙({runtime.rules_manager.source})에 해당하면 즉시 알립니다.{extra} "
              f"(중지: 창 닫기 또는 3_환율연동_중지.bat)", log_path)
     if int(args.interval) < MIN_INTERVAL:
         log_line(f"! --interval {args.interval} → 최소 {MIN_INTERVAL}초로 조정했습니다.", log_path)
+    # 은행 8곳·시장 환율(data/rates.json) 갱신은 별도 스레드 — 3초 증권사 조회·텔레그램 루프를 막지 않는다
+    bank_stop = threading.Event()
+    bank_thread: threading.Thread | None = None
+    if not bool(getattr(args, "no_bank_rates", False)):
+        try:
+            bank_pub = BankRatesPublisher(
+                transport=http,
+                interval=float(getattr(args, "bank_rates_interval", DEFAULT_BANK_RATES_INTERVAL)
+                               or DEFAULT_BANK_RATES_INTERVAL),
+                local_out=(Path(root) if root else ROOT) / DEFAULT_BANK_RATES_OUT,
+                now_fn=time.time)
+            bank_thread = threading.Thread(
+                target=run_bank_rates_worker, name="fx-bank-rates", daemon=True,
+                kwargs=dict(publisher=bank_pub, cfg_loader=cfg_loader, stop=bank_stop,
+                            log_path=log_path))
+            bank_thread.start()
+        except Exception as exc:  # noqa: BLE001 - 스레드를 못 띄워도 증권사 3초 루프는 계속
+            log_line(f"! 은행 환율 갱신 스레드를 시작하지 못했습니다: {type(exc).__name__}: {exc}", log_path)
+    # 위불(Webull) 1초 실시간 변동 알림은 별도 스레드 — 증권사 3초 루프를 막지 않는다
+    webull_stop = threading.Event()
+    webull_thread: threading.Thread | None = None
+    try:
+        webull_thread = threading.Thread(
+            target=run_webull_alert_worker, name="fx-webull-watch", daemon=True,
+            kwargs=dict(runtime=runtime, cfg_loader=cfg_loader, stop=webull_stop,
+                        log_path=log_path, no_telegram=bool(getattr(args, "no_telegram", False))))
+        webull_thread.start()
+    except Exception as exc:  # noqa: BLE001
+        log_line(f"! 위불 1초 감시 스레드를 시작하지 못했습니다: {type(exc).__name__}: {exc}", log_path)
     restart = {"flag": False}
     try:
         while not stop["flag"]:
@@ -2930,6 +4128,18 @@ def run_loop(args: argparse.Namespace, cfg_loader: Callable[[], dict[str, str]],
             while time.time() < deadline and not stop["flag"]:
                 time.sleep(min(0.25, max(0.05, deadline - time.time())))
     finally:
+        bank_stop.set()
+        webull_stop.set()
+        if bank_thread is not None:
+            try:
+                bank_thread.join(timeout=1.5)
+            except Exception:  # noqa: BLE001
+                pass
+        if webull_thread is not None:
+            try:
+                webull_thread.join(timeout=1.0)
+            except Exception:  # noqa: BLE001
+                pass
         try:
             PID_FILE.unlink()
         except OSError:
@@ -2964,10 +4174,19 @@ def build_parser() -> argparse.ArgumentParser:
                    help=f"원격 fx_broker_rates.py 자동 업데이트 확인 주기(초, 기본 {DEFAULT_UPDATE_INTERVAL:g})")
     p.add_argument("--no-auto-update", action="store_true",
                    help="GitHub 원격 코드 자동 업데이트(30초 ETag 확인)를 끈다")
+    p.add_argument("--bank-rates-interval", type=float, default=DEFAULT_BANK_RATES_INTERVAL,
+                   help=f"은행·시장 환율(fx-gap data/rates.json) 갱신 주기(초, 최소 {MIN_BANK_RATES_INTERVAL:g}, "
+                        f"기본 {DEFAULT_BANK_RATES_INTERVAL:g})")
+    p.add_argument("--no-bank-rates", action="store_true",
+                   help="은행 8곳·시장 환율 자동 갱신(data 브랜치 data/rates.json)을 끈다")
     p.add_argument("--update-file", default="",
                    help="자동 업데이트 대상 파일 경로(기본 이 스크립트 자신)")
     p.add_argument("--test-telegram", action="store_true", help="텔레그램 연결 테스트 메시지 발송")
     p.add_argument("--no-telegram", action="store_true", help="텔레그램 알림 발송을 끈다")
+    p.add_argument("--tg-poll-interval", type=float, default=DEFAULT_TG_POLL_INTERVAL,
+                   help=f"텔레그램 답장(getUpdates) 확인 주기(초, 기본 {DEFAULT_TG_POLL_INTERVAL:g})")
+    p.add_argument("--no-telegram-poll", action="store_true",
+                   help="텔레그램 답장(확인) 수신을 끈다(기본 켜짐)")
     p.add_argument("--dry-run", action="store_true", help="수집만 하고 출력(푸시·텔레그램 안 함)")
     p.add_argument("--no-push", action="store_true", help="--dry-run 과 같음")
     p.add_argument("--local-out", default="", help="로컬 JSON 저장 경로(기본 fx_broker_rates_last.json)")

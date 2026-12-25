@@ -1436,6 +1436,81 @@ def collect(cfg: Mapping[str, str], transport: Transport = http,
     }
 
 
+def run_webull_alert_worker(runtime: Any, cfg_loader: Callable[[], dict[str, str]],
+                            stop: threading.Event, log_path: Path | None = None,
+                            no_telegram: bool = False) -> None:
+    """1초마다 위불 USDKRW 실시간 시세를 읽어 작은 변동도 즉시 텔레그램으로 보낸다."""
+    last_price: float | None = None
+    last_sent_at = 0.0
+    last_err_log = ""
+    last_err_at = 0.0
+    while not stop.is_set():
+        started = time.time()
+        poll_sec = 1.0
+        try:
+            rules = runtime.rules_manager.rules if runtime and runtime.rules_manager else {}
+            wa = rules.get("webull_alert") if isinstance(rules, Mapping) else None
+            if not isinstance(wa, Mapping) or not _item_enabled(wa):
+                last_price = None
+                stop.wait(2.0)
+                continue
+            poll_sec = max(0.5, float(_first_num(wa.get("poll_sec"), 1.0) or 1.0))
+            min_diff = max(0.01, float(_first_num(wa.get("min_diff_won"), 0.01) or 0.01))
+            cooldown = max(0.0, float(_first_num(wa.get("cooldown_sec"), 1.0) or 1.0))
+            if not schedule_is_active(wa.get("schedule"), started):
+                stop.wait(min(2.0, poll_sec))
+                continue
+            cfg = cfg_loader() or {}
+            tg_token = (cfg.get("TELEGRAM_BOT_TOKEN") or "").strip()
+            tg_chat = telegram_chat_id(cfg)
+            q = fetch_webull_quote(transport=runtime.http)
+            if q.get("status") != "ok" or not isinstance(q.get("price"), (int, float)):
+                msg = str(q.get("message") or "status!=ok")
+                if msg != last_err_log or started - last_err_at >= 300:
+                    last_err_log = msg
+                    last_err_at = started
+                    log_line(f"! 위불 1초 감시 오류: {msg[:120]}", log_path)
+                stop.wait(max(2.0, poll_sec))
+                continue
+            price = float(q["price"])
+            if last_price is None:
+                last_price = price
+                log_line(f"위불 1초 감시 시작 — 기준가 {price:,.2f}원 (변동 ≥{min_diff:g}원, 쿨다운 {cooldown:g}초)", log_path)
+            else:
+                diff = price - last_price
+                if abs(diff) + 1e-9 >= min_diff and (started - last_sent_at) >= cooldown:
+                    q_at = str(q.get("quote_at") or "")
+                    stamp = q_at[11:19] if len(q_at) >= 19 else dt.datetime.fromtimestamp(started, KST).strftime("%H:%M:%S")
+                    icon = "🔴" if diff > 0 else "🔵"
+                    text = (
+                        f"{icon} <b>[위불 실시간]</b> {last_price:,.2f}원 → <b>{price:,.2f}원</b> "
+                        f"(<b>{diff:+.2f}원</b>) · {stamp}"
+                    )
+                    if not no_telegram and tg_token:
+                        ok, msg = send_telegram(text, tg_token, tg_chat, transport=runtime.http)
+                        if ok:
+                            last_price = price
+                            last_sent_at = started
+                            log_line(f"위불 1초 알림 전송: {last_price:,.2f}원 ({diff:+.2f}원)", log_path)
+                        else:
+                            if msg != last_err_log or started - last_err_at >= 60:
+                                last_err_log = msg
+                                last_err_at = started
+                                log_line(f"! 위불 1초 텔레그램 실패: {msg[:120]}", log_path)
+                    else:
+                        last_price = price
+                        last_sent_at = started
+        except Exception as exc:  # noqa: BLE001 - 워커는 절대 죽지 않는다
+            msg = f"{type(exc).__name__}: {exc}"
+            if msg != last_err_log or started - last_err_at >= 300:
+                last_err_log = msg
+                last_err_at = started
+                log_line(f"! 위불 1초 감시 예외: {msg[:120]}", log_path)
+        wait = poll_sec - (time.time() - started)
+        if wait > 0:
+            stop.wait(wait)
+
+
 def doc_fingerprint(doc: Mapping[str, Any]) -> str:
     """환율 숫자·상태가 실제로 바뀌었는지 비교하는 지문(시각 변화는 무시)."""
     items = []
@@ -4014,6 +4089,17 @@ def run_loop(args: argparse.Namespace, cfg_loader: Callable[[], dict[str, str]],
             bank_thread.start()
         except Exception as exc:  # noqa: BLE001 - 스레드를 못 띄워도 증권사 3초 루프는 계속
             log_line(f"! 은행 환율 갱신 스레드를 시작하지 못했습니다: {type(exc).__name__}: {exc}", log_path)
+    # 위불(Webull) 1초 실시간 변동 알림은 별도 스레드 — 증권사 3초 루프를 막지 않는다
+    webull_stop = threading.Event()
+    webull_thread: threading.Thread | None = None
+    try:
+        webull_thread = threading.Thread(
+            target=run_webull_alert_worker, name="fx-webull-watch", daemon=True,
+            kwargs=dict(runtime=runtime, cfg_loader=cfg_loader, stop=webull_stop,
+                        log_path=log_path, no_telegram=bool(getattr(args, "no_telegram", False))))
+        webull_thread.start()
+    except Exception as exc:  # noqa: BLE001
+        log_line(f"! 위불 1초 감시 스레드를 시작하지 못했습니다: {type(exc).__name__}: {exc}", log_path)
     restart = {"flag": False}
     try:
         while not stop["flag"]:
@@ -4043,9 +4129,15 @@ def run_loop(args: argparse.Namespace, cfg_loader: Callable[[], dict[str, str]],
                 time.sleep(min(0.25, max(0.05, deadline - time.time())))
     finally:
         bank_stop.set()
+        webull_stop.set()
         if bank_thread is not None:
             try:
                 bank_thread.join(timeout=1.5)
+            except Exception:  # noqa: BLE001
+                pass
+        if webull_thread is not None:
+            try:
+                webull_thread.join(timeout=1.0)
             except Exception:  # noqa: BLE001
                 pass
         try:
