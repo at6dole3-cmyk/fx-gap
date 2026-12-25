@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-25T08:51:00+09:00",
- "generated_epoch": 1798156260,
+ "generated_at": "2026-12-25T09:03:53+09:00",
+ "generated_epoch": 1798157033,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-25",
-   "quote_time": "07:41:00",
-   "quoted_at": "2026-12-25T07:41:00+09:00",
+   "quote_time": "09:03:53",
+   "quoted_at": "2026-12-25T09:03:53+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,338.20 · 적용 매수 1,338.85"
   },
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,338.20 · 우대전 1,348.80 · 97% 우대 계산"
+   "message": "기준 1,338.20 · 우대전 1,348.70 · 97% 우대 계산"
   },
   {
    "id": "hana",
