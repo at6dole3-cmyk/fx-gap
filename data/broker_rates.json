@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-26T00:43:20+09:00",
- "generated_epoch": 1798213400,
+ "generated_at": "2026-12-26T00:43:32+09:00",
+ "generated_epoch": 1798213412,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-26",
-   "quote_time": "00:43:20",
-   "quoted_at": "2026-12-26T00:43:20+09:00",
+   "quote_time": "00:43:32",
+   "quoted_at": "2026-12-26T00:43:32+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,341.35 · 적용 매수 1,341.35"
   },
@@ -80,10 +80,10 @@
   "open": 1334.43,
   "high": 1342.74,
   "low": 1333.29,
-  "quote_at": "2026-12-26T00:43:19+09:00",
-  "quote_epoch": 1798213399,
+  "quote_at": "2026-12-26T00:43:31+09:00",
+  "quote_epoch": 1798213411,
   "maker": "LSEG SEL",
-  "fetched_at": "2026-12-26T00:43:20+09:00",
+  "fetched_at": "2026-12-26T00:43:32+09:00",
   "message": ""
  }
 }
