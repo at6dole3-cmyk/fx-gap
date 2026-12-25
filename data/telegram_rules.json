@@ -34,16 +34,18 @@
     "big_diff_won": 3.0,
     "cooldown_sec": 1.0,
     "schedule": {
-      "timezone": "Asia/Seoul",
-      "windows": [
-        {
-          "days": ["fri"],
-          "start": "00:00",
-          "end": "24:00"
-        }
+      "days": [
+        "fri",
+        "sat",
+        "sun"
       ],
-      "only_dates": ["2026-12-25"],
-      "exclude_dates": []
+      "start": "00:00",
+      "end": "24:00",
+      "only_dates": [
+        "2026-12-25",
+        "2026-12-26",
+        "2026-12-27"
+      ]
     },
     "note": "오늘(2026-12-25) 밤 24:00까지 1초마다 위불 USDKRW를 확인해 0.01원 이상 모든 변동을 텔레그램으로 즉시 전송합니다. 자정이 되면 자동으로 꺼집니다."
   },
