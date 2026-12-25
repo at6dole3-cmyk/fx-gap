@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-25T18:58:00+09:00",
+  "updated_at": "2026-12-25T19:00:00+09:00",
   "enabled": true,
   "cooldown_sec": 60,
   "note": "fx-gap 미니 PC 텔레그램 알림 규칙. GitHub at6dole3-cmyk/fx-gap · broker-data 브랜치 · data/telegram_rules.json 을 고치면 미니 PC가 30초 안에 자동 반영합니다. target_below/target_above/jump_won/broker_gap_won 은 enabled:true 로 바꾸고 숫자를 채우면 켜집니다. 규칙마다 schedule(요일·시간대, KST)을 넣으면 그 시간에만 알립니다.",
@@ -141,7 +141,8 @@
       "right": "kakaobank",
       "min_abs_diff_won": 2.0,
       "cooldown_sec": 60,
-      "repeat_sec": 60,
+      "repeat_sec": 28800,
+      "notify_on_change": true,
       "schedule": {
         "timezone": "Asia/Seoul",
         "windows": [
@@ -177,7 +178,7 @@
         ],
         "exclude_dates": []
       },
-      "note": "평일 법정공휴일·대체공휴일(2026~2027) 24시간 KST 전용. 주말·일반 평일은 기존 설정 유지. 같은 갭이면 60초마다 재알림.",
+      "note": "평일 법정공휴일·대체공휴일(2026~2027) 24시간 KST 전용. 주말과 동일 규칙: 첫 1회 즉시, 환율이 바뀌면(쿨다운 60초 후) 다시, 그대로면 8시간(repeat_sec 28800)마다 1회 알림.",
       "high_icon": "🟢",
       "low_icon": "🟣"
     },
