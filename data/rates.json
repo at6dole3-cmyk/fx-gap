@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-25T22:25:36+09:00",
- "generated_epoch": 1798205136,
+ "generated_at": "2026-12-26T00:01:35+09:00",
+ "generated_epoch": 1798210895,
  "market_source": "Yahoo Finance",
  "bank_source": "마이뱅크 은행 고시(exchange.mibank.me)",
  "currencies": [
@@ -21,8 +21,8 @@
    "pct": 0.6872,
    "day_high": 1342.14,
    "day_low": 1332.45,
-   "quote_epoch": 1798204201,
-   "quote_time": "2026-12-25T22:10:01+09:00"
+   "quote_epoch": 1798206181,
+   "quote_time": "2026-12-25T22:43:01+09:00"
   },
   "JPY": {
    "code": "JPY",
@@ -62,24 +62,24 @@
    "quoted_at": "2026-12-24T21:09:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1339.0,
-    "buy": 1362.43,
-    "sell": 1315.57,
-    "send": 1352.1
+    "base": 1339.5,
+    "buy": 1362.94,
+    "sell": 1316.06,
+    "send": 1352.6
    },
    "JPY": {
     "unit": 100,
-    "base": 827.18,
-    "buy": 841.65,
-    "sell": 812.71,
-    "send": 835.28
+    "base": 827.49,
+    "buy": 841.97,
+    "sell": 813.01,
+    "send": 835.59
    },
    "EUR": {
     "unit": 1,
-    "base": 1432.53,
-    "buy": 1461.03,
-    "sell": 1404.03,
-    "send": 1446.85
+    "base": 1433.06,
+    "buy": 1461.57,
+    "sell": 1404.55,
+    "send": 1447.39
    }
   },
   {
@@ -198,8 +198,8 @@
    "code": "011",
    "name": "NH농협",
    "date": "2026-12-25",
-   "time": "22:22",
-   "quoted_at": "2026-12-25T22:22:00+09:00",
+   "time": "23:50",
+   "quoted_at": "2026-12-25T23:50:00+09:00",
    "USD": {
     "unit": 1,
     "base": 1341.6,
@@ -283,15 +283,15 @@
   "source": "텔레그램 공개 채널 @toss_and_kakaobank (토스/카뱅)",
   "channel_url": "https://t.me/toss_and_kakaobank",
   "page_url": "https://t.me/s/toss_and_kakaobank",
-  "fetched_at": "2026-12-25T22:25:50+09:00",
-  "fetched_epoch": 1798205150,
+  "fetched_at": "2026-12-26T00:01:46+09:00",
+  "fetched_epoch": 1798210906,
   "latest": {
-   "post_id": 110734,
-   "url": "https://t.me/toss_and_kakaobank/110734",
-   "posted_at": "2026-12-25T22:21:04+09:00",
-   "toss": 1340.1,
+   "post_id": 110735,
+   "url": "https://t.me/toss_and_kakaobank/110735",
+   "posted_at": "2026-12-25T22:43:14+09:00",
+   "toss": 1339.36,
    "kakao": 1342.55,
-   "gap": 2.45,
+   "gap": 3.19,
    "cheaper": "toss",
    "kind": "gap",
    "suspect": false
