@@ -1818,6 +1818,7 @@ def normalize_schedule(raw: Any) -> dict[str, Any] | None:
     if isinstance(raw, str):
         return None  # 문자열 약어는 지원하지 않음(제한 없음으로 처리)
     exclude: set[str] = set()
+    include: set[str] = set()
     windows_raw: list[Any] = []
     if isinstance(raw, Mapping):
         if raw.get("normalized"):
@@ -1825,6 +1826,9 @@ def normalize_schedule(raw: Any) -> dict[str, Any] | None:
         for k in ("exclude_dates", "holidays", "off_dates"):
             if k in raw:
                 exclude |= _parse_date_set(raw.get(k))
+        for k in ("only_dates", "include_dates"):
+            if k in raw:
+                include |= _parse_date_set(raw.get(k))
         w: Any = None
         for k in ("windows", "active_windows", "sessions", "ranges", "periods"):
             if k in raw:
@@ -1847,12 +1851,18 @@ def normalize_schedule(raw: Any) -> dict[str, Any] | None:
             for k in ("exclude_dates", "holidays", "off_dates"):
                 if k in item:
                     exclude |= _parse_date_set(item.get(k))
+            for k in ("only_dates", "include_dates"):
+                if k in item:
+                    include |= _parse_date_set(item.get(k))
         win = _normalize_window(item)
         if win:
             windows.append(win)
     if not windows:
         return None
-    return {"normalized": True, "windows": tuple(windows), "exclude_dates": frozenset(exclude)}
+    out: dict[str, Any] = {"normalized": True, "windows": tuple(windows), "exclude_dates": frozenset(exclude)}
+    if include:
+        out["only_dates"] = frozenset(include)
+    return out
 
 
 def schedule_is_active(schedule: Any, now_epoch: float) -> bool:
@@ -1869,6 +1879,9 @@ def schedule_is_active(schedule: Any, now_epoch: float) -> bool:
     today = now.date().isoformat()
     yday = (now.date() - dt.timedelta(days=1)).isoformat()
     excl = norm.get("exclude_dates") or frozenset()
+    only = norm.get("only_dates")
+    if only is not None and today not in only:
+        return False
     for w in norm["windows"]:
         days, start, end = w["days"], w["start"], w["end"]
         if end <= start:  # 자정을 넘김 (start == end 이면 24시간)

@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "name": "fx-broker-rates",
-  "version": "2026.12.25.1",
-  "updated_at": "2026-12-25T17:01:00+09:00",
+  "version": "2026.12.25.2",
+  "updated_at": "2026-12-25T18:59:00+09:00",
   "repo": "at6dole3-cmyk/fx-gap",
   "branch": "broker-data",
   "path": "fx-broker-rates/fx_broker_rates.py",
-  "sha256": "8b253fcb41612389dfb865b1c1f35c25e3dfbd861c0d2aca230b69ea9ae22d86",
-  "size": 195200,
+  "sha256": "4a4e0eadad704bb9b599134a51ba695ef1c635d61eaac02aea9d6b60532c2bc5",
+  "size": 195699,
   "auto_update": {
     "interval_sec": 30,
     "check": "ETag / If-None-Match (304 = unchanged)",
