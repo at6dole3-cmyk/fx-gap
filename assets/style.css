@@ -138,7 +138,6 @@ a:hover{text-decoration:underline}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none;box-shadow:0 0 0 3px rgba(46,230,168,.12)}
 .dot.stale{background:var(--gold);box-shadow:0 0 0 3px rgba(245,179,53,.14)}
 .dot.err{background:var(--up);box-shadow:0 0 0 3px rgba(255,93,93,.14)}
-.statusbar .sep{opacity:.45}
 .statusbar .net{margin-left:auto;display:inline-flex;align-items:center;gap:5px}
 
 /* ── 통화 섹션 ─────────────────────────── */
@@ -198,8 +197,6 @@ th.cash,td.cash{display:none}
 }
 table.banks tr.best td{background:var(--best-bg)}
 table.banks tr.best td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
-.tbl-foot{padding:9px 15px 12px;font-size:11.5px;color:var(--muted);line-height:1.55}
-.tbl-foot b{color:var(--text-dim)}
 
 /* ── 증권사 기준환율 (미니 PC 연동) ───────── */
 .broker-block{border-top:1px solid var(--line);margin-top:2px}
@@ -224,7 +221,6 @@ table.banks td.br-msg{text-align:left;white-space:normal;font-size:12px;font-wei
 /* ── 계산기 ───────────────────────────── */
 .calc{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:15px}
 .calc h2{margin:0 0 3px;font-size:16px;font-weight:800;letter-spacing:-.02em}
-.calc .sub{margin:0 0 12px;font-size:12px;color:var(--muted);font-weight:600}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chip{
   appearance:none;border:1px solid var(--line);background:var(--card-2);color:var(--text-dim);
@@ -254,19 +250,6 @@ table.calc-table td:first-child{text-align:left;padding-left:2px;font-weight:700
 table.calc-table tr:last-child td{border-bottom:none}
 table.calc-table tr.best td{color:var(--blue-soft)}
 table.calc-table tr.best td:first-child{font-weight:800}
-.calc-note{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.55}
-
-/* ── 안내/FAQ ─────────────────────────── */
-.doc{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 15px}
-.doc h2{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}
-.doc h3{font-size:13.5px;margin:14px 0 5px;color:var(--text)}
-.doc p,.doc li{font-size:12.5px;color:var(--text-dim);line-height:1.65;margin:0 0 6px}
-.doc ul{margin:0 0 6px;padding-left:18px}
-.note{
-  margin-top:14px;padding:10px 12px;border-radius:10px;font-size:11.5px;line-height:1.6;
-  background:rgba(245,179,53,.08);border:1px solid rgba(245,179,53,.25);color:var(--text-dim);
-}
-.note b{color:var(--gold)}
 
 /* ── 푸터 ─────────────────────────────── */
 .foot{margin-top:20px;padding:16px 0 8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
@@ -277,7 +260,6 @@ table.calc-table tr.best td:first-child{font-weight:800}
 }
 .foot-links a:hover{border-color:var(--blue);text-decoration:none;color:var(--text)}
 .foot p{margin:0 0 4px;line-height:1.6}
-.foot .brandline{display:flex;align-items:center;gap:7px;font-weight:700;color:var(--text-dim);margin-bottom:8px}
 .ad{margin:16px 0 0;min-height:0}
 
 /* ── 반응형 ───────────────────────────── */
@@ -295,7 +277,6 @@ table.calc-table tr.best td:first-child{font-weight:800}
   #sections > .sec.toss{grid-column:1 / -1}
   #sections > .sec[data-cur="EUR"]{grid-column:1 / -1}
   #sections > .sec:only-child{grid-column:1 / -1}
-  #sections > .sec .tbl-foot{min-height:44px}
 }
 @media (max-width:430px){
   .brand-text small{display:none}
@@ -353,7 +334,6 @@ table.calc-table tr.best td:first-child{font-weight:800}
 .lock-card button[type="submit"]{width:100%;margin-top:10px;background:var(--blue);border:none;border-radius:10px;padding:12px 14px;font:inherit;font-size:15px;font-weight:800;color:#fff;cursor:pointer}
 .lock-card button[type="submit"]:hover{filter:brightness(1.08)}
 .lock-err{color:var(--up);font-size:12.5px;font-weight:700;margin:10px 0 0}
-.lock-note{color:var(--muted);font-size:11.5px;margin:14px 0 0}
 
 /* ── 토스 · 카카오뱅크 카드 ── */
 .sec.toss .sec-head{flex-wrap:wrap}
@@ -379,19 +359,14 @@ table.calc-table tr.best td:first-child{font-weight:800}
 /* ── 위불(Webull) 달러 환율 카드 ── */
 #sections > .sec.webull{grid-column:1 / -1}
 .sec.webull{border-color:rgba(77,139,255,.30)}
-.sec.webull .hl .src{margin-left:auto;opacity:.85}
 .wb-status{display:inline-block;font-size:10.5px;font-weight:800;line-height:1.3;border-radius:999px;padding:2px 8px;border:1px solid var(--line);white-space:nowrap}
 .wb-status.error{color:var(--up);border-color:rgba(255,93,93,.35);background:rgba(255,93,93,.08)}
 .wb-status.loading{color:var(--muted);background:var(--card-2)}
 .wb-vs{margin-left:auto;font-size:12px;font-weight:700;color:var(--muted);padding-bottom:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wb-vs.pos{color:var(--up)}
 .wb-vs.neg{color:var(--down)}
-.wb-warn{margin:0 15px 10px;padding:8px 11px;border-radius:10px;font-size:11.5px;font-weight:700;line-height:1.5;color:var(--up);background:rgba(255,93,93,.08);border:1px solid rgba(255,93,93,.30)}
-.wb-empty{padding:16px 15px 4px;font-size:13px;color:var(--muted);font-weight:600}
 @media (max-width:430px){
   .wb-vs{margin-left:0}
-  .wb-warn{margin:0 12px 10px}
-  .wb-empty{padding:14px 12px 4px}
 }
 
 @media (prefers-reduced-motion: reduce){

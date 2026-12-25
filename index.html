@@ -17,7 +17,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/style.css?v=13">
+<link rel="stylesheet" href="assets/style.css?v=14">
 </head>
 <body>
 <script>
@@ -34,7 +34,6 @@
     <input id="lockKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="접근 키" data-i18n-placeholder="lock.placeholder" placeholder="접근 키">
     <button type="submit" id="lockBtn" data-i18n="lock.btn">열기</button>
     <p class="lock-err" id="lockErr" role="alert" hidden data-i18n="lock.err">키가 맞지 않습니다.</p>
-    <p class="lock-note" data-i18n="lock.note">검색에는 노출되지 않는 개인용 화면입니다.</p>
   </form>
 </div>
 
@@ -47,7 +46,6 @@
       <svg class="brand-logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#0a1426" stroke="#2f6bff" stroke-width="2"/><circle cx="20" cy="20" r="15.5" fill="none" stroke="#f5b335" stroke-width="1.2"/><path d="M11 28V12h4.2l4.8 9.2L24.8 12H29v16h-3.6v-9.6L21.3 26h-2.6l-4.1-7.6V28H11z" fill="#f4f8ff"/></svg>
       <span class="brand-text">
         <strong data-i18n="brand.name">실시간 환율 · 은행 GAP</strong>
-        <small data-i18n="brand.sub">달러 · 엔화(100엔) · 유로 / 8개 은행 비교</small>
       </span>
     </a>
     <div class="top-actions">
@@ -75,8 +73,6 @@
   <div class="statusbar" id="statusbar">
     <span class="dot" id="statusDot"></span>
     <span id="statusText" data-i18n="status.loading">환율을 불러오는 중입니다…</span>
-    <span class="sep">·</span>
-    <span id="statusSrc" data-i18n="status.src">Yahoo Finance 시세 · 마이뱅크 은행 고시</span>
     <span class="net" id="statusNet"></span>
   </div>
 
@@ -84,7 +80,6 @@
 
   <section class="calc" id="calc" aria-labelledby="calcTitle">
     <h2 id="calcTitle" data-i18n="calc.title">우대율 환전 계산기</h2>
-    <p class="sub" data-i18n="calc.sub">통화와 금액을 넣으면 8개 은행의 적용환율과 실제 부담액을 바로 비교합니다.</p>
     <div class="chips" id="calcCur">
       <button class="chip" type="button" data-c="USD" aria-pressed="true" data-i18n="cur.usd">달러 USD</button>
       <button class="chip" type="button" data-c="JPY" aria-pressed="false" data-i18n="cur.jpy">엔화 JPY</button>
@@ -116,38 +111,14 @@
         </thead>
         <tbody id="calcBody"></tbody>
       </table>
-      <p class="calc-note" id="calcNote" data-i18n="calc.note">우대율 100%면 은행 기준환율(매매기준율)로, 0%면 고시된 현찰 환율로 계산됩니다. 수수료·전신료·현찰 보관 한도는 반영하지 않은 참고값입니다.</p>
     </div>
-  </section>
-
-  <section class="doc" id="guide">
-    <h2 data-i18n="guide.title">이 화면 보는 법</h2>
-    <p data-i18n-html="guide.toss"><b>토스·카뱅 카드는?</b> 텔레그램 공개 채널 <b>@toss_and_kakaobank</b>에 새로 올라온 토스뱅크·카카오뱅크 달러 환율(가장 최신 것만)을 5초마다 확인해 보여 줍니다.</p>
-    <p data-i18n-html="guide.webull"><b>위불(Webull) 카드는?</b> Webull의 달러/원 공개 시세(USDKRW, Refinitiv GFX)를 미니 PC가 3초마다 읽어 올리고 화면은 5초마다 확인합니다. <b>Yahoo 대비</b>는 이 화면의 시장 환율(Yahoo Finance)과의 차이입니다.</p>
-    <p data-i18n-html="guide.p1"><b>GAP</b>은 실시간 시장 환율에서 은행 <b>기준환율(매매기준율)</b>을 뺀 값입니다. 마이너스(파랑)면 은행 고시가 시장보다 높고, 플러스(빨강)면 시장보다 낮다는 뜻입니다. 기준일자·기준시간은 그 은행이 마지막으로 고시한 시각이라 은행마다 다를 수 있습니다.</p>
-    <p data-i18n-html="guide.p2"><b>어디서 바꾸는 게 유리할까?</b> 달러를 살 때는 <b>현찰 살 때 환율이 가장 낮은 은행</b>, 달러를 팔 때는 <b>현찰 팔 때 환율이 가장 높은 은행</b>이 유리합니다. 표에서 그 은행에 <span class="badge buy">살 때 유리</span> <span class="badge sell">팔 때 유리</span> 배지를 붙였습니다. 고시 시각이 오래된 은행은 실제 창구 환율과 차이가 클 수 있습니다.</p>
-    <p data-i18n-html="guide.brokers"><b>증권사 기준환율은?</b> 미니 PC에서 도는 메리츠·한국투자·키움·하나증권 Open API에서 달러(USD) 기준환율만 5분마다 받아 은행 표 아래에 보여 줍니다. 증권사마다 부르는 기준이 달라 구분을 함께 적었습니다.</p>
-    <h3 data-i18n="guide.faq">자주 묻는 질문</h3>
-    <ul>
-      <li data-i18n-html="guide.q1"><b>은행 기준환율은 언제 바뀌나요?</b> 은행마다 하루 여러 차례 고시를 갱신합니다. 주말·공휴일에는 금요일 마지막 고시가 유지됩니다.</li>
-      <li data-i18n-html="guide.q2"><b>시장 환율은 어디서 오나요?</b> Yahoo Finance의 원달러·엔원·유로원 시세를 사용합니다. 증권·은행 앱의 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.</li>
-      <li data-i18n-html="guide.q3"><b>은행 고시는 어디서 오나요?</b> 마이뱅크의 은행별 고시(현찰 살 때·팔 때)를 모아 기준환율을 계산하며, 몇 분 간격으로 자동 갱신됩니다.</li>
-      <li data-i18n-html="guide.q4"><b>엔화는 왜 100엔 기준인가요?</b> 1엔 가치가 작아 국내 은행이 100엔 단위로 고시하기 때문입니다. 이 화면의 엔화 표와 계산기도 100엔 기준입니다.</li>
-    </ul>
-    <div class="note" data-i18n-html="guide.note"><b>면책 고지</b> 이 사이트의 환율은 공개 정보를 자동 수집한 참고값입니다. 실제 거래 환율은 은행·증권사 고시, 우대율, 수수료, 거래 시각에 따라 달라지며, 투자·환전 판단의 최종 책임은 이용자에게 있습니다. 수집 지연이나 외부 사이트 변경으로 표시값이 실제와 다를 수 있습니다.</div>
   </section>
 
   <footer class="foot">
-    <div class="brandline">
-      <svg viewBox="0 0 40 40" width="20" height="20" aria-hidden="true" style="flex:none"><circle cx="20" cy="20" r="19" fill="#0a1426" stroke="#2f6bff" stroke-width="2.2"/><circle cx="20" cy="20" r="15.5" fill="none" stroke="#f5b335" stroke-width="1.2"/><path d="M11 28V12h4.2l4.8 9.2L24.8 12H29v16h-3.6v-9.6L21.3 26h-2.6l-4.1-7.6V28H11z" fill="#f4f8ff"/></svg>
-      <span data-i18n="foot.brand">Max Drive · 환율 대시보드 (개인용)</span>
-    </div>
     <div class="foot-links">
       <a href="privacy.html" data-i18n="foot.privacy">개인정보처리방침</a>
       <button type="button" class="foot-btn" id="btnLock" data-i18n="foot.lock">🔒 잠금</button>
     </div>
-    <p data-i18n="foot.line1">시장 시세: Yahoo Finance · 위불(Webull) · 은행 고시: 마이뱅크 · 토스·카뱅: 텔레그램 공개 채널 · 자동 갱신: 5초</p>
-    <p data-i18n="foot.line2">본 사이트는 정보 제공 목적이며 투자 권유가 아닙니다. 환율·환전 결과의 최종 확인은 거래 은행에서 하세요.</p>
     <p data-i18n="foot.copy">© 2026 Max Drive</p>
   </footer>
 </main>
@@ -161,6 +132,6 @@
   /* 선택: Apps Script JSONP 프록시를 배포했다면 아래 liveJsonp 에 웹앱 URL을 넣으세요. (apps-script/배포방법.md) */
   window.FX_CONFIG = { liveJsonp: "https://script.google.com/macros/s/AKfycbwoKIfOxlyPk-KGTUh9-AiUDol-930RBuORP0e9C5C15j0WbUZv1zXSqC4QTgxSphoB/exec" };
 </script>
-<script src="assets/app.js?v=20" defer></script>
+<script src="assets/app.js?v=21" defer></script>
 </body>
 </html>

@@ -56,7 +56,6 @@
       'seo.ogDesc': '시장 환율과 8개 은행 기준환율의 차이(GAP)를 한 화면에서. 달러·엔화·유로 3통화, 우대율 환전 계산기 포함.',
       'skip': '본문으로 바로가기',
       'brand.name': '실시간 환율 · 은행 GAP',
-      'brand.sub': '달러 · 엔화(100엔) · 유로 / 8개 은행 비교',
       'lang.aria': '언어 선택',
       'refresh': '새로고침',
       'refresh.title': '지금 새로고침',
@@ -66,22 +65,19 @@
       'resume': '재개',
       'pause.title': '자동 갱신 일시정지 / 재개',
       'js.paused': '일시정지됨',
-      'js.backoff': '연속 실패 {n}회 · 백오프 {s}초',
+      'js.backoff': '실패 {n}회 · {s}초 후 재시도',
       'lock.title': '개인용 페이지입니다',
       'lock.sub': '접근 키를 입력해 주세요.',
       'lock.placeholder': '접근 키',
       'lock.btn': '열기',
       'lock.err': '키가 맞지 않습니다.',
-      'lock.note': '검색에는 노출되지 않는 개인용 화면입니다.',
       'tabs.aria': '통화 선택',
       'tab.all': '전체 보기',
       'tab.usd': '달러 USD',
       'tab.jpy': '엔화 JPY (100엔)',
       'tab.eur': '유로 EUR',
       'status.loading': '환율을 불러오는 중입니다…',
-      'status.src': 'Yahoo Finance 시세 · 마이뱅크 은행 고시',
       'calc.title': '우대율 환전 계산기',
-      'calc.sub': '통화와 금액을 넣으면 8개 은행의 적용환율과 실제 부담액을 바로 비교합니다.',
       'cur.usd': '달러 USD',
       'cur.jpy': '엔화 JPY',
       'cur.eur': '유로 EUR',
@@ -91,28 +87,12 @@
       'calc.discount': '우대율',
       'calc.th.bank': '은행',
       'calc.th.applied': '적용환율',
-      'calc.note': '우대율 100%면 은행 기준환율(매매기준율)로, 0%면 고시된 현찰 환율로 계산됩니다. 수수료·전신료·현찰 보관 한도는 반영하지 않은 참고값입니다.',
-      'guide.title': '이 화면 보는 법',
-      'guide.p1': '<b>GAP</b>은 실시간 시장 환율에서 은행 <b>기준환율(매매기준율)</b>을 뺀 값입니다. 마이너스(파랑)면 은행 고시가 시장보다 높고, 플러스(빨강)면 시장보다 낮다는 뜻입니다. 기준일자·기준시간은 그 은행이 마지막으로 고시한 시각이라 은행마다 다를 수 있습니다.',
-      'guide.p2': '<b>어디서 바꾸는 게 유리할까?</b> 달러를 살 때는 <b>현찰 살 때 환율이 가장 낮은 은행</b>, 달러를 팔 때는 <b>현찰 팔 때 환율이 가장 높은 은행</b>이 유리합니다. 표에서 그 은행에 <span class="badge buy">살 때 유리</span> <span class="badge sell">팔 때 유리</span> 배지를 붙였습니다. 고시 시각이 오래된 은행은 실제 창구 환율과 차이가 클 수 있습니다.',
-      'guide.faq': '자주 묻는 질문',
-      'guide.brokers': '<b>증권사 기준환율은?</b> 미니 PC에서 도는 메리츠·한국투자·키움·하나증권 Open API에서 달러(USD) 기준환율만 5분마다 받아 은행 표 아래에 보여 줍니다. 증권사마다 부르는 기준이 달라 구분을 함께 적었습니다.',
-      'guide.toss': '<b>토스·카뱅 카드는?</b> 텔레그램 공개 채널 <b>@toss_and_kakaobank</b>에 새로 올라온 토스뱅크·카카오뱅크 달러 환율(가장 최신 것만)을 5초마다 확인해 보여 줍니다. 🟡는 토스가, 🔵는 카뱅이 더 싼 쪽이고, 초록색 <b>더 쌈</b> 배지가 붙은 쪽이 그 시점에 유리합니다.',
-      'guide.webull': '<b>위불(Webull) 카드는?</b> Webull의 달러/원 공개 시세(USDKRW, Refinitiv GFX)를 미니 PC가 3초마다 읽어 올리고 화면은 5초마다 확인합니다. <b>Yahoo 대비</b>는 이 화면의 시장 환율(Yahoo Finance)과의 차이입니다.',
-      'guide.q1': '<b>은행 기준환율은 언제 바뀌나요?</b> 은행마다 하루 여러 차례 고시를 갱신합니다. 주말·공휴일에는 금요일 마지막 고시가 유지됩니다.',
-      'guide.q2': '<b>시장 환율은 어디서 오나요?</b> Yahoo Finance의 원달러·엔원·유로원 시세를 사용합니다. 증권·은행 앱의 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.',
-      'guide.q3': '<b>은행 고시는 어디서 오나요?</b> 마이뱅크의 은행별 고시(현찰 살 때·팔 때)를 모아 기준환율을 계산하며, 몇 분 간격으로 자동 갱신됩니다.',
-      'guide.q4': '<b>엔화는 왜 100엔 기준인가요?</b> 1엔 가치가 작아 국내 은행이 100엔 단위로 고시하기 때문입니다. 이 화면의 엔화 표와 계산기도 100엔 기준입니다.',
-      'guide.note': '<b>면책 고지</b> 이 사이트의 환율은 공개 정보를 자동 수집한 참고값입니다. 실제 거래 환율은 은행·증권사 고시, 우대율, 수수료, 거래 시각에 따라 달라지며, 투자·환전 판단의 최종 책임은 이용자에게 있습니다. 수집 지연이나 외부 사이트 변경으로 표시값이 실제와 다를 수 있습니다.',
-      'foot.brand': 'Max Drive · 환율 대시보드 (개인용)',
       'foot.lock': '🔒 잠금',
       'foot.ipo': '📈 공모주 청약 계산기',
       'foot.exam': '⚡ 전기기사·기술사 암기장',
       'foot.tools': '🗂 도구 모음',
       'foot.gaja': '🇰🇷 Gaja Korea (여행 키트)',
       'foot.privacy': '개인정보처리방침',
-      'foot.line1': '시장 시세: Yahoo Finance · 위불(Webull) · 은행 고시: 마이뱅크 · 토스·카뱅: 텔레그램 공개 채널 · 자동 갱신: 5초',
-      'foot.line2': '본 사이트는 정보 제공 목적이며 투자 권유가 아닙니다. 환율·환전 결과의 최종 확인은 거래 은행에서 하세요.',
       'foot.copy': '© 2026 Max Drive',
       'noscript': '이 화면은 자바스크립트로 환율을 표시합니다. 스크립트를 켜거나 <a href="data/rates.json">data/rates.json</a>에서 최신 고시값을 확인하세요.',
       'cur.name.USD': '달러',
@@ -137,18 +117,10 @@
       'js.th.time': '기준시간',
       'js.badge.buy': '살 때 유리',
       'js.badge.sell': '팔 때 유리',
-      'js.foot': '기준환율은 은행 고시 <b>현찰 살 때·팔 때의 중간값(매매기준율)</b>입니다. GAP = 시장 {price} − 은행 기준환율{stale}. 은행 고시 시각이 오래될수록 실제 창구 환율과 차이가 날 수 있습니다.',
-      'js.footStale': ' <b>({time} 시세 기준·이후 변동 미반영)</b>',
-      'js.err': '환율을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.',
+      'js.err': '환율 조회 실패',
       'js.market': '시장',
       'js.bankQuote': '은행 고시',
       'js.updated': '갱신',
-      'js.srcPrefix': 'Yahoo Finance · 마이뱅크 · ',
-      'js.src.live': '실시간 프록시',
-      'js.src.local': '내장 스냅샷',
-      'js.src.direct': '브라우저 직접 수집',
-      'js.src.auto': '자동 수집(5분)',
-      'js.delayed': ' · 수집 지연',
       'js.next': '다음 갱신 ',
       'js.sec': '초',
       'js.calc.unitYen': '엔',
@@ -157,14 +129,10 @@
       'js.calc.bestBuy': '  최저',
       'js.calc.bestSell': '  최고',
       'js.won': '원',
-      'js.calc.noteYen': '엔화는 100엔 기준 환율이라 입력한 엔화 금액을 100으로 나눠 계산합니다. ',
-      'js.calc.note': '{yen}우대율 {disc}% 기준 · 적용환율 = 기준환율 {formula}. 우대율 100%면 매매기준율, 0%면 고시 현찰가입니다. 수수료·전신료는 반영하지 않은 참고값입니다.',
-      'js.calc.formulaBuy': '+ (현찰 살 때 − 기준환율) × (1 − 우대율)',
-      'js.calc.formulaSell': '− (기준환율 − 현찰 팔 때) × (1 − 우대율)',
       'js.priceAria': '{cur} {price}원',
       'js.br.title': '증권사 기준환율 (달러)',
       'js.br.caption': '증권사 원/달러 기준환율',
-      'js.br.stamp': '미니 PC 갱신 {t}',
+      'js.br.stamp': '갱신 {t}',
       'js.br.waiting': '미니 PC 연동 대기',
       'js.br.th.broker': '증권사',
       'js.br.th.rate': '기준환율',
@@ -175,7 +143,6 @@
       'js.br.error': '조회 실패',
       'js.br.unsupported': '미지원',
       'js.br.pending': '연동 대기',
-      'js.br.foot': '증권사 기준환율은 <b>미니 PC</b>가 메리츠·한국투자·키움·하나증권 Open API에서 달러(USD)만 읽어 5분마다 올립니다. GAP = 시장 환율 − 증권사 환율. 증권사마다 기준(매매기준율·증거금 기준환율·일별 환율 등)이 달라 <b>구분</b> 칸을 함께 보세요. API 키는 공개 저장소에 저장하지 않으며, 실제 환전·환전 우대율은 증권사 앱에서 확인하세요.',
       'js.tk.title': '토스 · 카카오뱅크 달러 환율',
       'js.tk.posted': '게시',
       'js.tk.toss': '토스',
@@ -186,18 +153,12 @@
       'js.tk.same': '토스 · 카뱅 같은 환율',
       'js.tk.loading': '토스·카뱅 환율을 불러오는 중…',
       'js.tk.none': '토스·카뱅 환율을 아직 받지 못했습니다.',
-      'js.tk.foot': '출처: 텔레그램 공개 채널 <a href="{url}" target="_blank" rel="noopener">@toss_and_kakaobank</a> · 게시 {posted} · 확인 {checked} · 5초마다 자동 확인{suspect}',
-      'js.tk.suspect': ' · 이상치 {n}건 제외',
       'js.wb.title': '위불(Webull) 달러 환율',
       'js.wb.stamp': '시세 {t}',
       'js.wb.loading': '불러오는 중…',
       'js.wb.unavailable': '조회 불가',
-      'js.wb.empty': '위불 환율을 불러오지 못했습니다. 자동으로 다시 시도합니다.',
-      'js.wb.failKeep': '조회 불가 · 직전 정상값({t} 시세)을 표시 중입니다.',
       'js.wb.open': '시가',
       'js.wb.vs': 'Yahoo 대비 {v}',
-      'js.wb.src': '출처: Webull',
-      'js.wb.foot': 'Webull 공개 시세(USD/KRW, Refinitiv GFX)를 <b>미니 PC</b>가 3초마다 대신 읽어 broker-data에 올리고, 이 화면은 <b>5초마다</b> 그 값을 확인합니다. 받지 못하거나 위불 조회가 실패하면 직전 정상값과 시각을 그대로 두고 <b>조회 불가</b>로 표시하며 5→10→20→40→60초 간격으로 다시 시도합니다. <b>Yahoo 대비</b>는 이 화면의 시장 환율(Yahoo Finance)과의 차이입니다. Webull 앱 표시와 전일 종가 기준이 달라 소수점 차이가 날 수 있습니다.'
     },
     en: {
       'seo.title': 'FX Dashboard · Private',
@@ -206,7 +167,6 @@
       'seo.ogDesc': 'See how far each of 8 Korean bank base rates sits from the live market rate (GAP) on one screen. USD, JPY (per 100) and EUR, plus a discount-rate calculator.',
       'skip': 'Skip to content',
       'brand.name': 'Live KRW Exchange Rate',
-      'brand.sub': 'USD · JPY (100) · EUR / 8 Korean banks',
       'lang.aria': 'Language',
       'refresh': 'Refresh',
       'refresh.title': 'Refresh now',
@@ -216,22 +176,19 @@
       'resume': 'Resume',
       'pause.title': 'Pause / resume auto refresh',
       'js.paused': 'Paused',
-      'js.backoff': '{n} failed · backoff {s}s',
+      'js.backoff': '{n} failed · retry in {s}s',
       'lock.title': 'Private page',
       'lock.sub': 'Enter your access key.',
       'lock.placeholder': 'Access key',
       'lock.btn': 'Open',
       'lock.err': 'That key is not right.',
-      'lock.note': 'A personal screen that is kept out of search.',
       'tabs.aria': 'Select currency',
       'tab.all': 'All',
       'tab.usd': 'USD',
       'tab.jpy': 'JPY (100)',
       'tab.eur': 'EUR',
       'status.loading': 'Loading exchange rates…',
-      'status.src': 'Yahoo Finance quotes · Mibank bank rates',
       'calc.title': 'Exchange Calculator (Discount Rate)',
-      'calc.sub': 'Pick a currency and amount to compare all 8 banks by applied rate and the amount you actually pay.',
       'cur.usd': 'USD',
       'cur.jpy': 'JPY',
       'cur.eur': 'EUR',
@@ -241,28 +198,12 @@
       'calc.discount': 'Discount',
       'calc.th.bank': 'Bank',
       'calc.th.applied': 'Applied rate',
-      'calc.note': 'At a 100% discount it uses the bank base rate; at 0% the published cash rate. Fees, wire charges and cash holding limits are not included — reference only.',
-      'guide.title': 'How to read this screen',
-      'guide.p1': '<b>GAP</b> is the live market rate minus the bank <b>base rate</b>. A negative GAP (blue) means the bank quotes above the market; a positive GAP (red) means it quotes below. The date and time is when that bank last published, so it can differ from bank to bank.',
-      'guide.p2': '<b>Where is it cheapest to exchange?</b> When you buy foreign currency, the bank with the <b>lowest cash buy rate</b> wins; when you sell, the bank with the <b>highest cash sell rate</b>. Those banks carry a <span class="badge buy">Best Buy</span> <span class="badge sell">Best Sell</span> badge in the table. A bank whose published rate is old may differ from its actual counter rate.',
-      'guide.faq': 'Frequently asked questions',
-      'guide.brokers': '<b>What are the broker base rates?</b> A mini PC reads only the USD/KRW base rate from the Meritz, Korea Investment (KIS), Kiwoom and Hana Open APIs every 5 minutes and shows them under the bank table. Each broker defines its rate slightly differently, so the type is shown alongside.',
-      'guide.toss': '<b>Toss · Kakaobank card</b> checks the public Telegram channel <b>@toss_and_kakaobank</b> every 5 seconds for the latest Toss Bank and KakaoBank USD rate (latest only). 🟡 means Toss is cheaper, 🔵 means KakaoBank is cheaper, and the green <b>cheaper</b> badge marks the better one at that moment.',
-      'guide.webull': '<b>Webull card</b>: the public Webull USD/KRW quote (USDKRW, Refinitiv GFX), read by the mini PC every 3 seconds and checked here every 5 seconds. vs Yahoo is the difference from the market rate on this page (Yahoo Finance).',
-      'guide.q1': '<b>When do bank base rates change?</b> Each bank republishes several times a day. At weekends and on holidays the last Friday publication stays in place.',
-      'guide.q2': '<b>Where does the market rate come from?</b> We use Yahoo Finance quotes for USD/KRW, JPY/KRW and EUR/KRW. Securities and banking apps can differ by a few decimal places because of their reference close.',
-      'guide.q3': '<b>Where do the bank rates come from?</b> We collect each bank\u2019s published cash buy and sell rates from Mibank and derive the base rate, refreshed every few minutes.',
-      'guide.q4': '<b>Why is JPY quoted per 100?</b> One yen is small, so Korean banks publish yen per 100. The JPY table and calculator here use 100 yen too.',
-      'guide.note': '<b>Disclaimer</b> The rates on this site are reference values collected automatically from public sources. Actual transaction rates depend on the bank or broker quote, the discount rate, fees and the time of the trade; the final responsibility for investment or exchange decisions rests with you. Displayed values may differ from reality because of collection delays or changes to external sites.',
-      'foot.brand': 'Max Drive · FX Dashboard (private)',
       'foot.lock': '🔒 Lock',
       'foot.ipo': '📈 IPO Subscription Calculator',
       'foot.exam': '⚡ Electrician Exam Flashcards',
       'foot.tools': '🗂 All tools',
       'foot.gaja': '🇰🇷 Gaja Korea (travel kit)',
       'foot.privacy': 'Privacy Policy',
-      'foot.line1': 'Market quotes: Yahoo Finance · Webull · Bank rates: Mibank · Toss·KakaoBank: public Telegram channel · Auto update: every 5s',
-      'foot.line2': 'This site is for information only and is not investment advice. Always confirm rates and exchange results with your bank.',
       'foot.copy': '© 2026 Max Drive',
       'noscript': 'This page shows exchange rates with JavaScript. Enable scripts, or check the latest published rates in <a href="data/rates.json">data/rates.json</a>.',
       'cur.name.USD': 'USD',
@@ -287,18 +228,10 @@
       'js.th.time': 'Time',
       'js.badge.buy': 'Best Buy',
       'js.badge.sell': 'Best Sell',
-      'js.foot': 'The base rate is the midpoint of a bank\u2019s published <b>cash buy and sell rates</b>. GAP = market {price} − bank base rate{stale}. The older a bank\u2019s quote, the further its counter rate may be.',
-      'js.footStale': ' <b>(as of {time}, later moves not reflected)</b>',
-      'js.err': 'Could not load exchange rates. Please refresh in a moment.',
+      'js.err': 'Failed to load rates',
       'js.market': 'Market',
       'js.bankQuote': 'Bank quote',
       'js.updated': 'Updated',
-      'js.srcPrefix': 'Yahoo Finance · Mibank · ',
-      'js.src.live': 'live proxy',
-      'js.src.local': 'built-in snapshot',
-      'js.src.direct': 'collected in browser',
-      'js.src.auto': 'auto-collected (5 min)',
-      'js.delayed': ' · delayed',
       'js.next': 'Next update in ',
       'js.sec': 's',
       'js.calc.unitYen': 'JPY',
@@ -307,14 +240,10 @@
       'js.calc.bestBuy': ' · lowest',
       'js.calc.bestSell': ' · highest',
       'js.won': ' KRW',
-      'js.calc.noteYen': 'Yen is quoted per 100, so your yen amount is divided by 100. ',
-      'js.calc.note': '{yen}At {disc}% discount · applied rate = base rate {formula}. At 100% it is the base rate, at 0% the published cash rate. Fees and wire charges are not included — reference only.',
-      'js.calc.formulaBuy': '+ (cash buy − base rate) × (1 − discount)',
-      'js.calc.formulaSell': '− (base rate − cash sell) × (1 − discount)',
       'js.priceAria': '{cur} {price} KRW',
       'js.br.title': 'Broker base rates (USD)',
       'js.br.caption': 'Broker USD-KRW base rates',
-      'js.br.stamp': 'Mini PC updated {t}',
+      'js.br.stamp': 'Updated {t}',
       'js.br.waiting': 'Waiting for mini PC',
       'js.br.th.broker': 'Broker',
       'js.br.th.rate': 'Base rate',
@@ -325,7 +254,6 @@
       'js.br.error': 'Failed',
       'js.br.unsupported': 'Not supported',
       'js.br.pending': 'Pending',
-      'js.br.foot': 'Broker base rates are published by a <b>mini PC</b> that reads only the USD/KRW rate from the Meritz, Korea Investment (KIS), Kiwoom and Hana Open APIs every 5 minutes. GAP = market rate − broker rate. Each broker defines its rate a little differently (deal base rate, margin base rate, daily rate) so see the <b>Type</b> column. API keys are never stored in this public repository — confirm actual exchange rates and discounts in your broker app.',
       'js.tk.title': 'Toss · KakaoBank USD rate',
       'js.tk.posted': 'Posted',
       'js.tk.toss': 'Toss',
@@ -336,18 +264,12 @@
       'js.tk.same': 'Toss and KakaoBank are the same',
       'js.tk.loading': 'Loading Toss · KakaoBank rates…',
       'js.tk.none': 'No Toss · KakaoBank rates received yet.',
-      'js.tk.foot': 'Source: public Telegram channel <a href="{url}" target="_blank" rel="noopener">@toss_and_kakaobank</a> · posted {posted} · checked {checked} · auto-checked every 5s{suspect}',
-      'js.tk.suspect': ' · {n} outlier(s) excluded',
       'js.wb.title': 'Webull USD rate',
       'js.wb.stamp': 'Quote {t}',
       'js.wb.loading': 'Loading…',
       'js.wb.unavailable': 'Unavailable',
-      'js.wb.empty': 'Could not load the Webull rate. Retrying automatically.',
-      'js.wb.failKeep': 'Unavailable · showing the last good quote ({t}).',
       'js.wb.open': 'Open',
       'js.wb.vs': 'vs Yahoo {v}',
-      'js.wb.src': 'Source: Webull',
-      'js.wb.foot': 'The <b>mini PC</b> reads the public Webull USD/KRW quote (Refinitiv GFX) every 3 seconds and publishes it to broker-data; this page checks that value every <b>5 seconds</b>. If it is unavailable, the last good value and time stay on screen with an Unavailable note, retrying at 5→10→20→40→60s. vs Yahoo compares it with the market rate on this page (Yahoo Finance). Decimals can differ from the Webull app because of the reference close.'
     }
   };
 
@@ -728,9 +650,6 @@
     tbl.appendChild(tb);
     wrap.appendChild(tbl);
     block.appendChild(wrap);
-    var foot = el('div', 'tbl-foot');
-    foot.innerHTML = t('js.br.foot');
-    block.appendChild(foot);
     return block;
   }
 
@@ -967,11 +886,10 @@
   /* ── 상태줄 ─────────────────────────── */
   function drawStatus() {
     var d = state.data;
-    var dot = $('statusDot'), txt = $('statusText'), src = $('statusSrc');
+    var dot = $('statusDot'), txt = $('statusText');
     if (!d) {
       dot.className = 'dot err';
       txt.textContent = t('js.err');
-      src.textContent = '';
       return;
     }
     var age = ageMinutes(d.generated_at);
@@ -985,11 +903,6 @@
     if (latest) parts.push(t('js.bankQuote') + ' ' + latest);
     parts.push(t('js.updated') + ' ' + hhmm(d.generated_at));
     txt.textContent = parts.join(' · ');
-
-    var srcKey = state.source === 'live' ? 'js.src.live'
-      : (state.source === 'local' ? 'js.src.local'
-      : (state.source === 'direct' ? 'js.src.direct' : 'js.src.auto'));
-    src.textContent = t('js.srcPrefix') + t(srcKey) + (stale ? t('js.delayed') : '');
     tickCountdown();
   }
 
@@ -1148,13 +1061,7 @@
     head.appendChild(el('span', 'stamp', (w && w.quote_at) ? t('js.wb.stamp', { t: stampSec(w.quote_at) }) : '–'));
     sec.appendChild(head);
 
-    if (!w) {
-      sec.appendChild(el('div', 'wb-empty', state.webullStatus === 'error' ? t('js.wb.empty') : t('js.wb.loading')));
-      var foot0 = el('div', 'tbl-foot');
-      foot0.innerHTML = t('js.wb.foot');
-      sec.appendChild(foot0);
-      return sec;
-    }
+    if (!w) return sec;
 
     var change = (w.change !== null && w.change !== undefined) ? Number(w.change)
       : ((w.prev !== null && w.prev !== undefined) ? (Number(w.price) - Number(w.prev)) : 0);
@@ -1181,16 +1088,7 @@
     if (w.low !== null && w.low !== undefined) hl.innerHTML += t('js.low') + ' <b>' + fmt(w.low, 2) + '</b>';
     if (w.prev !== null && w.prev !== undefined) hl.innerHTML += t('js.prev') + ' <b>' + fmt(w.prev, 2) + '</b>';
     if (w.open !== null && w.open !== undefined) hl.innerHTML += t('js.wb.open') + ' <b>' + fmt(w.open, 2) + '</b>';
-    hl.appendChild(el('span', 'src', t('js.wb.src') + (w.maker ? ' (' + w.maker + ')' : '')));
     sec.appendChild(hl);
-
-    if (state.webullStatus === 'error') {
-      sec.appendChild(el('div', 'wb-warn', t('js.wb.failKeep', { t: w.quote_at ? stampSec(w.quote_at) : '–' })));
-    }
-
-    var foot = el('div', 'tbl-foot');
-    foot.innerHTML = t('js.wb.foot');
-    sec.appendChild(foot);
     return sec;
   }
 
@@ -1232,16 +1130,6 @@
     if (cheaper === 'same') dir.textContent = t('js.tk.same');
     else dir.textContent = t(cheaper === 'toss' ? 'js.tk.cheaperToss' : 'js.tk.cheaperKakao', { gap: fmt(gap, 2) });
     sec.appendChild(dir);
-
-    var foot = el('div', 'tbl-foot');
-    var suspect = (tk.suspects_excluded > 0) ? t('js.tk.suspect', { n: tk.suspects_excluded }) : '';
-    foot.innerHTML = t('js.tk.foot', {
-      url: tk.channel_url || 'https://t.me/toss_and_kakaobank',
-      posted: stampText(latest.posted_at),
-      checked: hhmmss(tk.fetched_at),
-      suspect: suspect
-    });
-    sec.appendChild(foot);
     return sec;
   }
 
@@ -1281,7 +1169,6 @@
     if (m.day_high != null) hl.innerHTML += t('js.high') + ' <b>' + fmt(m.day_high, 2) + '</b>';
     if (m.day_low != null) hl.innerHTML += t('js.low') + ' <b>' + fmt(m.day_low, 2) + '</b>';
     if (m.prev != null) hl.innerHTML += t('js.prev') + ' <b>' + fmt(m.prev, 2) + '</b>';
-    hl.innerHTML += '<span class="src" style="margin-left:auto;opacity:.85">' + t('js.source') + ': Yahoo Finance' + (m.symbol ? ' (' + m.symbol + ')' : '') + '</span>';
     sec.appendChild(hl);
 
     /* 표 */
@@ -1334,12 +1221,6 @@
     tbl.appendChild(tb);
     wrap.appendChild(tbl);
     sec.appendChild(wrap);
-
-    var foot = el('div', 'tbl-foot');
-    var mAge = ageMinutes(m.quote_time);
-    var staleNote = mAge > 60 ? t('js.footStale', { time: hhmm(m.quote_time) }) : '';
-    foot.innerHTML = t('js.foot', { price: fmt(m.price, 2), stale: staleNote });
-    sec.appendChild(foot);
     if (cur === 'USD') sec.appendChild(buildBrokerBlock(m));
     return sec;
   }
@@ -1387,13 +1268,6 @@
       tr.appendChild(el('td', null, fmt(r.applied, 2)));
       tr.appendChild(el('td', null, fmt(Math.round(r.krw), 0) + t('js.won')));
       body.appendChild(tr);
-    });
-
-    var unitNote = cur === 'JPY' ? t('js.calc.noteYen') : '';
-    $('calcNote').textContent = t('js.calc.note', {
-      yen: unitNote,
-      disc: state.discount,
-      formula: mode === 'buy' ? t('js.calc.formulaBuy') : t('js.calc.formulaSell')
     });
   }
 
