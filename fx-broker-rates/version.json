@@ -1,19 +1,27 @@
 {
   "schema": 1,
   "name": "fx-broker-rates",
-  "version": "2026.12.21.4",
-  "updated_at": "2026-12-21T09:28:41+09:00",
+  "version": "2026.12.25.1",
+  "updated_at": "2026-12-25T17:01:00+09:00",
   "repo": "at6dole3-cmyk/fx-gap",
   "branch": "broker-data",
   "path": "fx-broker-rates/fx_broker_rates.py",
-  "sha256": "5644c95bc3611701eb81051be7f9ea95a64478dd507770f383210f2b50ca4fd9",
-  "size": 188393,
+  "sha256": "8b253fcb41612389dfb865b1c1f35c25e3dfbd861c0d2aca230b69ea9ae22d86",
+  "size": 195200,
   "auto_update": {
     "interval_sec": 30,
     "check": "ETag / If-None-Match (304 = unchanged)",
     "validate": "ast.parse + py_compile + required markers",
     "apply": "temp file in same folder -> os.replace -> os.execv(sys.executable, [sys.executable, *sys.argv])",
     "note": "미니 PC의 --loop 클라이언트가 이 파일의 ETag를 30초마다 확인해 바뀌면 검증 후 교체·재시작합니다. 실패 시 기존 코드로 계속 동작합니다."
+  },
+  "webull": {
+    "interval_sec": 3,
+    "url": "https://quotes-gw.webullfintech.com/api/bgw/quote/realtime?ids=913344371&includeSecu=1&includeQuote=1&more=1",
+    "symbol": "USDKRW",
+    "field": "webull",
+    "push": "broker-data branch data/broker_rates.json (same push as brokers, on change, min 10s)",
+    "note": "3초 루프의 collect() 가 증권사 조회와 병렬로 Webull USDKRW 시세를 읽어 doc['webull'] 에 싣습니다(표시 전용 · 텔레그램 알림 규칙 값에는 넣지 않음). 브라우저 직접 호출은 Chrome Priority 헤더 때문에 CORS 로 막혀서 미니 PC가 대신 읽습니다."
   },
   "bank_rates": {
     "interval_sec": 60,

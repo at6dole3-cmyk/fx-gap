@@ -67,6 +67,7 @@ import functools
 import hashlib
 import html as html_lib
 import json
+import math
 import os
 import py_compile
 import re
@@ -135,6 +136,16 @@ TOSS_CHANNEL_URL = "https://t.me/toss_and_kakaobank"
 TOSS_SUSPECT_GAP = 20.0                # 정상 갭은 0.3~4원대. 20원 넘으면 글 오류로 제외
 TOSS_SOURCE_RATES = "텔레그램 공개 채널 @toss_and_kakaobank (토스/카뱅)"   # scripts/fetch_rates.py 와 같은 문구
 TOSS_HISTORY_MAX = 20                  # rates.json toss_kakao 에는 최신 1건만 싣는다(history 는 계산용)
+
+# 위불(Webull) USDKRW 실시간 시세 — fx-gap '위불' 카드용 (broker_rates.json 의 webull 필드)
+#  브라우저가 직접 부르면 Chrome 의 Priority 헤더(priority: u=1, i)가 붙을 때 Webull CDN 이
+#  access-control-allow-origin 을 빼서 CORS 로 막힌다(2026-12-25 실측) → 미니 PC 가 대신 읽는다.
+WEBULL_REALTIME_URL = ("https://quotes-gw.webullfintech.com/api/bgw/quote/realtime"
+                       "?ids=913344371&includeSecu=1&includeQuote=1&more=1")
+WEBULL_SYMBOL = "USDKRW"
+WEBULL_MIN_PRICE = 500.0
+WEBULL_MAX_PRICE = 3000.0
+WEBULL_HTTP_TIMEOUT = 4.0
 
 # fx-gap scripts/fetch_rates.py 가 data/rates.json 에 싣는 은행 8곳(순서 포함) · 시장 3통화
 BANK_RATE_BANKS: tuple[tuple[str, str], ...] = (
@@ -1259,33 +1270,169 @@ def _fetch_entry_safe(bid: str, fn: Callable[[], dict[str, Any]]) -> dict[str, A
     return entry
 
 
+# ---------------------------------------------------------------------------
+# 위불(Webull) USDKRW 실시간 시세 (fx-gap 웹앱 '위불' 카드 · broker_rates.json 의 webull 필드)
+#   - Webull 공개 시세 API: quotes-gw.webullfintech.com/api/bgw/quote/realtime?ids=913344371...
+#   - 3초 루프마다 증권사 조회와 병렬로 읽고, 값·시각이 바뀌면 같은 broker_rates.json 푸시에 실린다.
+#   - 실패해도 예외 없이 status='error' 항목을 돌려주며, 웹앱은 직전 정상값을 지키고 '조회 불가'를 표시한다.
+# ---------------------------------------------------------------------------
+_WEBULL_TZ_RE = re.compile(r"([+-]\d{2})(\d{2})$")
+
+
+def _webull_num(v: Any) -> float | None:
+    if v is None or v == "":
+        return None
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        return None
+    return n if math.isfinite(n) else None
+
+
+def parse_webull_time(text: Any) -> dt.datetime | None:
+    """Webull tradeTime("2026-12-25T07:38:43.090+0000") → UTC 인식 datetime(또는 None)."""
+    if not text:
+        return None
+    s = str(text).strip()
+    s = _WEBULL_TZ_RE.sub(r"\1:\2", s)
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    try:
+        d = dt.datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=dt.timezone.utc)
+    return d
+
+
+def _round_or_none(v: float | None, digits: int = 2) -> float | None:
+    return round(v, digits) if isinstance(v, (int, float)) else None
+
+
+def _webull_error(message: str, fetched_at: str) -> dict[str, Any]:
+    return {
+        "symbol": WEBULL_SYMBOL,
+        "status": "error",
+        "price": None, "prev": None, "change": None, "pct": None,
+        "open": None, "high": None, "low": None,
+        "quote_at": None, "quote_epoch": None,
+        "maker": "", "fetched_at": fetched_at, "message": str(message)[:200],
+    }
+
+
+def parse_webull_quote(payload: Any, fetched_at: str | None = None) -> dict[str, Any] | None:
+    """Webull realtime 응답(1건 JSON 배열/객체/텍스트) → fx-gap webull 항목. 형식이 어긋나면 None.
+
+    close=현재가, preClose=전일 종가, change=전일 대비, changeRatio=등락률(0.0034 = +0.34%),
+    tradeTime=시세 시각(UTC +0000). 값이 500원 미만·3,000원 초과이면 잘못된 응답으로 본다.
+    """
+    if isinstance(payload, (str, bytes)):
+        try:
+            payload = json.loads(payload)
+        except (ValueError, TypeError):
+            return None
+    if isinstance(payload, Mapping):
+        arr: list[Any] = [payload]
+    elif isinstance(payload, list):
+        arr = payload
+    else:
+        return None
+    q: Mapping[str, Any] | None = None
+    for it in arr:
+        if isinstance(it, Mapping) and (it.get("symbol") == WEBULL_SYMBOL or it.get("disSymbol") == WEBULL_SYMBOL):
+            q = it
+            break
+    if q is None and arr and isinstance(arr[0], Mapping):
+        q = arr[0]
+    if q is None:
+        return None
+    price = _webull_num(q.get("close"))
+    if price is None or not (WEBULL_MIN_PRICE <= price <= WEBULL_MAX_PRICE):
+        return None
+    prev = _webull_num(q.get("preClose"))
+    change = _webull_num(q.get("change"))
+    if change is None and prev is not None:
+        change = price - prev
+    ratio = _webull_num(q.get("changeRatio"))
+    if ratio is not None:
+        pct: float | None = ratio * 100.0
+    elif prev:
+        pct = (price - prev) / prev * 100.0
+    else:
+        pct = None
+    when = parse_webull_time(q.get("tradeTime") or q.get("mkTradeTime"))
+    maker = " ".join(x for x in (str(q.get("quoteMaker") or "").strip(),
+                                 str(q.get("quoteMakerAddress") or "").strip()) if x)
+    stamp = fetched_at or dt.datetime.now(KST).isoformat(timespec="seconds")
+    return {
+        "symbol": str(q.get("symbol") or WEBULL_SYMBOL),
+        "status": "ok",
+        "price": round(price, 2),
+        "prev": _round_or_none(prev),
+        "change": _round_or_none(change),
+        "pct": _round_or_none(pct, 4),
+        "open": _round_or_none(_webull_num(q.get("open"))),
+        "high": _round_or_none(_webull_num(q.get("high"))),
+        "low": _round_or_none(_webull_num(q.get("low"))),
+        "quote_at": when.astimezone(KST).isoformat(timespec="seconds") if when else None,
+        "quote_epoch": int(when.timestamp()) if when else None,
+        "maker": maker,
+        "fetched_at": stamp,
+        "message": "",
+    }
+
+
+def fetch_webull_quote(transport: Transport = http, fetched_at: str | None = None) -> dict[str, Any]:
+    """Webull USDKRW 1회 조회. 어떤 실패도 예외 없이 status='error' 항목으로 돌려준다."""
+    stamp = fetched_at or dt.datetime.now(KST).isoformat(timespec="seconds")
+    try:
+        r = transport("GET", WEBULL_REALTIME_URL, headers={"Accept": "application/json"},
+                      timeout=WEBULL_HTTP_TIMEOUT)
+        status = int(getattr(r, "status", 0) or 0)
+        if status != 200:
+            return _webull_error(f"Webull HTTP {status}", stamp)
+        payload = r.json_or_none()
+        entry = parse_webull_quote(payload if payload is not None else (getattr(r, "text", "") or ""), stamp)
+        if entry is None:
+            return _webull_error("Webull 응답 해석 실패", stamp)
+        return entry
+    except Exception as exc:  # noqa: BLE001 - 위불 실패가 증권사 조회·알림을 막지 않게
+        return _webull_error(f"{type(exc).__name__}: {exc}", stamp)
+
+
 def collect(cfg: Mapping[str, str], transport: Transport = http,
             now_fn: Callable[[], dt.datetime] | None = None,
             token_store: TokenStore | None = None,
             shared_root: Path | None = None,
             parallel: bool = False) -> dict[str, Any]:
-    """증권사 4곳에서 환율을 모아 fx-gap broker_rates.json 문서를 만든다."""
+    """증권사 4곳 + 위불(Webull) USDKRW 시세를 모아 fx-gap broker_rates.json 문서를 만든다."""
     fetcher = BrokerFetcher(cfg, transport=transport, now_fn=now_fn,
                             token_store=token_store, shared_root=shared_root)
     now = fetcher.now()
+    stamp = now.isoformat(timespec="seconds")
     calls = (("meritz", fetcher.meritz), ("kis", fetcher.kis),
              ("kiwoom", fetcher.kiwoom), ("hana", fetcher.hana))
     entries: list[dict[str, Any]] = []
     if parallel:
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with ThreadPoolExecutor(max_workers=5) as pool:
             futures = [(bid, pool.submit(_fetch_entry_safe, bid, fn)) for bid, fn in calls]
+            webull_future = pool.submit(fetch_webull_quote, transport, stamp)
             for _bid, fut in futures:
                 entries.append(fut.result())
+            webull = webull_future.result()
     else:
         for bid, fn in calls:
             entries.append(_fetch_entry_safe(bid, fn))
+        webull = fetch_webull_quote(transport, stamp)
     return {
         "schema": 1,
-        "generated_at": now.isoformat(timespec="seconds"),
+        "generated_at": stamp,
         "generated_epoch": int(now.timestamp()),
         "source": "미니 PC · 증권사 Open API",
         "currency": "USD",
         "brokers": entries,
+        "webull": webull,
     }
 
 
@@ -1299,6 +1446,12 @@ def doc_fingerprint(doc: Mapping[str, Any]) -> str:
             b.get("id"), b.get("status"),
             b.get("rate"), b.get("rate_kind"),
             b.get("rate_label"), b.get("quote_date"), b.get("quote_time"),
+        ])
+    w = doc.get("webull")
+    if isinstance(w, Mapping):
+        items.append([
+            "webull", w.get("status"),
+            w.get("price"), w.get("change"), w.get("quote_at"),
         ])
     blob = json.dumps(items, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha1(blob.encode("utf-8")).hexdigest()
@@ -3436,6 +3589,12 @@ def summarize(doc: Mapping[str, Any]) -> str:
             parts.append(f"{b['name']} {b['rate']:,.2f}")
         else:
             parts.append(f"{b['name']} {b.get('status')}")
+    w = doc.get("webull")
+    if isinstance(w, Mapping):
+        if w.get("status") == "ok" and w.get("price"):
+            parts.append(f"위불 {w['price']:,.2f}")
+        else:
+            parts.append(f"위불 {w.get('status') or 'error'}")
     return " · ".join(parts)
 
 

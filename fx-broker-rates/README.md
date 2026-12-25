@@ -26,6 +26,7 @@
   값이 바뀌었거나 원격 파일이 오래됐을 때만 푸시하고(409 충돌 시 sha 재조회 1회 재시도),
   3초 증권사 환율 조회·텔레그램 즉시 알림 루프와는 스레드·타임아웃·예외 격리로 분리돼 있다.
   끄기: `--no-bank-rates`.
+- **위불(Webull) USDKRW 시세(2026-12-25 추가)**: 3초 루프의 `collect()` 가 증권사 조회와 **병렬**로 Webull 공개 시세 API(`quotes-gw.webullfintech.com/api/bgw/quote/realtime?ids=913344371…`)를 읽어 `broker_rates.json` 의 **`webull`** 필드에 싣는다(현재가·전일 대비·등락률·고가/저가/전일/시가·시세 시각). 값·시각이 바뀌면 같은 푸시(최소 10초 간격)에 실려 fx-gap 웹앱의 **위불 카드**가 5초마다 이 파일을 읽는다. 브라우저가 직접 부르면 Chrome 의 `priority: u=1, i` 요청 헤더가 붙을 때 Webull CDN 이 `access-control-allow-origin` 을 빼서 CORS 로 막힌다(2026-12-25 실측) → 미니 PC 가 대신 읽는다. **표시 전용**이라 텔레그램 알림 규칙 값(`build_value_map`)에는 넣지 않는다. 실패도 예외 없이 `status="error"` 로만 남기고(4초 타임아웃), 웹앱은 직전 정상값을 지킨다.
 - 표준 라이브러리만 사용(pip install 불필요) · Windows / macOS / Linux 공용
 - **API 키·시크릿·계좌번호·텔레그램 봇 토큰은 미니 PC `.env` 에만** 있고 올리는 JSON·로그에 남기지 않는다
 - `fx-gap` main(페이지)에는 커밋하지 않는다 → GitHub Pages 재빌드 없음(`broker-data` · `data` 브랜치만 갱신)
@@ -39,6 +40,7 @@
 | 키움증권 | `POST /api/us/exchange` api-id `ust31301` (`exch_tp=1` 환율 조회) → `spcl_bf_exrt` (우대 전 고시환율, 없으면 `aplc_exrt` → `buy_aplc_exrt`) **+** `POST /api/us/acnt` api-id `ust21120` (`exrt_tp=0` 기준환율) → `result_list[].crnc_rt` → **97% 우대 계산** `기준 + (우대전 − 기준) × 0.03`. `rate_label`="97% 우대 적용환율". (기준환율 조회 실패 시 `ust31301` 값, 환율 조회 실패 시 `ust21120` 기준환율로 폴백) | `ust31301` 응답에 기준환율 필드(`crnc_rt`·`stnd_exrt`·`bass_exrt`·`base_exrt`·`base_rate`)가 있으면 `ust21120` 생략 | `KIWOOM_APP_KEY` `KIWOOM_APP_SECRET` |
 | 하나증권 | `POST /v1/overseas/markets/candles/daily` (`symbol_type=FX`, `symbol=USDKRWSMBS`) → 최신 `close_price` (원/달러 일별 종가) | `POST /v1/domestic/markets/fx-rates/daily` → `fx_rates[0].exchange_rate` | `HANA_APP_KEY` `HANA_APP_SECRET` (또는 `HANA_CLIENT_ID` `HANA_CLIENT_SECRET`) |
 | 카카오뱅크·토스 | `GET https://t.me/s/toss_and_kakaobank` 최신 글 파싱 (`토스 …`, `카뱅 …`), 갭 20원 초과 글은 제외 | 12초 캐시 유지 | — |
+| 위불(Webull) | `GET https://quotes-gw.webullfintech.com/api/bgw/quote/realtime?ids=913344371&includeSecu=1&includeQuote=1&more=1` → `close`·`change`·`changeRatio`·`preClose`·`open`·`high`·`low`·`tradeTime`(UTC `+0000`)·`quoteMaker`/`quoteMakerAddress` | 실패 시 `status: error` (표시 전용) | — |
 
 - 증권사 4곳은 기본 동시 조회(`ThreadPoolExecutor`, `--no-parallel` 로 순차 전환).
 - 토큰은 `TokenStore`(메모리 + `fx_broker_rates_tokens.json`, 앱키 해시로 구분)에 저장해
@@ -205,13 +207,21 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
    "quote_date": "2026-12-21", "quote_time": "09:03:00",
    "quoted_at": "2026-12-21T09:03:00+09:00", "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,340.90 · 적용 매수 1,342.30"}
- ]
+ ],
+ "webull": {
+  "symbol": "USDKRW", "status": "ok",
+  "price": 1338.4, "prev": 1333.91, "change": 4.49, "pct": 0.34,
+  "open": 1334.43, "high": 1338.56, "low": 1333.29,
+  "quote_at": "2026-12-25T16:38:43+09:00", "quote_epoch": 1798184323,
+  "maker": "REFINITIV GFX", "fetched_at": "2026-12-25T16:45:01+09:00", "message": ""
+ }
 }
 ```
 
 - `status`: `ok` | `no_key`(그 증권사 키 없음) | `error`(조회 실패, `message` 에 사유)
 - `rate_kind`: `base`(기준환율) | `applied`(환전 적용환율) | `quote`(환율 시세) | `daily`(일별 환율)
 - 카뱅·토스 값은 웹앱 푸시 JSON 에 넣지 않고 텔레그램 규칙 판정에만 쓴다.
+- `webull`: 위불(Webull) USDKRW 시세(표시 전용). `price` 현재가, `prev` 전일 종가(`preClose`), `change` 전일 대비, `pct` 등락률(%), `quote_at` 시세 시각(KST), `fetched_at` 미니 PC 가 마지막으로 받은 시각. 실패 시 `status: "error"` 와 `message`. `doc_fingerprint` 가 이 값들(시각 제외)을 포함해 바뀌면 푸시한다.
 
 ## 문제 해결
 
@@ -242,4 +252,5 @@ tests/test_weekend_notify.py    주말(토 09:00~월 06:00) 알림·notify_on_ch
 tests/test_auto_update.py       자동 업데이트 단위 테스트 18개
 tests/test_telegram_ack.py      텔레그램 답장(확인) 시 반복 중지 단위 테스트 18개
 tests/test_bank_rates.py        은행 8곳·시장 환율(data/rates.json) 갱신 단위 테스트 22개
+tests/test_webull.py            위불(Webull) USDKRW 수집·파싱 단위 테스트 25개
 ```
