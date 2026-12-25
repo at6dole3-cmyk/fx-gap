@@ -31,6 +31,7 @@
     "enabled": true,
     "poll_sec": 1.0,
     "min_diff_won": 0.01,
+    "big_diff_won": 3.0,
     "cooldown_sec": 1.0,
     "schedule": {
       "timezone": "Asia/Seoul",
