@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-27T00:48:33+09:00",
- "generated_epoch": 1798300113,
+ "generated_at": "2026-12-27T00:50:33+09:00",
+ "generated_epoch": 1798300233,
  "market_source": "Yahoo Finance",
  "bank_source": "마이뱅크 은행 고시(exchange.mibank.me)",
  "currencies": [
@@ -283,8 +283,8 @@
   "source": "텔레그램 공개 채널 @toss_and_kakaobank (토스/카뱅)",
   "channel_url": "https://t.me/toss_and_kakaobank",
   "page_url": "https://t.me/s/toss_and_kakaobank",
-  "fetched_at": "2026-12-27T00:48:33+09:00",
-  "fetched_epoch": 1798300113,
+  "fetched_at": "2026-12-27T00:50:33+09:00",
+  "fetched_epoch": 1798300233,
   "latest": {
    "post_id": 110749,
    "url": "https://t.me/toss_and_kakaobank/110749",
