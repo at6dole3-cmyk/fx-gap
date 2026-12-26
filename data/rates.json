@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-26T09:25:09+09:00",
- "generated_epoch": 1798244709,
+ "generated_at": "2026-12-26T10:34:45+09:00",
+ "generated_epoch": 1798248885,
  "market_source": "Yahoo Finance",
  "bank_source": "마이뱅크 은행 고시(exchange.mibank.me)",
  "currencies": [
@@ -62,24 +62,24 @@
    "quoted_at": "2026-12-24T21:09:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1341.0,
-    "buy": 1364.46,
-    "sell": 1317.54,
-    "send": 1354.1
+    "base": 1340.2,
+    "buy": 1363.65,
+    "sell": 1316.75,
+    "send": 1353.3
    },
    "JPY": {
     "unit": 100,
-    "base": 828.16,
-    "buy": 842.65,
-    "sell": 813.67,
-    "send": 836.27
+    "base": 827.67,
+    "buy": 842.15,
+    "sell": 813.19,
+    "send": 835.78
    },
    "EUR": {
     "unit": 1,
-    "base": 1434.67,
-    "buy": 1463.21,
-    "sell": 1406.13,
-    "send": 1449.01
+    "base": 1433.81,
+    "buy": 1462.34,
+    "sell": 1405.28,
+    "send": 1448.14
    }
   },
   {
@@ -174,24 +174,24 @@
    "quoted_at": "2026-12-24T23:59:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1340.0,
-    "buy": 1363.45,
-    "sell": 1316.55,
-    "send": 1352.8
+    "base": 1342.0,
+    "buy": 1365.48,
+    "sell": 1318.52,
+    "send": 1354.8
    },
    "JPY": {
     "unit": 100,
-    "base": 827.82,
-    "buy": 842.3,
-    "sell": 813.34,
-    "send": 835.76
+    "base": 828.8,
+    "buy": 843.3,
+    "sell": 814.3,
+    "send": 836.75
    },
    "EUR": {
     "unit": 1,
-    "base": 1433.53,
-    "buy": 1461.91,
-    "sell": 1405.15,
-    "send": 1447.57
+    "base": 1435.67,
+    "buy": 1464.09,
+    "sell": 1407.25,
+    "send": 1449.73
    }
   },
   {
@@ -283,8 +283,8 @@
   "source": "텔레그램 공개 채널 @toss_and_kakaobank (토스/카뱅)",
   "channel_url": "https://t.me/toss_and_kakaobank",
   "page_url": "https://t.me/s/toss_and_kakaobank",
-  "fetched_at": "2026-12-26T09:25:23+09:00",
-  "fetched_epoch": 1798244723,
+  "fetched_at": "2026-12-26T10:34:59+09:00",
+  "fetched_epoch": 1798248899,
   "latest": {
    "post_id": 110743,
    "url": "https://t.me/toss_and_kakaobank/110743",
