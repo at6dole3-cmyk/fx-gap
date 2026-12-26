@@ -2337,7 +2337,7 @@ def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
     """
     events: list[dict[str, Any]] = []
     specs = normalize_rules(rules)
-    if not specs:
+    if not isinstance(rules, Mapping) or rules.get("enabled") is False:
         return events
     prev_rates = prev_rates or {}
     for spec in specs:
@@ -2437,6 +2437,46 @@ def evaluate_rules(rules: Mapping[str, Any] | None, values: Mapping[str, float],
         if notify_change and snap:
             new_st["last_values"] = snap
         rule_state[rid] = new_st
+    # kakaobank_alert: 카뱅 USD/KRW 환율이 직전 기준가 대비 min_diff_won 이상 바뀔 때마다 지속 알림
+    ka = rules.get("kakaobank_alert") if isinstance(rules, Mapping) else None
+    if isinstance(ka, Mapping) and _item_enabled(ka):
+        kakao_val = values.get("kakaobank")
+        if isinstance(kakao_val, (int, float)) and not isinstance(kakao_val, bool):
+            if schedule_is_active(ka.get("schedule"), now_epoch):
+                rid = "kakaobank_alert"
+                min_diff = max(0.01, float(_first_num(ka.get("min_diff_won"), 0.01) or 0.01))
+                cd = max(0.0, float(_first_num(ka.get("cooldown_sec"), 10.0) or 10.0))
+                st = rule_state.get(rid) or {}
+                last_price = st.get("last_price")
+                last_sent = float(st.get("last_sent") or 0.0)
+                if not isinstance(last_price, (int, float)):
+                    # 최초 기동 시 기준가만 저장 (스팸 방지)
+                    rule_state[rid] = {"last_price": float(kakao_val), "last_sent": 0.0}
+                else:
+                    diff = float(kakao_val) - float(last_price)
+                    if abs(diff) + 1e-9 >= min_diff and (now_epoch - last_sent) >= cd:
+                        icon = "🔴" if diff > 0 else "🔵"
+                        arrow = "상승" if diff > 0 else "하락"
+                        toss_val = values.get("toss")
+                        stamp = dt.datetime.fromtimestamp(now_epoch, KST).strftime("%H:%M:%S")
+                        text = (
+                            f"{icon} [카뱅 환율 {arrow}!] {float(last_price):,.2f}원 → {float(kakao_val):,.2f}원 "
+                            f"({diff:+.2f}원) · {stamp}"
+                        )
+                        if isinstance(toss_val, (int, float)) and not isinstance(toss_val, bool):
+                            gap = float(toss_val) - float(kakao_val)
+                            text += f"\n토스 {float(toss_val):,.2f}원 (갭 {gap:+.2f}원)"
+                        ev = {
+                            "rule_id": rid,
+                            "type": "kakaobank_alert",
+                            "title": f"카뱅 환율 {arrow} {float(last_price):,.2f}→{float(kakao_val):,.2f} ({diff:+.2f}원)",
+                            "text": text,
+                            "at": now_epoch,
+                            "state_key": rid,
+                            "prev_state": copy.deepcopy(st),
+                        }
+                        events.append(ev)
+                        rule_state[rid] = {"last_price": float(kakao_val), "last_sent": now_epoch}
     return events
 
 

@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "name": "fx-broker-rates",
-  "version": "2026.12.25.4",
-  "updated_at": "2026-12-25T21:19:30+09:00",
+  "version": "2026.12.26.1",
+  "updated_at": "2026-12-26T09:02:01+09:00",
   "repo": "at6dole3-cmyk/fx-gap",
   "branch": "broker-data",
   "path": "fx-broker-rates/fx_broker_rates.py",
-  "sha256": "17dcb6d259926aae98a160a061c23c2e7ceb1f01561a7263f4c8dc068dac9cb0",
-  "size": 201337,
+  "sha256": "7fa2bbe0c8d3771141f55239e314444fc6b60cbfa1c860e6379540b54a29e101",
+  "size": 204021,
   "auto_update": {
     "interval_sec": 30,
     "check": "ETag / If-None-Match (304 = unchanged)",
@@ -35,5 +35,5 @@
     ],
     "note": "--loop 실행 중 별도 스레드가 60초마다 scripts/fetch_rates.py와 같은 schema 1의 data/rates.json(시장 3통화+은행 8곳+토스·카뱅)을 만들어 data 브랜치에 올립니다. 변경·지연 시에만 PUT, 409면 sha 재조회 1회 재시도."
   },
-  "notes": "위불 1초 실시간 알림: 3원 이상 순간 급등/급락 강조 배지(🚨🚨) 추가"
+  "notes": "카뱅 환율 변동 시 지속 알림(kakaobank_alert) 추가"
 }
