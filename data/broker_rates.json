@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-28T04:08:02+09:00",
- "generated_epoch": 1798398482,
+ "generated_at": "2026-12-28T07:00:05+09:00",
+ "generated_epoch": 1798408805,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -43,7 +43,7 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1339.39,
+   "rate": 1338.83,
    "rate_kind": "applied",
    "rate_label": "97% 우대 적용환율",
    "rate_label_en": "Applied rate (97% pref.)",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,338.20 · 우대전 1,377.93 · 97% 우대 계산 (가환율)"
+   "message": "기준 1,338.20 · 우대전 1,359.20 · 97% 우대 계산"
   },
   {
    "id": "hana",
@@ -74,7 +74,7 @@
   "symbol": "USDKRW",
   "status": "ok",
   "price": 1333.17,
-  "prev": 1333.91,
+  "prev": 1333.17,
   "change": -0.74,
   "pct": -0.06,
   "open": 1334.43,
@@ -83,7 +83,7 @@
   "quote_at": "2026-12-26T07:00:00+09:00",
   "quote_epoch": 1798236000,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-28T04:08:02+09:00",
+  "fetched_at": "2026-12-28T07:00:05+09:00",
   "message": ""
  }
 }
