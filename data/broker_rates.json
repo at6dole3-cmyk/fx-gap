@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-28T07:53:34+09:00",
- "generated_epoch": 1798412014,
+ "generated_at": "2026-12-28T07:53:53+09:00",
+ "generated_epoch": 1798412033,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -42,16 +42,16 @@
    "name": "키움증권",
    "name_en": "Kiwoom Securities",
    "supported": true,
-   "status": "error",
-   "rate": null,
-   "rate_kind": null,
-   "rate_label": null,
-   "rate_label_en": null,
+   "status": "ok",
+   "rate": 1352.3,
+   "rate_kind": "applied",
+   "rate_label": "환전 적용환율(달러 살 때)",
+   "rate_label_en": "FX applied rate (buy USD)",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "",
-   "message": "환전 적용환율 조회 실패: 키움 ust31301 오류 20: [2000](-994:fail to sendReceive:XNINGj) / 기준환율도 실패: 키움 ust21120 오류 20: [2000](-994:fail to sendReceive:XNINGj)"
+   "api": "ust31301 · /api/us/exchange (exch_tp=1)",
+   "message": "기준환율 조회 실패 → 환전 적용환율 사용: 키움 ust21120 오류 20: [2000](-994:fail to sendReceive:XNINGj)"
   },
   {
    "id": "hana",
@@ -83,7 +83,7 @@
   "quote_at": "2026-12-28T07:49:31+09:00",
   "quote_epoch": 1798411771,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-28T07:53:34+09:00",
+  "fetched_at": "2026-12-28T07:53:53+09:00",
   "message": ""
  }
 }
