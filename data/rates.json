@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-28T08:01:42+09:00",
- "generated_epoch": 1798412502,
+ "generated_at": "2026-12-28T08:36:12+09:00",
+ "generated_epoch": 1798414572,
  "market_source": "Yahoo Finance",
  "bank_source": "마이뱅크 은행 고시(exchange.mibank.me)",
  "currencies": [
@@ -15,127 +15,127 @@
    "label": "달러",
    "unit": 1,
    "symbol": "KRW=X",
-   "price": 1333.2,
+   "price": 1333.14,
    "prev": 1332.98,
-   "change": 0.22,
-   "pct": 0.0165,
-   "day_high": 1333.22,
-   "day_low": 1332.78,
-   "quote_epoch": 1798412499,
-   "quote_time": "2026-12-28T08:01:39+09:00"
+   "change": 0.16,
+   "pct": 0.012,
+   "day_high": 1334.34,
+   "day_low": 1332.45,
+   "quote_epoch": 1798414405,
+   "quote_time": "2026-12-28T08:33:25+09:00"
   },
   "JPY": {
    "code": "JPY",
    "label": "엔화",
    "unit": 100,
    "symbol": "JPYKRW=X",
-   "price": 821.3,
+   "price": 821.2,
    "prev": 820.8,
-   "change": 0.5,
-   "pct": 0.0609,
+   "change": 0.4,
+   "pct": 0.0487,
    "day_high": 821.3,
-   "day_low": 821.1,
-   "quote_epoch": 1798412442,
-   "quote_time": "2026-12-28T08:00:42+09:00"
+   "day_low": 821.0,
+   "quote_epoch": 1798414542,
+   "quote_time": "2026-12-28T08:35:42+09:00"
   },
   "EUR": {
    "code": "EUR",
    "label": "유로",
    "unit": 1,
    "symbol": "EURKRW=X",
-   "price": 1425.5,
+   "price": 1425.7,
    "prev": 1426.3,
-   "change": -0.8,
-   "pct": -0.0561,
+   "change": -0.6,
+   "pct": -0.0421,
    "day_high": 1426.2,
    "day_low": 1425.0,
-   "quote_epoch": 1798412442,
-   "quote_time": "2026-12-28T08:00:42+09:00"
+   "quote_epoch": 1798414542,
+   "quote_time": "2026-12-28T08:35:42+09:00"
   }
  },
  "bank_list": [
   {
    "code": "005",
    "name": "KEB하나",
-   "date": "2026-12-24",
-   "time": "21:09",
-   "quoted_at": "2026-12-24T21:09:00+09:00",
+   "date": "2026-12-28",
+   "time": "08:30",
+   "quoted_at": "2026-12-28T08:30:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1340.0,
-    "buy": 1363.45,
-    "sell": 1316.55,
-    "send": 1353.1
+    "base": 1336.0,
+    "buy": 1359.38,
+    "sell": 1312.62,
+    "send": 1349.0
    },
    "JPY": {
     "unit": 100,
-    "base": 827.7,
-    "buy": 842.18,
-    "sell": 813.22,
-    "send": 835.81
+    "base": 825.07,
+    "buy": 839.5,
+    "sell": 810.64,
+    "send": 833.15
    },
    "EUR": {
     "unit": 1,
-    "base": 1433.87,
-    "buy": 1462.4,
-    "sell": 1405.34,
-    "send": 1448.2
+    "base": 1429.19,
+    "buy": 1457.63,
+    "sell": 1400.75,
+    "send": 1443.48
    }
   },
   {
    "code": "004",
    "name": "국민은행",
-   "date": "2026-12-24",
-   "time": "22:03",
-   "quoted_at": "2026-12-24T22:03:00+09:00",
+   "date": "2026-12-28",
+   "time": "08:35",
+   "quoted_at": "2026-12-28T08:35:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1338.0,
-    "buy": 1361.41,
-    "sell": 1314.59,
-    "send": 1350.9
+    "base": 1336.4,
+    "buy": 1359.78,
+    "sell": 1313.02,
+    "send": 1349.3
    },
    "JPY": {
     "unit": 100,
-    "base": 826.59,
-    "buy": 841.05,
-    "sell": 812.13,
-    "send": 834.6
+    "base": 825.35,
+    "buy": 839.79,
+    "sell": 810.91,
+    "send": 833.35
    },
    "EUR": {
     "unit": 1,
-    "base": 1431.39,
-    "buy": 1459.73,
-    "sell": 1403.05,
-    "send": 1445.7
+    "base": 1429.68,
+    "buy": 1457.98,
+    "sell": 1401.38,
+    "send": 1443.97
    }
   },
   {
    "code": "003",
    "name": "기업은행",
-   "date": "2026-12-24",
-   "time": "23:58",
-   "quoted_at": "2026-12-24T23:58:00+09:00",
+   "date": "2026-12-28",
+   "time": "08:31",
+   "quoted_at": "2026-12-28T08:31:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1333.7,
-    "buy": 1357.03,
-    "sell": 1310.37,
-    "send": 1346.3
+    "base": 1335.5,
+    "buy": 1358.87,
+    "sell": 1312.13,
+    "send": 1348.1
    },
    "JPY": {
     "unit": 100,
-    "base": 823.83,
-    "buy": 838.24,
-    "sell": 809.42,
-    "send": 831.65
+    "base": 824.74,
+    "buy": 839.17,
+    "sell": 810.31,
+    "send": 832.57
    },
    "EUR": {
     "unit": 1,
-    "base": 1427.99,
-    "buy": 1456.12,
-    "sell": 1399.86,
-    "send": 1441.55
+    "base": 1428.72,
+    "buy": 1456.86,
+    "sell": 1400.58,
+    "send": 1442.29
    }
   },
   {
@@ -169,29 +169,29 @@
   {
    "code": "088",
    "name": "신한은행",
-   "date": "2026-12-24",
-   "time": "23:59",
-   "quoted_at": "2026-12-24T23:59:00+09:00",
+   "date": "2026-12-28",
+   "time": "08:27",
+   "quoted_at": "2026-12-28T08:27:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1342.0,
-    "buy": 1365.48,
-    "sell": 1318.52,
-    "send": 1354.8
+    "base": 1336.5,
+    "buy": 1359.88,
+    "sell": 1313.12,
+    "send": 1349.3
    },
    "JPY": {
     "unit": 100,
-    "base": 828.8,
-    "buy": 843.3,
-    "sell": 814.3,
-    "send": 836.75
+    "base": 825.35,
+    "buy": 839.79,
+    "sell": 810.91,
+    "send": 833.27
    },
    "EUR": {
     "unit": 1,
-    "base": 1435.67,
-    "buy": 1464.09,
-    "sell": 1407.25,
-    "send": 1449.73
+    "base": 1429.65,
+    "buy": 1457.95,
+    "sell": 1401.35,
+    "send": 1443.66
    }
   },
   {
@@ -225,29 +225,29 @@
   {
    "code": "032",
    "name": "부산은행",
-   "date": "2026-12-24",
-   "time": "07:20",
-   "quoted_at": "2026-12-24T07:20:00+09:00",
+   "date": "2026-12-28",
+   "time": "08:23",
+   "quoted_at": "2026-12-28T08:23:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1334.5,
-    "buy": 1357.85,
-    "sell": 1311.15,
-    "send": 1347.85
+    "base": 1335.4,
+    "buy": 1358.77,
+    "sell": 1312.03,
+    "send": 1348.75
    },
    "JPY": {
     "unit": 100,
-    "base": 824.15,
-    "buy": 838.57,
-    "sell": 809.73,
-    "send": 832.39
+    "base": 824.5,
+    "buy": 838.93,
+    "sell": 810.07,
+    "send": 832.75
    },
    "EUR": {
     "unit": 1,
-    "base": 1428.45,
-    "buy": 1457.02,
-    "sell": 1399.88,
-    "send": 1442.73
+    "base": 1428.81,
+    "buy": 1457.39,
+    "sell": 1400.23,
+    "send": 1443.1
    }
   },
   {
@@ -283,17 +283,17 @@
   "source": "텔레그램 공개 채널 @toss_and_kakaobank (토스/카뱅)",
   "channel_url": "https://t.me/toss_and_kakaobank",
   "page_url": "https://t.me/s/toss_and_kakaobank",
-  "fetched_at": "2026-12-28T08:01:56+09:00",
-  "fetched_epoch": 1798412516,
+  "fetched_at": "2026-12-28T08:36:25+09:00",
+  "fetched_epoch": 1798414585,
   "latest": {
-   "post_id": 110757,
-   "url": "https://t.me/toss_and_kakaobank/110757",
-   "posted_at": "2026-12-28T04:35:24+09:00",
-   "toss": 1342.04,
-   "kakao": 1340.19,
-   "gap": 1.85,
+   "post_id": 110762,
+   "url": "https://t.me/toss_and_kakaobank/110762",
+   "posted_at": "2026-12-28T08:31:04+09:00",
+   "toss": 1336.48,
+   "kakao": 1336.2,
+   "gap": 0.28,
    "cheaper": "kakao",
-   "kind": "gap",
+   "kind": "shrink",
    "suspect": false
   },
   "suspects_excluded": 1
