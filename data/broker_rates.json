@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-28T09:52:58+09:00",
- "generated_epoch": 1798419178,
+ "generated_at": "2026-12-28T09:53:08+09:00",
+ "generated_epoch": 1798419188,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-28",
-   "quote_time": "09:52:57",
-   "quoted_at": "2026-12-28T09:52:57+09:00",
+   "quote_time": "09:53:08",
+   "quoted_at": "2026-12-28T09:53:08+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,335.40 · 적용 매수 1,336.50"
   },
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1336.3,
+  "price": 1336.35,
   "prev": 1333.17,
-  "change": 3.13,
-  "pct": 0.23,
+  "change": 3.18,
+  "pct": 0.24,
   "open": 1333.17,
   "high": 1337.45,
   "low": 1333.17,
-  "quote_at": "2026-12-28T09:52:53+09:00",
-  "quote_epoch": 1798419173,
+  "quote_at": "2026-12-28T09:53:05+09:00",
+  "quote_epoch": 1798419185,
   "maker": "BROKER SEL",
-  "fetched_at": "2026-12-28T09:52:58+09:00",
+  "fetched_at": "2026-12-28T09:53:08+09:00",
   "message": ""
  }
 }
