@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-29T08:21:30+09:00",
- "generated_epoch": 1798500090,
+ "generated_at": "2026-12-29T08:23:05+09:00",
+ "generated_epoch": 1798500185,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -19,7 +19,7 @@
    "quote_time": "07:41:00",
    "quoted_at": "2026-12-29T07:41:00+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,339.96 · 적용 매수 1,339.96"
+   "message": "매매기준율 1,336.70 · 적용 매수 1,339.96"
   },
   {
    "id": "kis",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1338.2,
+  "price": 1338.42,
   "prev": 1338.93,
-  "change": -0.73,
-  "pct": -0.05,
+  "change": -0.51,
+  "pct": -0.04,
   "open": 1339.1,
   "high": 1339.27,
   "low": 1338.19,
-  "quote_at": "2026-12-29T08:21:30+09:00",
-  "quote_epoch": 1798500090,
+  "quote_at": "2026-12-29T08:23:04+09:00",
+  "quote_epoch": 1798500184,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-29T08:21:30+09:00",
+  "fetched_at": "2026-12-29T08:23:05+09:00",
   "message": ""
  }
 }
