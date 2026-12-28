@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-29T08:36:11+09:00",
- "generated_epoch": 1798500971,
+ "generated_at": "2026-12-29T08:39:24+09:00",
+ "generated_epoch": 1798501164,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,336.70 · 우대전 1,352.80 · 97% 우대 계산"
+   "message": "기준 1,336.70 · 우대전 1,352.60 · 97% 우대 계산"
   },
   {
    "id": "hana",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1338.19,
+  "price": 1338.9,
   "prev": 1338.93,
-  "change": -0.74,
-  "pct": -0.06,
+  "change": -0.03,
+  "pct": -0.0,
   "open": 1339.1,
   "high": 1339.27,
   "low": 1338.19,
-  "quote_at": "2026-12-29T08:36:10+09:00",
-  "quote_epoch": 1798500970,
-  "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-29T08:36:11+09:00",
+  "quote_at": "2026-12-29T08:39:23+09:00",
+  "quote_epoch": 1798501163,
+  "maker": "LSEG SEL",
+  "fetched_at": "2026-12-29T08:39:24+09:00",
   "message": ""
  }
 }
