@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-29T12:00:29+09:00",
- "generated_epoch": 1798513229,
+ "generated_at": "2026-12-29T12:00:39+09:00",
+ "generated_epoch": 1798513239,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-29",
-   "quote_time": "12:00:29",
-   "quoted_at": "2026-12-29T12:00:29+09:00",
+   "quote_time": "12:00:39",
+   "quoted_at": "2026-12-29T12:00:39+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,336.70 · 적용 매수 1,334.50"
   },
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,336.70 · 우대전 1,348.10 · 97% 우대 계산"
+   "message": "기준 1,336.70 · 우대전 1,347.90 · 97% 우대 계산"
   },
   {
    "id": "hana",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1334.07,
+  "price": 1334.2,
   "prev": 1338.93,
-  "change": -4.86,
-  "pct": -0.36,
+  "change": -4.73,
+  "pct": -0.35,
   "open": 1339.1,
   "high": 1339.27,
   "low": 1331.72,
-  "quote_at": "2026-12-29T12:00:22+09:00",
-  "quote_epoch": 1798513222,
-  "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-29T12:00:29+09:00",
+  "quote_at": "2026-12-29T12:00:37+09:00",
+  "quote_epoch": 1798513237,
+  "maker": "BROKER SEL",
+  "fetched_at": "2026-12-29T12:00:39+09:00",
   "message": ""
  }
 }
