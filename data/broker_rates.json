@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-29T13:07:47+09:00",
- "generated_epoch": 1798517267,
+ "generated_at": "2026-12-29T13:07:59+09:00",
+ "generated_epoch": 1798517279,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1333.81,
+   "rate": 1333.7,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-29",
-   "quote_time": "13:07:46",
-   "quoted_at": "2026-12-29T13:07:46+09:00",
+   "quote_time": "13:07:58",
+   "quoted_at": "2026-12-29T13:07:58+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,336.70 · 적용 매수 1,333.81"
+   "message": "매매기준율 1,336.70 · 적용 매수 1,333.70"
   },
   {
    "id": "kis",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1333.15,
+  "price": 1333.25,
   "prev": 1338.93,
-  "change": -5.78,
-  "pct": -0.43,
+  "change": -5.68,
+  "pct": -0.42,
   "open": 1339.1,
   "high": 1339.27,
   "low": 1331.72,
-  "quote_at": "2026-12-29T13:07:47+09:00",
-  "quote_epoch": 1798517267,
+  "quote_at": "2026-12-29T13:07:49+09:00",
+  "quote_epoch": 1798517269,
   "maker": "BROKER SEL",
-  "fetched_at": "2026-12-29T13:07:47+09:00",
+  "fetched_at": "2026-12-29T13:07:59+09:00",
   "message": ""
  }
 }
