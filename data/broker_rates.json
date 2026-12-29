@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-29T15:40:36+09:00",
- "generated_epoch": 1798526436,
+ "generated_at": "2026-12-29T15:40:49+09:00",
+ "generated_epoch": 1798526449,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1332.0,
+   "rate": 1332.2,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-29",
-   "quote_time": "15:40:36",
-   "quoted_at": "2026-12-29T15:40:36+09:00",
+   "quote_time": "15:40:48",
+   "quoted_at": "2026-12-29T15:40:48+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,336.70 · 적용 매수 1,332.00"
+   "message": "매매기준율 1,336.70 · 적용 매수 1,332.20"
   },
   {
    "id": "kis",
@@ -27,7 +27,7 @@
    "name_en": "Korea Investment (KIS)",
    "supported": true,
    "status": "ok",
-   "rate": 1330.7,
+   "rate": 1331.0,
    "rate_kind": "quote",
    "rate_label": "원/달러 시세",
    "rate_label_en": "USD-KRW quote",
@@ -43,7 +43,7 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1336.91,
+   "rate": 1336.92,
    "rate_kind": "applied",
    "rate_label": "97% 우대 적용환율",
    "rate_label_en": "Applied rate (97% pref.)",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,336.70 · 우대전 1,343.70 · 97% 우대 계산"
+   "message": "기준 1,336.70 · 우대전 1,344.00 · 97% 우대 계산"
   },
   {
    "id": "hana",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1331.35,
+  "price": 1331.75,
   "prev": 1338.93,
-  "change": -7.58,
-  "pct": -0.57,
+  "change": -7.18,
+  "pct": -0.54,
   "open": 1339.1,
   "high": 1339.27,
   "low": 1328.65,
-  "quote_at": "2026-12-29T15:40:33+09:00",
-  "quote_epoch": 1798526433,
+  "quote_at": "2026-12-29T15:40:47+09:00",
+  "quote_epoch": 1798526447,
   "maker": "BROKER SEL",
-  "fetched_at": "2026-12-29T15:40:36+09:00",
+  "fetched_at": "2026-12-29T15:40:49+09:00",
   "message": ""
  }
 }
