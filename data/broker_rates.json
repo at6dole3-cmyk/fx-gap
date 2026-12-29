@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-29T09:59:58+09:00",
- "generated_epoch": 1798505998,
+ "generated_at": "2026-12-29T10:00:11+09:00",
+ "generated_epoch": 1798506011,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -10,16 +10,16 @@
    "name": "메리츠증권",
    "name_en": "Meritz Securities",
    "supported": true,
-   "status": "ok",
-   "rate": 1335.7,
-   "rate_kind": "applied",
-   "rate_label": "적용환율(매도)",
-   "rate_label_en": "Applied rate",
-   "quote_date": "2026-12-29",
-   "quote_time": "09:59:58",
-   "quoted_at": "2026-12-29T09:59:58+09:00",
-   "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,336.70 · 적용 매수 1,335.70"
+   "status": "error",
+   "rate": null,
+   "rate_kind": null,
+   "rate_label": null,
+   "rate_label_en": null,
+   "quote_date": null,
+   "quote_time": null,
+   "quoted_at": null,
+   "api": "",
+   "message": "메리츠 고시환율 오류 EGW00123 기간이 만료된 token 입니다."
   },
   {
    "id": "kis",
@@ -43,7 +43,7 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1337.05,
+   "rate": 1337.04,
    "rate_kind": "applied",
    "rate_label": "97% 우대 적용환율",
    "rate_label_en": "Applied rate (97% pref.)",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,336.70 · 우대전 1,348.30 · 97% 우대 계산"
+   "message": "기준 1,336.70 · 우대전 1,348.00 · 97% 우대 계산"
   },
   {
    "id": "hana",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1335.4,
+  "price": 1334.95,
   "prev": 1338.93,
-  "change": -3.53,
-  "pct": -0.26,
+  "change": -3.98,
+  "pct": -0.3,
   "open": 1339.1,
   "high": 1339.27,
-  "low": 1335.15,
-  "quote_at": "2026-12-29T09:59:58+09:00",
-  "quote_epoch": 1798505998,
+  "low": 1334.9,
+  "quote_at": "2026-12-29T10:00:10+09:00",
+  "quote_epoch": 1798506010,
   "maker": "BROKER SEL",
-  "fetched_at": "2026-12-29T09:59:58+09:00",
+  "fetched_at": "2026-12-29T10:00:11+09:00",
   "message": ""
  }
 }
