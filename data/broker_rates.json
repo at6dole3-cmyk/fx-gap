@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-29T18:45:22+09:00",
- "generated_epoch": 1798537522,
+ "generated_at": "2026-12-29T18:45:32+09:00",
+ "generated_epoch": 1798537532,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-29",
-   "quote_time": "18:45:21",
-   "quoted_at": "2026-12-29T18:45:21+09:00",
+   "quote_time": "18:45:31",
+   "quoted_at": "2026-12-29T18:45:31+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,336.70 · 적용 매수 1,330.25"
   },
@@ -43,7 +43,7 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1336.89,
+   "rate": 1336.9,
    "rate_kind": "applied",
    "rate_label": "97% 우대 적용환율",
    "rate_label_en": "Applied rate (97% pref.)",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,336.70 · 우대전 1,343.20 · 97% 우대 계산"
+   "message": "기준 1,336.70 · 우대전 1,343.30 · 97% 우대 계산"
   },
   {
    "id": "hana",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1329.72,
+  "price": 1330.05,
   "prev": 1338.93,
-  "change": -9.21,
-  "pct": -0.69,
+  "change": -8.88,
+  "pct": -0.66,
   "open": 1339.1,
   "high": 1339.27,
   "low": 1328.3,
-  "quote_at": "2026-12-29T18:45:15+09:00",
-  "quote_epoch": 1798537515,
+  "quote_at": "2026-12-29T18:45:26+09:00",
+  "quote_epoch": 1798537526,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-29T18:45:22+09:00",
+  "fetched_at": "2026-12-29T18:45:32+09:00",
   "message": ""
  }
 }
