@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-30T01:46:19+09:00",
- "generated_epoch": 1798562779,
+ "generated_at": "2026-12-30T01:46:31+09:00",
+ "generated_epoch": 1798562791,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1332.46,
+   "rate": 1332.35,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-30",
-   "quote_time": "01:46:19",
-   "quoted_at": "2026-12-30T01:46:19+09:00",
+   "quote_time": "01:46:31",
+   "quoted_at": "2026-12-30T01:46:31+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,332.46 · 적용 매수 1,332.46"
+   "message": "매매기준율 1,332.35 · 적용 매수 1,332.35"
   },
   {
    "id": "kis",
@@ -80,10 +80,10 @@
   "open": 1339.1,
   "high": 1339.27,
   "low": 1328.3,
-  "quote_at": "2026-12-30T01:46:10+09:00",
-  "quote_epoch": 1798562770,
-  "maker": "LSEG SEL",
-  "fetched_at": "2026-12-30T01:46:19+09:00",
+  "quote_at": "2026-12-30T01:46:22+09:00",
+  "quote_epoch": 1798562782,
+  "maker": "REFINITIV GFX",
+  "fetched_at": "2026-12-30T01:46:31+09:00",
   "message": ""
  }
 }
