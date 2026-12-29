@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-29T15:21:15+09:00",
- "generated_epoch": 1798525275,
+ "generated_at": "2026-12-29T15:21:27+09:00",
+ "generated_epoch": 1798525287,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-29",
-   "quote_time": "15:21:15",
-   "quoted_at": "2026-12-29T15:21:15+09:00",
+   "quote_time": "15:21:26",
+   "quoted_at": "2026-12-29T15:21:26+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,336.70 · 적용 매수 1,331.00"
   },
@@ -27,7 +27,7 @@
    "name_en": "Korea Investment (KIS)",
    "supported": true,
    "status": "ok",
-   "rate": 1329.6,
+   "rate": 1329.9,
    "rate_kind": "quote",
    "rate_label": "원/달러 시세",
    "rate_label_en": "USD-KRW quote",
@@ -43,7 +43,7 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1336.87,
+   "rate": 1336.88,
    "rate_kind": "applied",
    "rate_label": "97% 우대 적용환율",
    "rate_label_en": "Applied rate (97% pref.)",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,336.70 · 우대전 1,342.40 · 97% 우대 계산"
+   "message": "기준 1,336.70 · 우대전 1,342.70 · 97% 우대 계산"
   },
   {
    "id": "hana",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1330.5,
+  "price": 1330.45,
   "prev": 1338.93,
-  "change": -8.43,
+  "change": -8.48,
   "pct": -0.63,
   "open": 1339.1,
   "high": 1339.27,
   "low": 1328.65,
-  "quote_at": "2026-12-29T15:21:10+09:00",
-  "quote_epoch": 1798525270,
-  "maker": "BROKER SEL",
-  "fetched_at": "2026-12-29T15:21:15+09:00",
+  "quote_at": "2026-12-29T15:21:20+09:00",
+  "quote_epoch": 1798525280,
+  "maker": "REFINITIV GFX",
+  "fetched_at": "2026-12-29T15:21:27+09:00",
   "message": ""
  }
 }
