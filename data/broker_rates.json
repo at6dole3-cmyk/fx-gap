@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-31T08:08:29+09:00",
- "generated_epoch": 1798672109,
+ "generated_at": "2026-12-31T08:08:39+09:00",
+ "generated_epoch": 1798672119,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1335.18,
+  "price": 1334.99,
   "prev": 1335.58,
-  "change": -0.4,
-  "pct": -0.03,
+  "change": -0.59,
+  "pct": -0.04,
   "open": 1335.9,
   "high": 1336.3,
   "low": 1334.98,
-  "quote_at": "2026-12-31T08:08:28+09:00",
-  "quote_epoch": 1798672108,
+  "quote_at": "2026-12-31T08:08:39+09:00",
+  "quote_epoch": 1798672119,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-31T08:08:29+09:00",
+  "fetched_at": "2026-12-31T08:08:39+09:00",
   "message": ""
  }
 }
