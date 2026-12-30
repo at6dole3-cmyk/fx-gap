@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-30T09:59:39+09:00",
- "generated_epoch": 1798592379,
+ "generated_at": "2026-12-30T09:59:53+09:00",
+ "generated_epoch": 1798592393,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-30",
-   "quote_time": "09:59:39",
-   "quoted_at": "2026-12-30T09:59:39+09:00",
+   "quote_time": "09:59:53",
+   "quoted_at": "2026-12-30T09:59:53+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,332.80 · 적용 매수 1,333.75"
   },
@@ -27,7 +27,7 @@
    "name_en": "Korea Investment (KIS)",
    "supported": true,
    "status": "ok",
-   "rate": 1332.3,
+   "rate": 1332.4,
    "rate_kind": "quote",
    "rate_label": "원/달러 시세",
    "rate_label_en": "USD-KRW quote",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1333.5,
+  "price": 1333.91,
   "prev": 1331.74,
-  "change": 1.76,
-  "pct": 0.13,
+  "change": 2.17,
+  "pct": 0.16,
   "open": 1331.68,
   "high": 1335.45,
   "low": 1330.45,
-  "quote_at": "2026-12-30T09:59:36+09:00",
-  "quote_epoch": 1798592376,
-  "maker": "BROKER SEL",
-  "fetched_at": "2026-12-30T09:59:39+09:00",
+  "quote_at": "2026-12-30T09:59:48+09:00",
+  "quote_epoch": 1798592388,
+  "maker": "REFINITIV GFX",
+  "fetched_at": "2026-12-30T09:59:53+09:00",
   "message": ""
  }
 }
