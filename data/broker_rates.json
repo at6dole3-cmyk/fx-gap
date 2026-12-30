@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-30T13:00:24+09:00",
- "generated_epoch": 1798603224,
+ "generated_at": "2026-12-30T13:00:44+09:00",
+ "generated_epoch": 1798603244,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-30",
-   "quote_time": "13:00:24",
-   "quoted_at": "2026-12-30T13:00:24+09:00",
+   "quote_time": "13:00:45",
+   "quoted_at": "2026-12-30T13:00:45+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,332.80 · 적용 매수 1,335.40"
   },
@@ -26,16 +26,16 @@
    "name": "한국투자증권",
    "name_en": "Korea Investment (KIS)",
    "supported": true,
-   "status": "error",
-   "rate": null,
-   "rate_kind": null,
-   "rate_label": null,
-   "rate_label_en": null,
+   "status": "ok",
+   "rate": 1335.0,
+   "rate_kind": "quote",
+   "rate_label": "원/달러 시세",
+   "rate_label_en": "USD-KRW quote",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "",
-   "message": "미국 기준환율 행 없음 / 대체 시세도 실패: 한투 응답 해석 실패(FHKST03030100, HTTP 0)"
+   "api": "FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
+   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 일별 환율 시세"
   },
   {
    "id": "kiwoom",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1335.35,
+  "price": 1335.53,
   "prev": 1331.74,
-  "change": 3.61,
-  "pct": 0.27,
+  "change": 3.79,
+  "pct": 0.28,
   "open": 1331.68,
   "high": 1337.86,
   "low": 1330.45,
-  "quote_at": "2026-12-30T13:00:22+09:00",
-  "quote_epoch": 1798603222,
-  "maker": "BROKER SEL",
-  "fetched_at": "2026-12-30T13:00:24+09:00",
+  "quote_at": "2026-12-30T13:00:39+09:00",
+  "quote_epoch": 1798603239,
+  "maker": "REFINITIV GFX",
+  "fetched_at": "2026-12-30T13:00:44+09:00",
   "message": ""
  }
 }
