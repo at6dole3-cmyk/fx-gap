@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-30T12:43:38+09:00",
- "generated_epoch": 1798602218,
+ "generated_at": "2026-12-30T12:43:50+09:00",
+ "generated_epoch": 1798602230,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1335.35,
+   "rate": 1335.3,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-30",
-   "quote_time": "12:43:38",
-   "quoted_at": "2026-12-30T12:43:38+09:00",
+   "quote_time": "12:43:51",
+   "quoted_at": "2026-12-30T12:43:51+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,332.80 · 적용 매수 1,335.35"
+   "message": "매매기준율 1,332.80 · 적용 매수 1,335.30"
   },
   {
    "id": "kis",
@@ -27,7 +27,7 @@
    "name_en": "Korea Investment (KIS)",
    "supported": true,
    "status": "ok",
-   "rate": 1335.5,
+   "rate": 1335.4,
    "rate_kind": "quote",
    "rate_label": "원/달러 시세",
    "rate_label_en": "USD-KRW quote",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1335.63,
+  "price": 1335.53,
   "prev": 1331.74,
-  "change": 3.89,
-  "pct": 0.29,
+  "change": 3.79,
+  "pct": 0.28,
   "open": 1331.68,
   "high": 1337.86,
   "low": 1330.45,
-  "quote_at": "2026-12-30T12:43:29+09:00",
-  "quote_epoch": 1798602209,
+  "quote_at": "2026-12-30T12:43:41+09:00",
+  "quote_epoch": 1798602221,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-30T12:43:38+09:00",
+  "fetched_at": "2026-12-30T12:43:50+09:00",
   "message": ""
  }
 }
