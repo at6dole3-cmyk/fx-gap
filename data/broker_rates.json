@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-30T09:12:48+09:00",
- "generated_epoch": 1798589568,
+ "generated_at": "2026-12-30T09:12:59+09:00",
+ "generated_epoch": 1798589579,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1334.25,
+   "rate": 1334.4,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-30",
-   "quote_time": "09:12:48",
-   "quoted_at": "2026-12-30T09:12:48+09:00",
+   "quote_time": "09:12:59",
+   "quoted_at": "2026-12-30T09:12:59+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,332.80 · 적용 매수 1,334.25"
+   "message": "매매기준율 1,332.80 · 적용 매수 1,334.40"
   },
   {
    "id": "kis",
@@ -27,7 +27,7 @@
    "name_en": "Korea Investment (KIS)",
    "supported": true,
    "status": "ok",
-   "rate": 1334.9,
+   "rate": 1334.8,
    "rate_kind": "quote",
    "rate_label": "원/달러 시세",
    "rate_label_en": "USD-KRW quote",
@@ -35,7 +35,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
-   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 일별 환율 시세"
+   "message": "증거금 기준환율 조회 실패(한투 응답 해석 실패(TTTC2101R, HTTP 0)) → 일별 환율 시세"
   },
   {
    "id": "kiwoom",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,332.80 · 우대전 1,347.00 · 97% 우대 계산"
+   "message": "기준 1,332.80 · 우대전 1,347.30 · 97% 우대 계산"
   },
   {
    "id": "hana",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1334.25,
+  "price": 1334.4,
   "prev": 1331.74,
-  "change": 2.51,
-  "pct": 0.19,
+  "change": 2.66,
+  "pct": 0.2,
   "open": 1331.68,
   "high": 1335.0,
   "low": 1330.45,
-  "quote_at": "2026-12-30T09:12:44+09:00",
-  "quote_epoch": 1798589564,
+  "quote_at": "2026-12-30T09:12:56+09:00",
+  "quote_epoch": 1798589576,
   "maker": "BROKER SEL",
-  "fetched_at": "2026-12-30T09:12:48+09:00",
+  "fetched_at": "2026-12-30T09:12:59+09:00",
   "message": ""
  }
 }
