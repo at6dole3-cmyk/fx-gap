@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-31T13:17:58+09:00",
- "generated_epoch": 1798690678,
+ "generated_at": "2026-12-31T13:18:15+09:00",
+ "generated_epoch": 1798690695,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -16,8 +16,8 @@
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-31",
-   "quote_time": "13:17:57",
-   "quoted_at": "2026-12-31T13:17:57+09:00",
+   "quote_time": "13:18:14",
+   "quoted_at": "2026-12-31T13:18:14+09:00",
    "api": "GET /forex/v1/rates",
    "message": "매매기준율 1,334.80 · 적용 매수 1,329.50"
   },
@@ -35,7 +35,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
-   "message": "증거금 기준환율 조회 실패(한투 응답 해석 실패(TTTC2101R, HTTP 0)) → 일별 환율 시세"
+   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 일별 환율 시세"
   },
   {
    "id": "kiwoom",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1329.13,
+  "price": 1329.3,
   "prev": 1335.58,
-  "change": -6.45,
-  "pct": -0.48,
+  "change": -6.28,
+  "pct": -0.47,
   "open": 1335.9,
   "high": 1336.3,
   "low": 1328.4,
-  "quote_at": "2026-12-31T13:17:49+09:00",
-  "quote_epoch": 1798690669,
+  "quote_at": "2026-12-31T13:18:11+09:00",
+  "quote_epoch": 1798690691,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-31T13:17:58+09:00",
+  "fetched_at": "2026-12-31T13:18:15+09:00",
   "message": ""
  }
 }
