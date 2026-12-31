@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-31T10:03:57+09:00",
- "generated_epoch": 1798679037,
+ "generated_at": "2026-12-31T10:04:09+09:00",
+ "generated_epoch": 1798679049,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -10,16 +10,16 @@
    "name": "메리츠증권",
    "name_en": "Meritz Securities",
    "supported": true,
-   "status": "ok",
-   "rate": 1333.46,
-   "rate_kind": "applied",
-   "rate_label": "적용환율(매도)",
-   "rate_label_en": "Applied rate",
-   "quote_date": "2026-12-31",
-   "quote_time": "10:03:56",
-   "quoted_at": "2026-12-31T10:03:56+09:00",
-   "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,334.80 · 적용 매수 1,333.46"
+   "status": "error",
+   "rate": null,
+   "rate_kind": null,
+   "rate_label": null,
+   "rate_label_en": null,
+   "quote_date": null,
+   "quote_time": null,
+   "quoted_at": null,
+   "api": "",
+   "message": "메리츠 고시환율 오류 EGW00123 기간이 만료된 token 입니다."
   },
   {
    "id": "kis",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1332.82,
+  "price": 1333.47,
   "prev": 1335.58,
-  "change": -2.76,
-  "pct": -0.21,
+  "change": -2.11,
+  "pct": -0.16,
   "open": 1335.9,
   "high": 1336.3,
   "low": 1331.63,
-  "quote_at": "2026-12-31T10:03:52+09:00",
-  "quote_epoch": 1798679032,
+  "quote_at": "2026-12-31T10:04:03+09:00",
+  "quote_epoch": 1798679043,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-31T10:03:57+09:00",
+  "fetched_at": "2026-12-31T10:04:09+09:00",
   "message": ""
  }
 }
