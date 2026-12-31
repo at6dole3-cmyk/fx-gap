@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-31T19:25:51+09:00",
- "generated_epoch": 1798712751,
+ "generated_at": "2026-12-31T19:26:03+09:00",
+ "generated_epoch": 1798712763,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1332.15,
+   "rate": 1332.25,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-31",
-   "quote_time": "19:25:51",
-   "quoted_at": "2026-12-31T19:25:51+09:00",
+   "quote_time": "19:26:02",
+   "quoted_at": "2026-12-31T19:26:02+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,334.80 · 적용 매수 1,332.15"
+   "message": "매매기준율 1,334.80 · 적용 매수 1,332.25"
   },
   {
    "id": "kis",
@@ -35,7 +35,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
-   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 일별 환율 시세"
+   "message": "증거금 기준환율 조회 실패(한투 응답 해석 실패(TTTC2101R, HTTP 0)) → 일별 환율 시세"
   },
   {
    "id": "kiwoom",
@@ -43,7 +43,7 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1335.09,
+   "rate": 1335.1,
    "rate_kind": "applied",
    "rate_label": "97% 우대 적용환율",
    "rate_label_en": "Applied rate (97% pref.)",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,334.80 · 우대전 1,344.60 · 97% 우대 계산"
+   "message": "기준 1,334.80 · 우대전 1,344.90 · 97% 우대 계산"
   },
   {
    "id": "hana",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1331.36,
+  "price": 1331.44,
   "prev": 1335.58,
-  "change": -4.22,
-  "pct": -0.32,
+  "change": -4.14,
+  "pct": -0.31,
   "open": 1335.9,
   "high": 1336.3,
   "low": 1325.75,
-  "quote_at": "2026-12-31T19:25:47+09:00",
-  "quote_epoch": 1798712747,
+  "quote_at": "2026-12-31T19:25:58+09:00",
+  "quote_epoch": 1798712758,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-31T19:25:51+09:00",
+  "fetched_at": "2026-12-31T19:26:03+09:00",
   "message": ""
  }
 }
