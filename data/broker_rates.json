@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-31T13:41:49+09:00",
- "generated_epoch": 1798692109,
+ "generated_at": "2026-12-31T13:41:59+09:00",
+ "generated_epoch": 1798692119,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1330.25,
+   "rate": 1330.31,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-31",
-   "quote_time": "13:41:49",
-   "quoted_at": "2026-12-31T13:41:49+09:00",
+   "quote_time": "13:41:59",
+   "quoted_at": "2026-12-31T13:41:59+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,334.80 · 적용 매수 1,330.25"
+   "message": "매매기준율 1,334.80 · 적용 매수 1,330.31"
   },
   {
    "id": "kis",
@@ -42,16 +42,16 @@
    "name": "키움증권",
    "name_en": "Kiwoom Securities",
    "supported": true,
-   "status": "ok",
-   "rate": 1335.05,
-   "rate_kind": "applied",
-   "rate_label": "97% 우대 적용환율",
-   "rate_label_en": "Applied rate (97% pref.)",
+   "status": "error",
+   "rate": null,
+   "rate_kind": null,
+   "rate_label": null,
+   "rate_label_en": null,
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,334.80 · 우대전 1,343.20 · 97% 우대 계산"
+   "api": "",
+   "message": "환전 적용환율 조회 실패: 키움 응답 해석 실패(ust31301, HTTP 0) / 기준환율도 실패: 키움 응답 해석 실패(ust21120, HTTP 0)"
   },
   {
    "id": "hana",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1330.06,
+  "price": 1330.05,
   "prev": 1335.58,
-  "change": -5.52,
+  "change": -5.53,
   "pct": -0.41,
   "open": 1335.9,
   "high": 1336.3,
   "low": 1328.4,
-  "quote_at": "2026-12-31T13:41:48+09:00",
-  "quote_epoch": 1798692108,
+  "quote_at": "2026-12-31T13:41:59+09:00",
+  "quote_epoch": 1798692119,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2026-12-31T13:41:49+09:00",
+  "fetched_at": "2026-12-31T13:41:59+09:00",
   "message": ""
  }
 }
