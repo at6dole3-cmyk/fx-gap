@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2026-12-31T22:47:32+09:00",
- "generated_epoch": 1798724852,
+ "generated_at": "2026-12-31T22:47:44+09:00",
+ "generated_epoch": 1798724864,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1330.31,
+   "rate": 1330.25,
    "rate_kind": "applied",
    "rate_label": "적용환율(매도)",
    "rate_label_en": "Applied rate",
    "quote_date": "2026-12-31",
-   "quote_time": "22:47:32",
-   "quoted_at": "2026-12-31T22:47:32+09:00",
+   "quote_time": "22:47:43",
+   "quoted_at": "2026-12-31T22:47:43+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,334.80 · 적용 매수 1,330.31"
+   "message": "매매기준율 1,334.80 · 적용 매수 1,330.25"
   },
   {
    "id": "kis",
@@ -51,7 +51,7 @@
    "quote_time": null,
    "quoted_at": null,
    "api": "ust31301 + ust21120 · /api/us/exchange + /api/us/acnt (exch_tp=1, exrt_tp=0)",
-   "message": "기준 1,334.80 · 우대전 1,342.70 · 97% 우대 계산"
+   "message": "기준 1,334.80 · 우대전 1,342.80 · 97% 우대 계산"
   },
   {
    "id": "hana",
@@ -73,17 +73,17 @@
  "webull": {
   "symbol": "USDKRW",
   "status": "ok",
-  "price": 1329.65,
+  "price": 1329.55,
   "prev": 1335.58,
-  "change": -5.93,
-  "pct": -0.44,
+  "change": -6.03,
+  "pct": -0.45,
   "open": 1335.9,
   "high": 1336.3,
   "low": 1325.75,
-  "quote_at": "2026-12-31T22:47:31+09:00",
-  "quote_epoch": 1798724851,
+  "quote_at": "2026-12-31T22:47:41+09:00",
+  "quote_epoch": 1798724861,
   "maker": "BROKER SEL",
-  "fetched_at": "2026-12-31T22:47:32+09:00",
+  "fetched_at": "2026-12-31T22:47:44+09:00",
   "message": ""
  }
 }
