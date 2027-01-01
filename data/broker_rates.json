@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2027-01-01T10:14:49+09:00",
- "generated_epoch": 1798766089,
+ "generated_at": "2027-01-01T10:15:02+09:00",
+ "generated_epoch": 1798766102,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -43,15 +43,15 @@
    "name_en": "Kiwoom Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1334.8,
-   "rate_kind": "base",
-   "rate_label": "기준환율",
-   "rate_label_en": "Base rate",
+   "rate": 1367.38,
+   "rate_kind": "applied",
+   "rate_label": "환전 적용환율(달러 살 때)",
+   "rate_label_en": "FX applied rate (buy USD)",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "ust21120 · /api/us/acnt (exrt_tp=0)",
-   "message": "환전 적용환율 조회 실패 → 기준환율 사용: 키움 응답 해석 실패(ust31301, HTTP 0)"
+   "api": "ust31301 · /api/us/exchange (exch_tp=1)",
+   "message": "기준환율 조회 실패 → 환전 적용환율 사용: 키움 ust21120 오류 20: [2000](503452:[545]수도결제중입니다 잠시후 다시 조회하십시요.) (가환율)"
   },
   {
    "id": "hana",
@@ -83,7 +83,7 @@
   "quote_at": "2027-01-01T10:06:20+09:00",
   "quote_epoch": 1798765580,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2027-01-01T10:14:49+09:00",
+  "fetched_at": "2027-01-01T10:15:02+09:00",
   "message": ""
  }
 }
