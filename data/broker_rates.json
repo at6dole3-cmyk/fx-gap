@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2027-01-01T16:18:29+09:00",
- "generated_epoch": 1798787909,
+ "generated_at": "2027-01-01T16:18:41+09:00",
+ "generated_epoch": 1798787921,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -80,10 +80,10 @@
   "open": 1330.93,
   "high": 1332.03,
   "low": 1330.59,
-  "quote_at": "2027-01-01T16:18:28+09:00",
-  "quote_epoch": 1798787908,
+  "quote_at": "2027-01-01T16:18:40+09:00",
+  "quote_epoch": 1798787920,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2027-01-01T16:18:29+09:00",
+  "fetched_at": "2027-01-01T16:18:41+09:00",
   "message": ""
  }
 }
