@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2027-01-01T14:46:23+09:00",
- "generated_epoch": 1798782383,
+ "generated_at": "2027-01-01T14:46:42+09:00",
+ "generated_epoch": 1798782402,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -11,15 +11,15 @@
    "name_en": "Meritz Securities",
    "supported": true,
    "status": "ok",
-   "rate": 1327.81,
-   "rate_kind": "applied",
-   "rate_label": "적용환율(매도)",
-   "rate_label_en": "Applied rate",
+   "rate": 1334.8,
+   "rate_kind": "base",
+   "rate_label": "매매기준율",
+   "rate_label_en": "Base rate",
    "quote_date": "2027-01-01",
    "quote_time": "07:40:59",
    "quoted_at": "2027-01-01T07:40:59+09:00",
    "api": "GET /forex/v1/rates",
-   "message": "매매기준율 1,334.80 · 적용 매수 1,327.81"
+   "message": "매매기준율 1,334.80 · 전신환 적용환율 없음 → 매매기준율"
   },
   {
    "id": "kis",
@@ -83,7 +83,7 @@
   "quote_at": "2027-01-01T14:46:21+09:00",
   "quote_epoch": 1798782381,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2027-01-01T14:46:23+09:00",
+  "fetched_at": "2027-01-01T14:46:42+09:00",
   "message": ""
  }
 }
