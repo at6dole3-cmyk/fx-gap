@@ -24,7 +24,7 @@ KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 **8개 은
 | 시장 환율 (USD/JPY/EUR) | Yahoo Finance chart API (`KRW=X`, `JPYKRW=X`, `EURKRW=X`) | 5분마다 수집(시세 자체는 실시간 값) |
 | 은행 고시 | 마이뱅크 `exchange.mibank.me/bank?bank_cd=…` (8개 은행) | 5분마다 수집 |
 | 기준환율(매매기준율) | `(현찰 살 때 + 현찰 팔 때) / 2` — 은행 고시 두 값의 중간값 | 위와 같음 |
-| 증권사 기준환율 (USD) | 미니 PC가 메리츠(`GET /forex/v1/rates` → `deal_stnd_exrt`) · 한국투자(`TTTC2101R` → `bass_exrt`, 실패 시 `FHKST03030100` 원/달러 시세) · 키움(`ust21120` `crnc_rt` 기준환율, 실패 시 `ust31301` 환전 적용환율) · 하나(`POST /v1/overseas/markets/candles/daily` FX `USDKRWSMBS` 일별 종가) Open API 호출 | 미니 PC에서 5분마다 → `broker-data` 브랜치 `data/broker_rates.json` |
+| 증권사 기준환율 (USD) | 미니 PC가 메리츠(`GET /forex/v1/rates` → `deal_stnd_exrt`) · 한국투자(`TTTC2101R` → `bass_exrt`, 실패 시 `TTTC0869R` `usd_frst_bltn_exrt` 미국 최초고시 기준환율, 둘 다 실패 시 `FHKST03030100` 원/달러 시세) · 키움(`ust21120` `crnc_rt` 기준환율, 실패 시 `ust31301` 환전 적용환율) · 하나(`POST /v1/overseas/markets/candles/daily` FX `USDKRWSMBS` 일별 종가) Open API 호출 | 미니 PC에서 5분마다 → `broker-data` 브랜치 `data/broker_rates.json` |
 
 - **브라우저 직접 수집**: 스냅샷이 10분 넘게 오래되면 페이지가 마이뱅크 은행별 고시를 직접 받아온다(마이뱅크는 CORS `*` 허용). 새로고침 버튼을 누르면 즉시 다시 받아온다. 그래서 은행 표는 GitHub 스케줄이 밀려도 계속 최신이다.
 - **시장 시세는 스냅샷에 실린 Yahoo 값**을 쓴다(브라우저에서 Yahoo는 CORS로 막힘). 시세 시각을 카드에 표시하고, 60분 넘게 지난 값이면 표 아래에 `시세 기준·이후 변동 미반영`을 붙인다.

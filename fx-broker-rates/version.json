@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "name": "fx-broker-rates",
-  "version": "2027.01.02.2",
-  "updated_at": "2027-01-02T19:21:50+09:00",
+  "version": "2027.01.02.3",
+  "updated_at": "2027-01-02T19:53:37+09:00",
   "repo": "at6dole3-cmyk/fx-gap",
   "branch": "broker-data",
   "path": "fx-broker-rates/fx_broker_rates.py",
-  "sha256": "a781a6cda9f0baca3bf0117b0143fe609088232a2beaf342227c1a1756bb84c9",
-  "size": 216771,
+  "sha256": "4192461a8d1606b11c68c03ee6dc2ace9fff17d0fc2a6d1d64faf2d7f409f283",
+  "size": 206446,
   "auto_update": {
     "interval_sec": 30,
     "check": "ETag / If-None-Match (304 = unchanged)",
@@ -35,5 +35,5 @@
     ],
     "note": "--loop 실행 중 별도 스레드가 60초마다 scripts/fetch_rates.py와 같은 schema 1의 data/rates.json(시장 3통화+은행 8곳+토스·카뱅)을 만들어 data 브랜치에 올립니다. 변경·지연 시에만 PUT, 409면 sha 재조회 1회 재시도."
   },
-  "notes": "임시 진단 kis_probe 추가: 한투 미검증 FX 엔드포인트 4개(TTTC0869R·CTRP6504R·TTTS3007R·HHDFS76200200) 읽기 전용 조회값을 broker_rates.json 최상위 kis_probe에 기록(60초 캐시·기존 kis 대표값/알림 규칙 무변). 2027.01.02.2: HHDFS76200200 t_rate/p_rate는 0(미제공)도 기록"
+  "notes": "한투 기준환율 2순위로 TTTC0869R(통합증거금 통화별조회 · usd_frst_bltn_exrt=미국 최초고시 기준환율) 승격 — 1순위 TTTC2101R(미국 행 bass_exrt) 실패 시 TTTC0869R(rate_kind base, rate_label '미국 최초고시 기준환율 (TTTC0869R)'), 둘 다 실패 시에만 3순위 FHKST03030100 원/달러 시세. 임시 진단 kis_probe(코드·broker_rates.json 최상위 키·README 설명) 전부 제거."
 }
