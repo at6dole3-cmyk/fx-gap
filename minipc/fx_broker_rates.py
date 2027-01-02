@@ -34,7 +34,9 @@
 증권사별로 읽는 공식 API
   메리츠증권  GET  /forex/v1/rates?stnd_date=YYYYMMDD&crcd=USD   → tltr_aply_slrt (전신환 적용 매도, 없으면 tltr_aply_byrt → deal_stnd_exrt 매매기준율)
   한국투자    GET  /uapi/overseas-stock/v1/trading/foreign-margin  (TTTC2101R) → bass_exrt (기준환율)
-              실패 시 GET /uapi/overseas-price/v1/quotations/inquire-daily-chartprice
+              실패 시 GET /uapi/domestic-stock/v1/trading/intgr-margin (TTTC0869R)
+              → output*.usd_frst_bltn_exrt (미국 최초고시 기준환율)
+              둘 다 실패 시 GET /uapi/overseas-price/v1/quotations/inquire-daily-chartprice
               (FHKST03030100, FID_COND_MRKT_DIV_CODE=X, FID_INPUT_ISCD=FX@KRWKFTC) → 원/달러 시세
   키움증권    POST /api/us/exchange (api-id ust31301, exch_tp=1 환율 조회) → spcl_bf_exrt(우대 전 고시환율, 없으면 aplc_exrt)
               + POST /api/us/acnt (api-id ust21120, exrt_tp=0 기준환율) → result_list[].crnc_rt
@@ -210,22 +212,6 @@ HANA_DEFAULT_BASE = "https://openapi.hanaw.com:18443"
 MERITZ_OK_CODES = {"0000", "0001", "5620", "5762", "5766", "5820", "5822"}
 KIS_TOKEN_DEAD_CODES = ("EGW00121", "EGW00123")
 KIS_TOKEN_RATE_CODES = {"EGW00133", "EGW00134"}
-
-# ---------------------------------------------------------------------------
-# [임시 진단 2027-01-02] 한투 4개 미검증 FX 엔드포인트 읽기 전용 조회(kis_probe)
-#   broker_rates.json 최상위 kis_probe 필드에 환율 숫자·상태·짧은 오류만 싣는다.
-#   기존 kis 대표값·텔레그램 규칙 판정에는 전혀 쓰지 않는다. 60초 캐시 · 엔드포인트별 독립 try/except.
-#   키·시크릿·계좌번호·잔고·보유종목·토큰은 절대 싣지 않는다.
-#   확인이 끝나면 이 블록과 collect() 연결, doc_fingerprint 의 kis_probe 부분만 빼면 된다.
-# ---------------------------------------------------------------------------
-KIS_PROBE_TTL_SEC = 60.0
-KIS_PROBE_ITEM_CD = "QQQ"
-KIS_PROBE_EXCG_CD = "NASD"
-KIS_PROBE_EXCD = "NAS"
-KIS_PROBE_ORD_UNPR = "100.00"
-KIS_PROBE_ENDPOINTS = ("tttc0869r", "ctrp6504r", "ttts3007r", "hhdfs76200200")
-_KIS_PROBE_CACHE: dict[str, Any] = {"key": "", "epoch": 0.0, "result": None}
-_KIS_PROBE_LOCK = threading.Lock()
 
 # data/telegram_rules.json 이 없거나 원격에서 받지 못했을 때의 기본 알림 규칙
 DEFAULT_RULES: dict[str, Any] = {
@@ -721,100 +707,16 @@ def _iso(date_s: str | None, time_s: str | None) -> str | None:
     return None
 
 
-# --- kis_probe 도우미(임시 진단) ---------------------------------------------
-def _probe_num(v: Any) -> float | None:
-    """환율 숫자만 통과(양수 유한값). 4자리 반올림."""
-    if isinstance(v, bool) or v is None:
-        return None
-    try:
-        f = float(str(v).replace(",", "").strip())
-    except (TypeError, ValueError):
-        return None
-    if f != f or f <= 0 or f == float("inf"):
-        return None
-    return round(f, 4)
-
-
-def _probe_rate_any(v: Any) -> float | None:
-    """0 도 통과(장 마감·미제공 시 0을 돌려주는 t_rate/p_rate 용)."""
-    if isinstance(v, bool) or v is None:
-        return None
-    try:
-        f = float(str(v).replace(",", "").strip())
-    except (TypeError, ValueError):
-        return None
-    if f != f or f < 0 or f == float("inf"):
-        return None
-    return round(f, 4)
-
-
-def _probe_iter_rows(*objs: Any):
-    """output/output1~3 처럼 dict 또는 dict 목록을 순서대로 펼친다."""
-    for obj in objs:
+def _iter_output_rows(data: Mapping[str, Any]):
+    """응답의 output/output1~3 을 dict 목록으로 펼친다(한투 TTTC0869R 최초고시환율 추출용)."""
+    for section in ("output", "output1", "output2", "output3"):
+        obj = data.get(section)
         if isinstance(obj, Mapping):
             yield obj
         elif isinstance(obj, list):
             for it in obj:
                 if isinstance(it, Mapping):
                     yield it
-
-
-def _probe_find_first(data: Mapping[str, Any], key: str) -> float | None:
-    """응답의 output/output1~3 에서 key 필드의 첫 양수 환율을 찾는다."""
-    for section in ("output", "output1", "output2", "output3"):
-        for row in _probe_iter_rows(data.get(section)):
-            val = _probe_num(row.get(key))
-            if val is not None:
-                return val
-    return None
-
-
-def _probe_rate_fields(obj: Any, limit: int = 12) -> dict[str, float]:
-    """이름에 exrt·rate 가 들어간 양수 환율 필드만 뽑는다(잔고·금액 필드는 제외)."""
-    out: dict[str, float] = {}
-    for row in _probe_iter_rows(obj):
-        for k, v in row.items():
-            lk = str(k).lower()
-            if "exrt" not in lk and "rate" not in lk:
-                continue
-            val = _probe_num(v)
-            if val is not None and str(k) not in out:
-                out[str(k)] = val
-                if len(out) >= limit:
-                    return out
-    return out
-
-
-def _probe_sanitize(msg: Any, cfg: Mapping[str, str]) -> str:
-    """오류 문구에서 키·시크릿·계좌번호로 보이는 값을 지우고 짧게 자른다."""
-    text = str(msg or "").strip()
-    for k in ("KIS_APP_KEY", "KIS_APP_SECRET", "KIS_CANO"):
-        secret = str(cfg.get(k) or "").strip()
-        if secret and len(secret) >= 4:
-            text = text.replace(secret, "***")
-    text = re.sub(r"\d{6,}", "****", text)
-    text = re.sub(r"\s+", " ", text)
-    return text[:140]
-
-
-def _kis_probe_signature(probe: Mapping[str, Any]) -> dict[str, Any]:
-    """kis_probe 지문용 — 환율 숫자·상태만 반영(조회 시각·오류 문구 변화는 푸시하지 않음)."""
-    sig: dict[str, Any] = {"status": probe.get("status")}
-    for name in KIS_PROBE_ENDPOINTS:
-        e = probe.get(name)
-        if not isinstance(e, Mapping):
-            continue
-        item: dict[str, Any] = {"status": e.get("status")}
-        for k, v in e.items():
-            if k in ("status", "error"):
-                continue
-            if isinstance(v, (int, float)) and not isinstance(v, bool):
-                item[str(k)] = round(float(v), 4)
-            elif isinstance(v, Mapping):
-                item[str(k)] = {str(kk): round(float(vv), 4) for kk, vv in v.items()
-                                if isinstance(vv, (int, float)) and not isinstance(vv, bool)}
-        sig[name] = item
-    return sig
 
 
 def _base_entry(bid: str, status: str, **kw: Any) -> dict[str, Any]:
@@ -1091,7 +993,31 @@ class BrokerFetcher:
         except FetchError as exc:
             first_err = str(exc)
 
-        # 2순위: 해외주식 종목/지수/환율 기간별시세(FHKST03030100) — 원/달러 시세
+        # 2순위: 통합증거금 통화별조회(TTTC0869R) — '미국 최초고시환율(usd_frst_bltn_exrt)'.
+        #   TTTC2101R 응답에 미국(USD) 행이 없을 때 한투가 고시하는 미국 최초고시 기준환율을 쓴다.
+        #   응답에는 잔고·계좌 정보가 함께 오지만 이 값 하나만 읽고 그대로 버린다(JSON·로그에 남기지 않음).
+        try:
+            data = self._kis_get(base, "/uapi/domestic-stock/v1/trading/intgr-margin",
+                                 "TTTC0869R",
+                                 {"CANO": cano, "ACNT_PRDT_CD": prdt,
+                                  "CMA_EVLU_AMT_ICLD_YN": "N",
+                                  "WCRC_FRCR_DVSN_CD": "01",
+                                  "FWEX_CTRT_FRCR_DVSN_CD": "01"})
+            rate = next((v for v in (_num(r.get("usd_frst_bltn_exrt"))
+                                     for r in _iter_output_rows(data)) if v > 0), 0.0)
+            if rate > 0:
+                return _base_entry(
+                    bid, "ok", rate=round(rate, 4), rate_kind="base",
+                    rate_label="미국 최초고시 기준환율 (TTTC0869R)",
+                    rate_label_en="US first-notice base rate (TTTC0869R)",
+                    api="TTTC0869R · /uapi/domestic-stock/v1/trading/intgr-margin",
+                    message=f"증거금 기준환율 조회 실패({first_err[:60]}) → 미국 최초고시환율(usd_frst_bltn_exrt)",
+                )
+            second_err = "미국 최초고시환율(usd_frst_bltn_exrt) 없음"
+        except FetchError as exc:
+            second_err = str(exc)
+
+        # 3순위: 해외주식 종목/지수/환율 기간별시세(FHKST03030100) — 원/달러 시세
         try:
             today = self.now().strftime("%Y%m%d")
             data = self._kis_get(base, "/uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
@@ -1110,142 +1036,13 @@ class BrokerFetcher:
                     bid, "ok", rate=round(rate, 4), rate_kind="quote",
                     rate_label="원/달러 시세", rate_label_en="USD-KRW quote",
                     api="FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
-                    message=f"증거금 기준환율 조회 실패({first_err[:60]}) → 일별 환율 시세",
+                    message=(f"증거금 기준환율 조회 실패({first_err[:50]}) · "
+                             f"최초고시환율 조회 실패({second_err[:50]}) → 일별 환율 시세"),
                 )
             raise FetchError("한투 환율 시세 0")
         except FetchError as exc:
-            raise FetchError(f"{first_err[:90]} / 대체 시세도 실패: {exc}"[:200])
-
-    # -- 한투 4개 미검증 FX 엔드포인트 임시 진단(kis_probe · 읽기 전용) ------------
-    def _kis_probe_call(self, base: str, path: str, tr_id: str, params: Mapping[str, Any],
-                        extract: Callable[[Mapping[str, Any]], dict[str, Any]]) -> dict[str, Any]:
-        """엔드포인트 1개 조회 → 환율 숫자·상태만 담은 짧은 항목. 실패도 예외 없이 항목으로."""
-        try:
-            data = self._kis_get(base, path, tr_id, params)
-        except FetchError as exc:
-            return {"status": "error", "error": _probe_sanitize(exc, self.cfg)}
-        except Exception as exc:  # noqa: BLE001 - 진단 한 곳 실패가 나머지·본 루프를 막지 않는다
-            return {"status": "error",
-                    "error": _probe_sanitize(f"{type(exc).__name__}: {exc}", self.cfg)}
-        try:
-            entry = extract(data)
-        except Exception as exc:  # noqa: BLE001
-            return {"status": "error",
-                    "error": _probe_sanitize(f"해석 오류 {type(exc).__name__}: {exc}", self.cfg)}
-        if entry.get("status") != "ok":
-            entry["status"] = "error"
-            entry["error"] = _probe_sanitize(entry.get("error") or "환율 필드 없음", self.cfg)
-        else:
-            entry.pop("error", None)
-        return entry
-
-    def _kis_probe_run(self, base: str, cano: str, prdt: str, at: str) -> dict[str, Any]:
-        """4개 엔드포인트를 동시에 조회해 kis_probe 문서를 만든다(각각 독립 try/except)."""
-        def ex_0869(d: Mapping[str, Any]) -> dict[str, Any]:
-            v = _probe_find_first(d, "usd_frst_bltn_exrt")
-            if v is None:
-                return {"status": "error", "error": "usd_frst_bltn_exrt 없음"}
-            return {"status": "ok", "usd_frst_bltn_exrt": v}
-
-        def ex_6504(d: Mapping[str, Any]) -> dict[str, Any]:
-            rows = list(_probe_iter_rows(d.get("output2")))
-            row = next((r for r in rows
-                        if str(r.get("crcy_cd") or "").upper() == "USD"), None)
-            if row is None and rows:
-                row = rows[0]
-            v = _probe_num(row.get("frst_bltn_exrt")) if row else None
-            entry: dict[str, Any] = ({"status": "ok", "frst_bltn_exrt": v} if v is not None
-                                     else {"status": "error", "error": "output2 frst_bltn_exrt 없음"})
-            o3 = _probe_rate_fields(d.get("output3"))
-            if o3:
-                entry["output3_rates"] = o3
-            return entry
-
-        def ex_3007(d: Mapping[str, Any]) -> dict[str, Any]:
-            v = _probe_find_first(d, "exrt")
-            if v is None:
-                return {"status": "error", "error": "output exrt 없음"}
-            return {"status": "ok", "exrt": v}
-
-        def ex_2002(d: Mapping[str, Any]) -> dict[str, Any]:
-            rows = list(_probe_iter_rows(d.get("output"), d.get("output1")))
-            entry: dict[str, Any] = {"status": "ok"}
-            found = False
-            for key in ("t_rate", "p_rate"):
-                for row in rows:
-                    if key in row:
-                        val = _probe_rate_any(row.get(key))
-                        if val is not None:
-                            entry[key] = val
-                            found = True
-                        break
-            if not found:
-                return {"status": "error", "error": "output t_rate/p_rate 없음"}
-            return entry
-
-        jobs: dict[str, tuple[str, str, dict[str, Any], Callable[[Mapping[str, Any]], dict[str, Any]]]] = {
-            "tttc0869r": ("/uapi/domestic-stock/v1/trading/intgr-margin", "TTTC0869R", {
-                "CANO": cano, "ACNT_PRDT_CD": prdt, "CMA_EVLU_AMT_ICLD_YN": "N",
-                "WCRC_FRCR_DVSN_CD": "01", "FWEX_CTRT_FRCR_DVSN_CD": "01"}, ex_0869),
-            "ctrp6504r": ("/uapi/overseas-stock/v1/trading/inquire-present-balance", "CTRP6504R", {
-                "CANO": cano, "ACNT_PRDT_CD": prdt, "WCRC_FRCR_DVSN_CD": "01",
-                "NATN_CD": "840", "TR_MKET_CD": "01", "INQR_DVSN_CD": "00"}, ex_6504),
-            "ttts3007r": ("/uapi/overseas-stock/v1/trading/inquire-psamount", "TTTS3007R", {
-                "CANO": cano, "ACNT_PRDT_CD": prdt, "OVRS_EXCG_CD": KIS_PROBE_EXCG_CD,
-                "OVRS_ORD_UNPR": KIS_PROBE_ORD_UNPR, "ITEM_CD": KIS_PROBE_ITEM_CD}, ex_3007),
-            "hhdfs76200200": ("/uapi/overseas-price/v1/quotations/price-detail", "HHDFS76200200", {
-                "AUTH": "", "EXCD": KIS_PROBE_EXCD, "SYMB": KIS_PROBE_ITEM_CD}, ex_2002),
-        }
-        results: dict[str, dict[str, Any]] = {}
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            futures = {
-                name: pool.submit(self._kis_probe_call, base, path, tr_id, params, extract)
-                for name, (path, tr_id, params, extract) in jobs.items()
-            }
-            for name in KIS_PROBE_ENDPOINTS:
-                fut = futures.get(name)
-                try:
-                    results[name] = (fut.result() if fut is not None
-                                     else {"status": "error", "error": "요청 없음"})
-                except Exception as exc:  # noqa: BLE001
-                    results[name] = {"status": "error",
-                                     "error": _probe_sanitize(f"{type(exc).__name__}: {exc}", self.cfg)}
-        ok_count = sum(1 for name in KIS_PROBE_ENDPOINTS
-                       if results.get(name, {}).get("status") == "ok")
-        status = ("ok" if ok_count == len(KIS_PROBE_ENDPOINTS)
-                  else ("partial" if ok_count else "error"))
-        doc_out: dict[str, Any] = {"status": status, "at": at, "ttl_sec": int(KIS_PROBE_TTL_SEC)}
-        for name in KIS_PROBE_ENDPOINTS:
-            doc_out[name] = results.get(name) or {"status": "error", "error": "응답 없음"}
-        return doc_out
-
-    def kis_probe(self, now_epoch: float | None = None, force: bool = False) -> dict[str, Any]:
-        """한투 4개 미검증 FX 엔드포인트 참고값(60초 캐시 · 읽기 전용 · 실패해도 예외 없음)."""
-        now_dt = self.now()
-        at = now_dt.isoformat(timespec="seconds")
-        key = self.cfg.get("KIS_APP_KEY", "")
-        secret = self.cfg.get("KIS_APP_SECRET", "")
-        cano = self.cfg.get("KIS_CANO", "")
-        if not (key and secret and cano):
-            return {"status": "no_key", "at": at}
-        base = self._kis_base()
-        prdt = (self.cfg.get("KIS_ACNT_PRDT_CD") or "01").strip()
-        epoch = float(now_epoch) if now_epoch is not None else float(now_dt.timestamp())
-        cache_key = "|".join((base, cano, prdt,
-                              hashlib.sha1((key + "\n" + secret).encode("utf-8")).hexdigest()[:10]))
-        with _KIS_PROBE_LOCK:
-            cached = _KIS_PROBE_CACHE.get("result")
-            age = epoch - float(_KIS_PROBE_CACHE.get("epoch") or 0.0)
-            if (not force and isinstance(cached, Mapping)
-                    and _KIS_PROBE_CACHE.get("key") == cache_key
-                    and 0.0 <= age < KIS_PROBE_TTL_SEC):
-                return copy.deepcopy(dict(cached))
-        result = self._kis_probe_run(base, cano, prdt, at)
-        with _KIS_PROBE_LOCK:
-            _KIS_PROBE_CACHE["key"] = cache_key
-            _KIS_PROBE_CACHE["epoch"] = epoch
-            _KIS_PROBE_CACHE["result"] = copy.deepcopy(result)
-        return result
+            raise FetchError(f"{first_err[:80]} / 최초고시환율({second_err[:60]}) / "
+                             f"대체 시세도 실패: {exc}"[:240])
 
     # -- 키움증권 ---------------------------------------------------------------
     def _kiwoom_base(self) -> str:
@@ -1668,12 +1465,6 @@ def collect(cfg: Mapping[str, str], transport: Transport = http,
         for bid, fn in calls:
             entries.append(_fetch_entry_safe(bid, fn))
         webull = fetch_webull_quote(transport, stamp)
-    # [임시 진단] 한투 4개 엔드포인트 참고값 — 실패해도 본 수집·푸시·알림은 그대로
-    try:
-        kis_probe = fetcher.kis_probe(now_epoch=float(now.timestamp()))
-    except Exception as exc:  # noqa: BLE001
-        kis_probe = {"status": "error", "at": stamp,
-                     "error": _probe_sanitize(f"{type(exc).__name__}: {exc}", cfg)}
     return {
         "schema": 1,
         "generated_at": stamp,
@@ -1682,7 +1473,6 @@ def collect(cfg: Mapping[str, str], transport: Transport = http,
         "currency": "USD",
         "brokers": entries,
         "webull": webull,
-        "kis_probe": kis_probe,
     }
 
 
@@ -1788,10 +1578,6 @@ def doc_fingerprint(doc: Mapping[str, Any]) -> str:
             "webull", w.get("status"),
             w.get("price"), w.get("change"), w.get("quote_at"),
         ])
-    p = doc.get("kis_probe")
-    if isinstance(p, Mapping):
-        # [임시 진단] kis_probe 환율 숫자·상태가 바뀌면 푸시되도록 지문에 포함(시각·오류 문구는 제외)
-        items.append(["kis_probe", _kis_probe_signature(p)])
     blob = json.dumps(items, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha1(blob.encode("utf-8")).hexdigest()
 

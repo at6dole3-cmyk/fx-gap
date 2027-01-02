@@ -28,7 +28,7 @@ KEB하나·국민·기업·우리·신한·NH농협·부산·SC제일 **8개 은
 | 토스·카뱅 달러 환율 | 텔레그램 공개 미리보기 `https://t.me/s/toss_and_kakaobank` HTML 파싱 | 프록시 5초(light) / 스냅샷 Actions 수집 |
 | 은행 고시 | 마이뱅크 `exchange.mibank.me/bank?bank_cd=…` (8개 은행) | 프록시는 5분 캐시, 브라우저 직접 수집, Actions 수집 |
 | 기준환율(매매기준율) | `(현찰 살 때 + 현찰 팔 때) / 2` — 은행 고시 두 값의 중간값 | 위와 같음 |
-| 증권사 기준환율 (USD) | 미니 PC가 메리츠(`GET /forex/v1/rates` → `deal_stnd_exrt`) · 한국투자(`TTTC2101R` → `bass_exrt`, 실패 시 `FHKST03030100` 원/달러 시세) · 키움(`ust21120` `crnc_rt` 기준환율, 실패 시 `ust31301` 환전 적용환율) · 하나(`POST /v1/overseas/markets/candles/daily` FX `USDKRWSMBS` 일별 종가) Open API 호출 | 미니 PC에서 5분마다 → `broker-data` 브랜치 `data/broker_rates.json` |
+| 증권사 기준환율 (USD) | 미니 PC가 메리츠(`GET /forex/v1/rates` → `deal_stnd_exrt`) · 한국투자(`TTTC2101R` → `bass_exrt`, 실패 시 `TTTC0869R` `usd_frst_bltn_exrt` 미국 최초고시 기준환율, 둘 다 실패 시 `FHKST03030100` 원/달러 시세) · 키움(`ust21120` `crnc_rt` 기준환율, 실패 시 `ust31301` 환전 적용환율) · 하나(`POST /v1/overseas/markets/candles/daily` FX `USDKRWSMBS` 일별 종가) Open API 호출 | 미니 PC에서 5분마다 → `broker-data` 브랜치 `data/broker_rates.json` |
 | 위불(Webull) 달러 환율 | 미니 PC가 Webull 공개 시세 API `https://quotes-gw.webullfintech.com/api/bgw/quote/realtime?ids=913344371&includeSecu=1&includeQuote=1&more=1` (`USDKRW`, Refinitiv GFX) 호출 → `broker-data` 브랜치 `data/broker_rates.json` 의 `webull` 필드 | 미니 PC 3초 주기·변동 시 푸시(최소 10초) → 화면은 5초마다 그 파일 확인. 실패 시 5→10→20→40→60초 백오프 |
 
 - **브라우저 직접 수집**: 스냅샷이 10분 넘게 오래되면 페이지가 마이뱅크 은행별 고시를 직접 받아온다(마이뱅크는 CORS `*` 허용). 새로고침 버튼을 누르면 즉시 다시 받아온다. 그래서 은행 표는 GitHub 스케줄이 밀려도 계속 최신이다.

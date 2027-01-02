@@ -35,7 +35,7 @@
 | 증권사 | 1순위 (기준환율) | 실패 시 대체 | 환경변수 |
 |---|---|---|---|
 | 메리츠증권 | `GET /forex/v1/rates?stnd_date=YYYYMMDD&crcd=USD` → `deal_stnd_exrt` (매매기준율). 자료 없음(5820)이면 최대 8일 전까지 | — | `MERITZ_APP_KEY` `MERITZ_APP_SECRET` (`MERITZ_MAC_ADDRESS` 선택) |
-| 한국투자증권 | `GET /uapi/overseas-stock/v1/trading/foreign-margin` (TTTC2101R) → 미국 행 `bass_exrt` (기준환율) | `GET /uapi/overseas-price/v1/quotations/inquire-daily-chartprice` (FHKST03030100, `FID_COND_MRKT_DIV_CODE=X`, `FX@KRWKFTC`) → `ovrs_nmix_prpr` (원/달러 시세) | `KIS_APP_KEY` `KIS_APP_SECRET` `KIS_CANO` (`KIS_ACNT_PRDT_CD`, 기본 01) |
+| 한국투자증권 | `GET /uapi/overseas-stock/v1/trading/foreign-margin` (TTTC2101R) → 미국 행 `bass_exrt` (기준환율) | **2순위**: `GET /uapi/domestic-stock/v1/trading/intgr-margin` (TTTC0869R, `CMA_EVLU_AMT_ICLD_YN=N`, `WCRC_FRCR_DVSN_CD=01`, `FWEX_CTRT_FRCR_DVSN_CD=01`) → `usd_frst_bltn_exrt` (미국 최초고시 기준환율 · `rate_kind` `base`, `rate_label` "미국 최초고시 기준환율 (TTTC0869R)"). **3순위**(둘 다 실패 시): `GET /uapi/overseas-price/v1/quotations/inquire-daily-chartprice` (FHKST03030100, `FID_COND_MRKT_DIV_CODE=X`, `FX@KRWKFTC`) → `ovrs_nmix_prpr` (원/달러 시세) | `KIS_APP_KEY` `KIS_APP_SECRET` `KIS_CANO` (`KIS_ACNT_PRDT_CD`, 기본 01) |
 | 키움증권 | `POST /api/us/acnt` api-id `ust21120` (`exrt_tp=0` 기준환율) → `result_list[].crnc_rt` | `POST /api/us/exchange` api-id `ust31301` (`exch_tp=1` 환율 조회) → `spcl_bf_exrt`/`aplc_exrt` (환전 적용환율 · 달러 살 때) | `KIWOOM_APP_KEY` `KIWOOM_APP_SECRET` |
 | 하나증권 | `POST /v1/overseas/markets/candles/daily` (`symbol_type=FX`, `symbol=USDKRWSMBS`) → 최신 `close_price` (원/달러 일별 종가) | `POST /v1/domestic/markets/fx-rates/daily` → `fx_rates[0].exchange_rate` | `HANA_APP_KEY` `HANA_APP_SECRET` (또는 `HANA_CLIENT_ID` `HANA_CLIENT_SECRET`) |
 | 카카오뱅크·토스 | `GET https://t.me/s/toss_and_kakaobank` 최신 글 파싱 (`토스 …`, `카뱅 …`), 갭 20원 초과 글은 제외 | 12초 캐시 유지 | — |
@@ -211,7 +211,6 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
 - `status`: `ok` | `no_key`(그 증권사 키 없음) | `error`(조회 실패, `message` 에 사유)
 - `rate_kind`: `base`(기준환율) | `applied`(환전 적용환율) | `quote`(환율 시세) | `daily`(일별 환율)
 - 카뱅·토스 값은 웹앱 푸시 JSON 에 넣지 않고 텔레그램 규칙 판정에만 쓴다.
-- `kis_probe`(2027-01-02 임시 진단): 한투 미검증 FX 엔드포인트 4개(`tttc0869r` TTTC0869R · `ctrp6504r` CTRP6504R · `ttts3007r` TTTS3007R · `hhdfs76200200` HHDFS76200200)를 60초 캐시로 읽기 전용 조회한 참고값. 각 항목은 `status` 와 환율 숫자만 담고, 실패 시 짧은 `error`. 기존 `kis` 대표값·텔레그램 규칙에는 쓰지 않으며 확인이 끝나면 제거한다. 키·계좌번호·잔고·보유종목은 싣지 않는다.
 
 ## 문제 해결
 
