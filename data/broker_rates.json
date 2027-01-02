@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2027-01-02T19:20:11+09:00",
- "generated_epoch": 1798885211,
+ "generated_at": "2027-01-02T19:54:15+09:00",
+ "generated_epoch": 1798887255,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -27,15 +27,15 @@
    "name_en": "Korea Investment (KIS)",
    "supported": true,
    "status": "ok",
-   "rate": 1327.4,
-   "rate_kind": "quote",
-   "rate_label": "원/달러 시세",
-   "rate_label_en": "USD-KRW quote",
+   "rate": 1334.8,
+   "rate_kind": "base",
+   "rate_label": "미국 최초고시 기준환율 (TTTC0869R)",
+   "rate_label_en": "US first-notice base rate (TTTC0869R)",
    "quote_date": null,
    "quote_time": null,
    "quoted_at": null,
-   "api": "FHKST03030100 · /uapi/overseas-price/v1/quotations/inquire-daily-chartprice",
-   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 일별 환율 시세"
+   "api": "TTTC0869R · /uapi/domestic-stock/v1/trading/intgr-margin",
+   "message": "증거금 기준환율 조회 실패(미국 기준환율 행 없음) → 미국 최초고시환율(usd_frst_bltn_exrt)"
   },
   {
    "id": "kiwoom",
@@ -83,28 +83,7 @@
   "quote_at": "2027-01-02T07:00:00+09:00",
   "quote_epoch": 1798840800,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2027-01-02T19:20:11+09:00",
+  "fetched_at": "2027-01-02T19:54:15+09:00",
   "message": ""
- },
- "kis_probe": {
-  "status": "ok",
-  "at": "2027-01-02T19:20:11+09:00",
-  "ttl_sec": 60,
-  "tttc0869r": {
-   "status": "ok",
-   "usd_frst_bltn_exrt": 1334.8
-  },
-  "ctrp6504r": {
-   "status": "ok",
-   "frst_bltn_exrt": 1334.8
-  },
-  "ttts3007r": {
-   "status": "ok",
-   "exrt": 1334.8
-  },
-  "hhdfs76200200": {
-   "status": "ok",
-   "t_rate": 1328.3
-  }
  }
 }
