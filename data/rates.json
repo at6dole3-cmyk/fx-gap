@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2027-01-02T00:54:39+09:00",
- "generated_epoch": 1798818879,
+ "generated_at": "2027-01-02T11:37:22+09:00",
+ "generated_epoch": 1798857442,
  "market_source": "Yahoo Finance",
  "bank_source": "마이뱅크 은행 고시(exchange.mibank.me)",
  "currencies": [
@@ -62,24 +62,24 @@
    "quoted_at": "2026-12-31T21:19:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1334.0,
-    "buy": 1357.34,
-    "sell": 1310.66,
-    "send": 1347.0
+    "base": 1335.0,
+    "buy": 1358.36,
+    "sell": 1311.64,
+    "send": 1348.0
    },
    "JPY": {
     "unit": 100,
-    "base": 818.51,
-    "buy": 832.83,
-    "sell": 804.19,
-    "send": 826.53
+    "base": 819.12,
+    "buy": 833.45,
+    "sell": 804.79,
+    "send": 827.14
    },
    "EUR": {
     "unit": 1,
-    "base": 1406.17,
-    "buy": 1434.15,
-    "sell": 1378.19,
-    "send": 1420.23
+    "base": 1407.22,
+    "buy": 1435.22,
+    "sell": 1379.22,
+    "send": 1421.29
    }
   },
   {
@@ -283,8 +283,8 @@
   "source": "텔레그램 공개 채널 @toss_and_kakaobank (토스/카뱅)",
   "channel_url": "https://t.me/toss_and_kakaobank",
   "page_url": "https://t.me/s/toss_and_kakaobank",
-  "fetched_at": "2027-01-02T00:54:52+09:00",
-  "fetched_epoch": 1798818892,
+  "fetched_at": "2027-01-02T11:37:36+09:00",
+  "fetched_epoch": 1798857456,
   "latest": {
    "post_id": 111120,
    "url": "https://t.me/toss_and_kakaobank/111120",
