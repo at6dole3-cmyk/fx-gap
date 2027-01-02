@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2027-01-02T11:37:22+09:00",
- "generated_epoch": 1798857442,
+ "generated_at": "2027-01-02T18:36:47+09:00",
+ "generated_epoch": 1798882607,
  "market_source": "Yahoo Finance",
  "bank_source": "마이뱅크 은행 고시(exchange.mibank.me)",
  "currencies": [
@@ -19,10 +19,10 @@
    "prev": 1330.3,
    "change": -3.5,
    "pct": -0.2631,
-   "day_high": 1331.4,
+   "day_high": 1326.8,
    "day_low": 1326.8,
-   "quote_epoch": 1798799420,
-   "quote_time": "2027-01-01T19:30:20+09:00"
+   "quote_epoch": 1798860632,
+   "quote_time": "2027-01-02T12:30:32+09:00"
   },
   "JPY": {
    "code": "JPY",
@@ -62,24 +62,24 @@
    "quoted_at": "2026-12-31T21:19:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1335.0,
-    "buy": 1358.36,
-    "sell": 1311.64,
-    "send": 1348.0
+    "base": 1336.0,
+    "buy": 1359.38,
+    "sell": 1312.62,
+    "send": 1349.0
    },
    "JPY": {
     "unit": 100,
-    "base": 819.12,
-    "buy": 833.45,
-    "sell": 804.79,
-    "send": 827.14
+    "base": 819.73,
+    "buy": 834.07,
+    "sell": 805.39,
+    "send": 827.76
    },
    "EUR": {
     "unit": 1,
-    "base": 1407.22,
-    "buy": 1435.22,
-    "sell": 1379.22,
-    "send": 1421.29
+    "base": 1408.28,
+    "buy": 1436.3,
+    "sell": 1380.26,
+    "send": 1422.36
    }
   },
   {
@@ -174,24 +174,24 @@
    "quoted_at": "2026-12-31T23:59:00+09:00",
    "USD": {
     "unit": 1,
-    "base": 1335.0,
-    "buy": 1358.36,
-    "sell": 1311.64,
-    "send": 1347.8
+    "base": 1337.0,
+    "buy": 1360.39,
+    "sell": 1313.61,
+    "send": 1349.8
    },
    "JPY": {
     "unit": 100,
-    "base": 819.11,
-    "buy": 833.44,
-    "sell": 804.78,
-    "send": 826.97
+    "base": 820.34,
+    "buy": 834.69,
+    "sell": 805.99,
+    "send": 828.21
    },
    "EUR": {
     "unit": 1,
-    "base": 1407.22,
-    "buy": 1435.08,
-    "sell": 1379.36,
-    "send": 1421.01
+    "base": 1409.33,
+    "buy": 1437.23,
+    "sell": 1381.43,
+    "send": 1423.14
    }
   },
   {
@@ -283,8 +283,8 @@
   "source": "텔레그램 공개 채널 @toss_and_kakaobank (토스/카뱅)",
   "channel_url": "https://t.me/toss_and_kakaobank",
   "page_url": "https://t.me/s/toss_and_kakaobank",
-  "fetched_at": "2027-01-02T11:37:36+09:00",
-  "fetched_epoch": 1798857456,
+  "fetched_at": "2027-01-02T18:37:00+09:00",
+  "fetched_epoch": 1798882620,
   "latest": {
    "post_id": 111120,
    "url": "https://t.me/toss_and_kakaobank/111120",
