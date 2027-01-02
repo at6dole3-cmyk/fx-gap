@@ -735,6 +735,19 @@ def _probe_num(v: Any) -> float | None:
     return round(f, 4)
 
 
+def _probe_rate_any(v: Any) -> float | None:
+    """0 도 통과(장 마감·미제공 시 0을 돌려주는 t_rate/p_rate 용)."""
+    if isinstance(v, bool) or v is None:
+        return None
+    try:
+        f = float(str(v).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return None
+    if f != f or f < 0 or f == float("inf"):
+        return None
+    return round(f, 4)
+
+
 def _probe_iter_rows(*objs: Any):
     """output/output1~3 처럼 dict 또는 dict 목록을 순서대로 펼친다."""
     for obj in objs:
@@ -1155,15 +1168,19 @@ class BrokerFetcher:
             return {"status": "ok", "exrt": v}
 
         def ex_2002(d: Mapping[str, Any]) -> dict[str, Any]:
-            t = _probe_find_first(d, "t_rate")
-            p = _probe_find_first(d, "p_rate")
-            if t is None and p is None:
-                return {"status": "error", "error": "output t_rate/p_rate 없음"}
+            rows = list(_probe_iter_rows(d.get("output"), d.get("output1")))
             entry: dict[str, Any] = {"status": "ok"}
-            if t is not None:
-                entry["t_rate"] = t
-            if p is not None:
-                entry["p_rate"] = p
+            found = False
+            for key in ("t_rate", "p_rate"):
+                for row in rows:
+                    if key in row:
+                        val = _probe_rate_any(row.get(key))
+                        if val is not None:
+                            entry[key] = val
+                            found = True
+                        break
+            if not found:
+                return {"status": "error", "error": "output t_rate/p_rate 없음"}
             return entry
 
         jobs: dict[str, tuple[str, str, dict[str, Any], Callable[[Mapping[str, Any]], dict[str, Any]]]] = {
