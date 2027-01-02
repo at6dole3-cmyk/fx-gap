@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "generated_at": "2027-01-02T18:20:47+09:00",
- "generated_epoch": 1798881647,
+ "generated_at": "2027-01-02T19:20:11+09:00",
+ "generated_epoch": 1798885211,
  "source": "미니 PC · 증권사 Open API",
  "currency": "USD",
  "brokers": [
@@ -83,7 +83,28 @@
   "quote_at": "2027-01-02T07:00:00+09:00",
   "quote_epoch": 1798840800,
   "maker": "REFINITIV GFX",
-  "fetched_at": "2027-01-02T18:20:47+09:00",
+  "fetched_at": "2027-01-02T19:20:11+09:00",
   "message": ""
+ },
+ "kis_probe": {
+  "status": "ok",
+  "at": "2027-01-02T19:20:11+09:00",
+  "ttl_sec": 60,
+  "tttc0869r": {
+   "status": "ok",
+   "usd_frst_bltn_exrt": 1334.8
+  },
+  "ctrp6504r": {
+   "status": "ok",
+   "frst_bltn_exrt": 1334.8
+  },
+  "ttts3007r": {
+   "status": "ok",
+   "exrt": 1334.8
+  },
+  "hhdfs76200200": {
+   "status": "ok",
+   "t_rate": 1328.3
+  }
  }
 }
