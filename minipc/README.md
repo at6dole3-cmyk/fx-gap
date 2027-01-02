@@ -211,6 +211,7 @@ GitHub `at6dole3-cmyk/fx-gap` **branch `broker-data`**, 경로 **`data/telegram_
 - `status`: `ok` | `no_key`(그 증권사 키 없음) | `error`(조회 실패, `message` 에 사유)
 - `rate_kind`: `base`(기준환율) | `applied`(환전 적용환율) | `quote`(환율 시세) | `daily`(일별 환율)
 - 카뱅·토스 값은 웹앱 푸시 JSON 에 넣지 않고 텔레그램 규칙 판정에만 쓴다.
+- `kis_probe`(2027-01-02 임시 진단): 한투 미검증 FX 엔드포인트 4개(`tttc0869r` TTTC0869R · `ctrp6504r` CTRP6504R · `ttts3007r` TTTS3007R · `hhdfs76200200` HHDFS76200200)를 60초 캐시로 읽기 전용 조회한 참고값. 각 항목은 `status` 와 환율 숫자만 담고, 실패 시 짧은 `error`. 기존 `kis` 대표값·텔레그램 규칙에는 쓰지 않으며 확인이 끝나면 제거한다. 키·계좌번호·잔고·보유종목은 싣지 않는다.
 
 ## 문제 해결
 

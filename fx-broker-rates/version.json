@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "name": "fx-broker-rates",
-  "version": "2026.12.26.1",
-  "updated_at": "2026-12-26T09:02:01+09:00",
+  "version": "2027.01.02.1",
+  "updated_at": "2027-01-02T19:19:47+09:00",
   "repo": "at6dole3-cmyk/fx-gap",
   "branch": "broker-data",
   "path": "fx-broker-rates/fx_broker_rates.py",
-  "sha256": "7fa2bbe0c8d3771141f55239e314444fc6b60cbfa1c860e6379540b54a29e101",
-  "size": 204021,
+  "sha256": "de3ac308371139a3d3e3b009adf91697e11020bd760a89f70ca596a9e7220b42",
+  "size": 216176,
   "auto_update": {
     "interval_sec": 30,
     "check": "ETag / If-None-Match (304 = unchanged)",
@@ -35,5 +35,5 @@
     ],
     "note": "--loop 실행 중 별도 스레드가 60초마다 scripts/fetch_rates.py와 같은 schema 1의 data/rates.json(시장 3통화+은행 8곳+토스·카뱅)을 만들어 data 브랜치에 올립니다. 변경·지연 시에만 PUT, 409면 sha 재조회 1회 재시도."
   },
-  "notes": "카뱅 환율 변동 시 지속 알림(kakaobank_alert) 추가"
+  "notes": "임시 진단 kis_probe 추가: 한투 미검증 FX 엔드포인트 4개(TTTC0869R·CTRP6504R·TTTS3007R·HHDFS76200200) 읽기 전용 조회값을 broker_rates.json 최상위 kis_probe에 기록(60초 캐시·기존 kis 대표값/알림 규칙 무변)"
 }
